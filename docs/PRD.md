@@ -154,7 +154,7 @@ Build a **zero-dependency, modern JavaScript UI micro-framework** (codename **"m
 
 | Concern | Choice | Rationale |
 |---------|--------|-----------|
-| Language | **ES2026+ JavaScript** | `using` declarations, `Array.fromAsync`, structured clone, top-level await, `Promise.withResolvers`, decorators. |
+| Language | **ES2026+ JavaScript** | `using` declarations, `Array.fromAsync`, `structuredClone`, top-level await, `Promise.withResolvers`, `Object.groupBy`. |
 | Module System | **ES Modules** (native `import`/`export`) | No CommonJS. |
 | Dev Server & Bundler | **Vite 6** | Fast HMR; zero-config for vanilla JS; used only for DX, not a runtime dependency. |
 | Linting | **ESLint 9 flat config** | Modern config format. |
@@ -251,6 +251,16 @@ Each audit question is mapped to a requirement ID above. The full mapping:
 | Easier routing? | `createRouter` one-liner setup. |
 | Runs quickly? | Efficient VDOM diff; no unnecessary re-renders. |
 | Uses async? | Async store updates / lazy rendering where appropriate. |
+
+### 8.1 Requirements.md Traceability
+
+| Requirement | Implementation Ticket(s) |
+|-------------|-------------------------|
+| **DOM Abstraction** (JSON Schema) | A-01 (Strict validation) |
+| **Routing System** (State Sync) | B-03, C-03 |
+| **State Management** (Reachability) | B-02, D-09 |
+| **Event Handling** (Isolation) | B-01, D-09 |
+| **Inversion of Control** | D-09 |
 
 ---
 

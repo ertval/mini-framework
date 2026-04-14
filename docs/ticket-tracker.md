@@ -1,8 +1,13 @@
-# Ticket Tracker — mini-framework
-
-> **4 Tracks · 4 Sprints · MVP-first ordering**
->
 > Legend: 🔴 Blocked · 🟡 Ready · 🟢 In Progress · ✅ Done · ⬜ Not Started
+>
+> **Requirements Legned**:
+> - **DOM-***: VDOM Requirements (`PRD.md` §4.1)
+> - **RTR-***: Router Requirements (`PRD.md` §4.2)
+> - **STA-***: State Requirements (`PRD.md` §4.3)
+> - **EVT-***: Event Requirements (`PRD.md` §4.4)
+> - **TODO-***: TodoMVC Requirements (`PRD.md` §4.5)
+> - **DOC-***: Documentation Requirements (`PRD.md` §4.6)
+> - **REQ-***: Structural Requirements (`requirements.md`)
 
 ---
 
@@ -31,7 +36,7 @@
 
 | ID | Ticket | Size | Status | Deps | Req IDs |
 |----|--------|------|--------|------|---------|
-| A-01 | **`createElement` & VNode shape**: Implement `createElement(tag, attrs, ...children)` → returns VNode `{ tag, attrs, children }`. Handle text children (strings), nested arrays (flatten), and `null`/`undefined` (filter). Export from `src/framework/vdom.js`. | S | ⬜ | D-01 | DOM-1, DOM-6 |
+| A-01 | **`createElement` & VNode shape**: Implement `createElement(tag, attrs, ...children)` → returns VNode `{ tag, attrs, children }`. Handle text children (strings), nested arrays (flatten), and `null`/`undefined` (filter). Export from `src/framework/vdom.js`. **Must match JSON schema representation from `requirements.md` §Abstracting the DOM.** | S | ⬜ | D-01 | DOM-1, DOM-6, REQ-DOM |
 | A-02 | **`render` (VNode → real DOM)**: Implement `render(vnode)` that recursively creates DOM elements, sets attributes (including `class`, `id`, boolean attrs like `checked`, `autofocus`), and attaches `on*` event handlers. Return the created DOM node. | M | ⬜ | A-01 | DOM-2, DOM-7, DOM-8, EVT-1 |
 | A-03 | **`mount` helper**: Implement `mount(vnode, container)` → renders VNode and appends to container. Store reference for future diffing. | S | ⬜ | A-02 | DOM-3 |
 
@@ -111,7 +116,7 @@
 | ID | Ticket | Size | Status | Deps | Req IDs |
 |----|--------|------|--------|------|---------|
 | D-03 | **diff/patch unit tests**: Test attribute diffing, child reordering, keyed list diffing, node type changes. | M | ⬜ | A-05 | — |
-| D-04 | **TodoMVC integration smoke tests**: Vitest + jsdom tests that: create todo, toggle, delete, filter, edit, clear completed. Assert DOM selectors match audit requirements. | L | ⬜ | C-09 | — |
+| D-04 | **Strict Audit & Compliance tests**: Vitest + jsdom suite that verifies all `audit.md` and `requirements.md` criteria. Assert explicit DOM selectors/classes, UI flows, and **compliance with framework-vs-library constraints** (e.g. Inversion of Control). Verify `dependencies` is empty in `package.json`. | L | ⬜ | C-09 | REQ-DOM, REQ-RTR, REQ-STA, REQ-EVT |
 
 ---
 
@@ -147,6 +152,12 @@
 |----|--------|------|--------|------|---------|
 | B-06 | **Async rendering support**: Add optional async batching of state updates (microtask queue). Demonstrate in TodoMVC for bulk operations. | M | ⬜ | A-06, C-09 | Bonus §5 |
 | B-07 | **Final `index.js` API audit**: Verify all exports, JSDoc comments, no dead code. Ensure consistent API surface. | S | ⬜ | B-06 | — |
+
+### Track D — Architecture
+
+| ID | Ticket | Size | Status | Deps | Req IDs |
+|----|--------|------|--------|------|---------|
+| D-09 | **Architectural Constraint Suite**: Dedicated tests to verify: 1) Inversion of Control (framework calls you), 2) Event Bus isolation (no reliance on `addEventListener` for application logic), 3) Single source of truth (state persistence across routes). | M | ⬜ | A-06, B-03 | REQ-EVT, REQ-STA |
 
 ---
 
@@ -250,6 +261,6 @@ graph TD
 | Size | Count |
 |------|-------|
 | S (Small, < 2h) | 10 |
-| M (Medium, 2-4h) | 17 |
+| M (Medium, 2-4h) | 19 |
 | L (Large, 4-8h) | 5 |
-| XL (Extra Large, > 8h) | 2 |
+| XL (Extra Large, > 8h) | 0 |

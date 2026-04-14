@@ -25,6 +25,7 @@ A **TodoMVC** reference application demonstrates the framework and must pass a s
 | Requirements | `docs/requirements.md` | What must be built |
 | Audit Gate | `docs/audit.md` | Pass/fail acceptance criteria |
 | PRD | `docs/PRD.md` | Detailed requirements & architecture |
+| SDS | `docs/SDS.md` | Technical spec and API examples |
 | This file | `AGENTS.md` | Agent coding guidelines |
 
 **Always verify your work against `docs/audit.md` before marking a ticket done.**
@@ -35,7 +36,7 @@ A **TodoMVC** reference application demonstrates the framework and must pass a s
 
 | Rule | Detail |
 |------|--------|
-| **Language** | ES2026+ JavaScript only. Use modern features: `using`, top-level `await`, `structuredClone`, `Object.groupBy`, arrow functions, destructuring, optional chaining, nullish coalescing. |
+| **Language** | ES2026+ JavaScript only. Use modern features: `using`, top-level `await`, `structuredClone`, `Object.groupBy`, `Promise.withResolvers`, arrow functions, destructuring, optional chaining, nullish coalescing. |
 | **Modules** | ES Modules (`import`/`export`). No CommonJS (`require`). |
 | **Runtime deps** | **ZERO**. `dependencies` in `package.json` must be empty. |
 | **Dev deps** | Vite 6 (bundler/dev server), Vitest (testing), ESLint 9 flat config. |
@@ -111,132 +112,32 @@ mini-framework/
 
 ### Module Pattern
 
-```js
-// ✅ Correct — named exports, pure functions
-export function createElement(tag, attrs = {}, ...children) {
-  return { tag, attrs, children: children.flat() };
-}
-
-// ❌ Wrong — default export, side effects at module level
-export default class { … }
-```
+Use named exports and pure functions (e.g., `export function createElement...`) instead of default exports or side-effect-heavy files.
 
 ### Event Handling
 
-The framework provides its **own** event system. Do NOT use raw `addEventListener` in the TodoMVC app. Instead:
-
-```js
-// Declarative binding via VNode attributes
-createElement('button', { onClick: handleClick }, 'Click me');
-
-// Application-level events via EventBus
-import { eventBus } from '../framework/index.js';
-eventBus.on('todo:added', handler);
-eventBus.emit('todo:added', { text: 'New todo' });
-```
+The framework provides its **own** event system. Do NOT use raw `addEventListener` in the TodoMVC app. Instead, use declarative binding via VNode attributes (e.g., `{ onClick: fn }`) for DOM events, and the global `EventBus` (`eventBus.on` / `eventBus.emit`) for application-level custom events.
 
 ### Virtual DOM
 
-VNodes are plain objects:
-
-```js
-{
-  tag: 'div',          // string | null (null = text node wrapper)
-  attrs: { class: 'foo', onClick: fn },
-  children: [
-    'Hello',           // text node
-    { tag: 'span', attrs: {}, children: [] }
-  ]
-}
-```
-
-- Children can be strings (text nodes), VNode objects, or `null`/`undefined` (skipped).
-- Attributes starting with `on` (camelCase) are event handlers: `onClick`, `onDblclick`, `onKeydown`.
-- All other attributes map to DOM attributes/properties.
-- `class` (not `className`), `id`, `type`, `value`, `checked`, `placeholder`, `style`, `for`, `data-*`.
+VNodes are plain objects with `tag`, `attrs`, and `children` properties. Text nodes are internally handled strings, and children can be natively nested arrays or VNodes. Map interactions using camelCase `on*` attributes (like `onClick`); all other attributes map directly to standard DOM properties (use `class`, not `className`).
 
 ### State Store API
 
-```js
-const store = createStore({
-  todos: [],
-  filter: 'all'   // 'all' | 'active' | 'completed'
-});
-
-store.getState();                    // returns current state
-store.setState(prev => ({           // immutable update
-  ...prev,
-  todos: [...prev.todos, newTodo]
-}));
-store.subscribe(state => render()); // re-render on change
-```
-
-**Immutability**: Always return a new object from `setState`. Never mutate state directly.
+`createStore` acts as a single centralized state hub triggering reactivity. Always update state immutably by returning a new object from `setState()`; never mutate state directly.
 
 ### Router API
 
-```js
-const router = createRouter({
-  '/':          () => store.setState(s => ({ ...s, filter: 'all' })),
-  '/active':    () => store.setState(s => ({ ...s, filter: 'active' })),
-  '/completed': () => store.setState(s => ({ ...s, filter: 'completed' })),
-});
-
-router.start();  // listen to hashchange, run initial route
-```
+Initialize `createRouter` with a dictionary mapping hash-paths to their corresponding state update handlers. Invoke `router.start()` to process the initial route and begin listening to `hashchange` browser events.
 
 ---
 
 ## TodoMVC — Critical DOM Structure
 
-The audit checks the DOM for specific selectors. **This structure is mandatory**:
-
-```html
-<section class="todoapp">
-  <header class="header">
-    <h1>todos</h1>
-    <input class="new-todo" placeholder="What needs to be done?" autofocus />
-  </header>
-
-  <!-- Hidden when no todos -->
-  <section class="main">
-    <input id="toggle-all" class="toggle-all" type="checkbox" />
-    <label for="toggle-all">Mark all as complete</label>
-    <ul class="todo-list">
-      <!-- Repeated for each todo -->
-      <li class="">  <!-- add class "completed" / "editing" -->
-        <div class="view">
-          <input class="toggle" type="checkbox" />
-          <label>Todo text</label>
-          <button class="destroy"></button>
-        </div>
-        <input class="edit" value="Todo text" />
-      </li>
-    </ul>
-  </section>
-
-  <!-- Hidden when no todos -->
-  <footer class="footer">
-    <span class="todo-count"><strong>0</strong> items left</span>
-    <ul class="filters">
-      <li><a class="selected" href="#/">All</a></li>
-      <li><a href="#/active">Active</a></li>
-      <li><a href="#/completed">Completed</a></li>
-    </ul>
-    <!-- Hidden when no completed items -->
-    <button class="clear-completed">Clear completed</button>
-  </footer>
-</section>
-
-<footer class="info">
-  <p>Double-click to edit a todo</p>
-  <p>Created by <a href="https://github.com/user">Your Name</a></p>
-  <p>Part of <a href="http://todomvc.com">TodoMVC</a></p>
-</footer>
-```
-
 > [!CAUTION]
-> Missing or incorrect class names / IDs will **fail the audit**. Always verify rendered output against this template.
+> The HTML structure of the TodoMVC app is strictly audited. You must use the exact parent and child tag hierarchy (`.todoapp`, `.header`, `.main`, `.footer`, `.info`) and all necessary ids/classes (`.new-todo`, `.toggle-all`, `.todo-list`, `.completed`, `.editing`) exactly as dictated by the official TodoMVC specification.
+> 
+> **See `docs/SDS.md` for the full required DOM skeleton and behavior list.**
 
 ---
 
@@ -265,28 +166,12 @@ Before completing any TodoMVC ticket, verify:
 ## Testing Guidelines
 
 - Use **Vitest** for unit tests.
-- Co-locate tests in `tests/` mirroring `src/framework/`.
-- Test file naming: `<module>.test.js`.
+- Co-locate tests in `tests/` mirroring `src/framework/` (e.g., `<module>.test.js`).
 - Mock the DOM with `jsdom` (Vitest environment).
 - Every public API function must have ≥ 1 test.
 - Run tests: `npm test`.
 
-```js
-// Example test
-import { describe, it, expect } from 'vitest';
-import { createElement } from '../src/framework/vdom.js';
-
-describe('createElement', () => {
-  it('creates a VNode with tag, attrs, and children', () => {
-    const vnode = createElement('div', { class: 'foo' }, 'hello');
-    expect(vnode).toEqual({
-      tag: 'div',
-      attrs: { class: 'foo' },
-      children: ['hello'],
-    });
-  });
-});
-```
+*(See `docs/SDS.md` or general Vite documentation for deeper test configuration examples).*
 
 ---
 
