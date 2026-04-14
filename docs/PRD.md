@@ -18,8 +18,8 @@ Build a **zero-dependency, modern JavaScript UI micro-framework** (codename **"m
 |---|------|
 | G1 | Provide a declarative, Svelte-inspired API for building UIs entirely in JS (no JSX, no templating language). |
 | G2 | Implement efficient Virtual DOM diffing & patching. |
-| G3 | Deliver a hash-based client-side router that synchronises URL ↔ state. |
-| G4 | Deliver a centralised, observable state store (single source of truth). |
+| G3 | Deliver a hash-based client-side router that synchronizes URL ↔ state. |
+| G4 | Deliver a centralized, observable state store (single source of truth). |
 | G5 | Offer a custom event system that wraps but is **not** `addEventListener`. |
 | G6 | Ship a pixel-perfect TodoMVC clone that passes every audit gate question. |
 | G7 | Author clear, example-rich Markdown documentation so an auditor can use the framework cold. |
@@ -63,7 +63,7 @@ Build a **zero-dependency, modern JavaScript UI micro-framework** (codename **"m
 |--------|------|----------------|
 | **vdom** | `src/framework/vdom.js` | `createElement`, VNode diffing, DOM patching |
 | **component** | `src/framework/component.js` | Base `Component` class with lifecycle hooks |
-| **store** | `src/framework/store.js` | Centralised reactive state store |
+| **store** | `src/framework/store.js` | Centralized reactive state store |
 | **router** | `src/framework/router.js` | Hash-based routing, URL ↔ state sync |
 | **events** | `src/framework/events.js` | Custom `EventBus` (pub/sub) + declarative `on` helpers |
 | **index** | `src/framework/index.js` | Public barrel export |

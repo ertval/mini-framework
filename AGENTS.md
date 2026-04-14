@@ -10,8 +10,8 @@
 **mini-framework** is a zero-dependency JavaScript UI micro-framework that provides:
 
 1. **Virtual DOM** — `createElement`, `render`, `diff`, `patch`
-2. **Hash Router** — `createRouter`, URL ↔ state synchronisation
-3. **State Store** — `createStore`, centralised observable state
+2. **Hash Router** — `createRouter`, URL ↔ state synchronization
+3. **State Store** — `createStore`, centralized observable state
 4. **Event System** — `EventBus` (pub/sub) + declarative event binding
 
 A **TodoMVC** reference application demonstrates the framework and must pass a strict [audit checklist](docs/audit.md).

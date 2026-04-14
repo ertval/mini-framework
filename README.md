@@ -11,8 +11,8 @@
 ## 🚀 Features
 
 - **💎 Virtual DOM**: Efficient `diff` & `patch` reconciliation for high-performance UI updates.
-- **🛰️ Hash Router**: Seamless synchronisation between URL hashes and application state.
-- **🧠 Reactive Store**: Centralised, observable state management with a simple immutable API.
+- **🛰️ Hash Router**: Seamless synchronization between URL hashes and application state.
+- **🧠 Reactive Store**: Centralized, observable state management with a simple immutable API.
 - **📣 Event Bus**: A powerful pub/sub system for decoupled component communication.
 - **✨ Declarative API**: Build UIs entirely in JavaScript without the need for JSX or heavy build steps.
 - **📦 Zero Runtime Dependencies**: Pure ES2026+ code. No baggage, just performance.
@@ -55,8 +55,7 @@ Navigate to `http://localhost:5173` to see it in action.
 
 ### 1. Create a Component
 ```javascript
-import { Component } from './framework/component.js';
-import { createElement } from './framework/vdom.js';
+import { Component, createElement } from './framework/index.js';
 
 export class TodoItem extends Component {
   render() {
@@ -78,7 +77,7 @@ export class TodoItem extends Component {
 
 ### 2. Manage State
 ```javascript
-import { createStore } from './framework/store.js';
+import { createStore } from './framework/index.js';
 
 const store = createStore({ todos: [] });
 
@@ -90,7 +89,7 @@ store.setState(state => ({
 
 ### 3. Setup Routing
 ```javascript
-import { createRouter } from './framework/router.js';
+import { createRouter } from './framework/index.js';
 
 const router = createRouter({
   '/': () => console.log('All todos'),

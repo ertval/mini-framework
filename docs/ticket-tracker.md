@@ -36,7 +36,7 @@
 
 | ID | Ticket | Size | Status | Deps | Req IDs |
 |----|--------|------|--------|------|---------|
-| A-01 | **`createElement` & VNode shape**: Implement `createElement(tag, attrs, ...children)` → returns VNode `{ tag, attrs, children }`. Handle text children (strings), nested arrays (flatten), and `null`/`undefined` (filter). Export from `src/framework/vdom.js`. **Must match JSON schema representation from `requirements.md` §Abstracting the DOM.** | S | ⬜ | D-01 | DOM-1, DOM-6, REQ-DOM |
+| A-01 | **`createElement` & VNode shape**: Implement `createElement(tag, attrs, ...children)` → returns VNode `{ tag, attrs, children }`. Handle text children (strings), nested arrays (`flat(Infinity)`), and `null`/`undefined` (filter). Export from `src/framework/vdom.js`. **Must match JSON schema representation from `requirements.md` §Abstracting the DOM.** | S | ⬜ | D-01 | DOM-1, DOM-6, REQ-DOM |
 | A-02 | **`render` (VNode → real DOM)**: Implement `render(vnode)` that recursively creates DOM elements, sets attributes (including `class`, `id`, boolean attrs like `checked`, `autofocus`), and attaches `on*` event handlers. Return the created DOM node. | M | ⬜ | A-01 | DOM-2, DOM-7, DOM-8, EVT-1 |
 | A-03 | **`mount` helper**: Implement `mount(vnode, container)` → renders VNode and appends to container. Store reference for future diffing. | S | ⬜ | A-02 | DOM-3 |
 
@@ -66,7 +66,7 @@
 |----|--------|------|--------|------|---------|
 | A-04 | **`diff` algorithm**: Implement `diff(oldVNode, newVNode)` returning a patches array. Handle: node replacement, attribute changes, children added/removed/reordered. Support keyed children for list stability. | L | ⬜ | A-03 | DOM-4 |
 | A-05 | **`patch` applicator**: Implement `patch(parentDOM, patches)` that applies diff patches to the real DOM. Handle: create, remove, replace, update attrs, reorder children. | L | ⬜ | A-04 | DOM-5 |
-| A-06 | **`app` helper (re-render loop)**: Create `createApp(rootComponent, container, store)` that subscribes to store changes and re-renders via diff/patch cycle. | M | ⬜ | A-05, B-02 | STA-5 |
+| A-06 | **`app` helper (re-render loop)**: Create `createApp({ root, container, store })` that subscribes to store changes and re-renders via diff/patch cycle. | M | ⬜ | A-05, B-02 | STA-5 |
 
 ### Track C — TodoMVC App
 
@@ -81,7 +81,7 @@
 
 | ID | Ticket | Size | Status | Deps | Req IDs |
 |----|--------|------|--------|------|---------|
-| B-04 | **`src/framework/index.js` barrel**: Re-export all public APIs: `createElement`, `render`, `mount`, `diff`, `patch`, `createApp`, `createStore`, `createRouter`, `EventBus`, `eventBus`. | S | ⬜ | A-06, B-03 | — |
+| B-04 | **`src/framework/index.js` barrel**: Re-export all public APIs: `createElement`, `render`, `mount`, `diff`, `patch`, `createApp`, `createStore`, `createRouter`, `EventBus`, `eventBus`, `Component`. | S | ⬜ | A-06, B-03 | — |
 
 ---
 
@@ -212,6 +212,8 @@ graph TD
     C09 --> A08[A-08 Performance]
     A06 --> B06[B-06 Async Rendering]
     B06 --> B07[B-07 API Audit]
+    A06 --> D09[D-09 Constraint Tests]
+    B03 --> D09
 ```
 
 ---
@@ -245,22 +247,22 @@ graph TD
 | S3 | C-05, C-06, C-07, C-08, C-09 |
 | S4 | C-10, C-11 |
 
-### Dev 4 (Track D) — 8 tickets
+### Dev 4 (Track D) — 9 tickets
 
 | Sprint | Tickets |
 |--------|---------|
 | S1 | D-01, D-02 |
 | S2 | — |
 | S3 | D-03, D-04 |
-| S4 | D-05, D-06, D-07, D-08 |
+| S4 | D-05, D-06, D-07, D-08, D-09 |
 
 ---
 
-## Total: 34 tickets
+## Total: 35 tickets
 
 | Size | Count |
 |------|-------|
 | S (Small, < 2h) | 10 |
-| M (Medium, 2-4h) | 19 |
+| M (Medium, 2-4h) | 20 |
 | L (Large, 4-8h) | 5 |
 | XL (Extra Large, > 8h) | 0 |

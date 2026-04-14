@@ -58,10 +58,10 @@ A Virtual DOM node is a plain JavaScript object representing an HTML element.
 The primary way to generate VNodes is through the `createElement` factory function.
 
 ```javascript
-export function createElement(tag, attrs = {}, ...children) {
+export function createElement(tag, attrs, ...children) {
   // Ensure children is a flat array; handle nested arrays and filter out null/undefined
   // NOTE: Text nodes are represented as raw strings in the children array.
-  return { tag, attrs, children: children.flat().filter(c => c != null) };
+  return { tag, attrs: attrs || {}, children: children.flat(Infinity).filter(c => c != null) };
 }
 
 // Example usage:
@@ -169,7 +169,7 @@ const app = createApp({
 Framework components extend the `Component` class to gain access to lifecycle hooks and the global store.
 
 ```javascript
-import { Component } from '../framework/component.js';
+import { Component, createElement } from '../framework/index.js';
 
 export class MyComponent extends Component {
   /**
