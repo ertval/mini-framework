@@ -157,7 +157,7 @@ Build a **zero-dependency, modern JavaScript UI micro-framework** (codename **"m
 | Language | **ES2026+ JavaScript** | `using` declarations, `Array.fromAsync`, `structuredClone`, top-level await, `Promise.withResolvers`, `Object.groupBy`. |
 | Module System | **ES Modules** (native `import`/`export`) | No CommonJS. |
 | Dev Server & Bundler | **Vite 6** | Fast HMR; zero-config for vanilla JS; used only for DX, not a runtime dependency. |
-| Linting | **ESLint 9 flat config** | Modern config format. |
+| Linting & Formatting | **Biome** | Fast stable tool for linting, formatting, and static analysis. |
 | Testing | **Vitest** | Vite-native, fast, ESM-first. |
 | CSS | **Vanilla CSS** (TodoMVC official CSS) | Audit requires matching the reference examples. |
 | Runtime Dependencies | **None** | Audit gate: no React, Angular, Vue, etc. |
@@ -215,7 +215,7 @@ mini-framework/
 | **Performance** | TodoMVC renders 100 todos in < 16 ms (one frame). Bonus audit: "similar performance to examples". |
 | **Bundle Size** | Framework < 5 KB minified + gzipped. |
 | **Browser Support** | Latest Chrome, Firefox, Safari, Edge. |
-| **Code Quality** | ESLint clean; follows "good practices" per audit. |
+| **Code Quality** | Biome clean; follows "good practices" per audit. |
 | **No External Deps** | `dependencies` in package.json must be empty. |
 | **Async-friendly** | Use async patterns where beneficial (Bonus audit §5). |
 
@@ -245,7 +245,7 @@ Each audit question is mapped to a requirement ID above. The full mapping:
 | URL changes on filter? | TODO-11, RTR-1. |
 | Counter updates? | TODO-7. |
 | Double-click to edit? | TODO-10. |
-| Good practices? | ESLint, clean code, no globals, proper naming. |
+| Good practices? | Biome check, clean code, no globals, proper naming. |
 | Performance similar? | NFR Performance. |
 | Easier DOM handling? | Declarative `createElement` API. |
 | Easier routing? | `createRouter` one-liner setup. |

@@ -30,7 +30,7 @@
 
 | ID | Ticket | Size | Status | Deps | Req IDs |
 |----|--------|------|--------|------|---------|
-| D-01 | **Project scaffolding**: Init `package.json` (empty `dependencies`), install Vite 6 + Vitest + ESLint as devDeps, create `vite.config.js` pointing at `src/todoapp/index.html`, `.gitignore`, ESLint flat config. Verify `npm run dev` serves a blank page. | M | ⬜ | — | — |
+| D-01 | **Project scaffolding**: Init `package.json` (empty `dependencies`), install Vite 6 + Vitest + Biome as devDeps, create `vite.config.js` pointing at `src/todoapp/index.html`, `.gitignore`, `biome.json` config. Verify `npm run dev` serves a blank page. | M | ⬜ | — | — |
 
 ### Track A — Virtual DOM
 

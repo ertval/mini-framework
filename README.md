@@ -23,7 +23,7 @@
 
 - **Core**: ES2026+ JavaScript (using `using`, top-level `await`, `structuredClone`)
 - **Modules**: Native ES Modules (ESM)
-- **Dev Tooling**: Vite 6, Vitest, ESLint 9
+- **Dev Tooling**: Vite 6, Vitest, Biome (Linting & Formatting)
 - **CSS**: Vanilla CSS 3
 
 ---

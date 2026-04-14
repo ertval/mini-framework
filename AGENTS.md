@@ -39,7 +39,7 @@ A **TodoMVC** reference application demonstrates the framework and must pass a s
 | **Language** | ES2026+ JavaScript only. Use modern features: `using`, top-level `await`, `structuredClone`, `Object.groupBy`, `Promise.withResolvers`, arrow functions, destructuring, optional chaining, nullish coalescing. |
 | **Modules** | ES Modules (`import`/`export`). No CommonJS (`require`). |
 | **Runtime deps** | **ZERO**. `dependencies` in `package.json` must be empty. |
-| **Dev deps** | Vite 6 (bundler/dev server), Vitest (testing), ESLint 9 flat config. |
+| **Dev deps** | Vite 6 (bundler/dev server), Vitest (testing), Biome (linting & formatting). |
 | **CSS** | Vanilla CSS. TodoMVC uses the official `todomvc-app-css` stylesheet. |
 | **No frameworks** | Do NOT import React, Angular, Vue, Svelte, Lit, or any UI library. |
 
@@ -178,10 +178,10 @@ Before completing any TodoMVC ticket, verify:
 ## Development Workflow
 
 ```bash
-npm install          # Install dev dependencies (Vite, Vitest, ESLint)
+npm install          # Install dev dependencies (Vite, Vitest, Biome)
 npm run dev          # Start Vite dev server (serves src/todoapp/)
 npm test             # Run Vitest
-npm run lint         # Run ESLint
+npm run lint         # Run Biome (check & format)
 npm run build        # Production build (only when needed)
 ```
 
@@ -204,7 +204,7 @@ Commit messages: `feat(vdom): implement createElement and render`
 - [ ] Code compiles and runs (`npm run dev`).
 - [ ] All existing tests pass (`npm test`).
 - [ ] New code has tests where applicable.
-- [ ] ESLint passes (`npm run lint`).
+- [ ] Biome checks pass (`npm run lint`).
 - [ ] No runtime dependencies added.
 - [ ] Audit checklist items covered by this ticket still pass.
 - [ ] Documentation updated if public API changed.
