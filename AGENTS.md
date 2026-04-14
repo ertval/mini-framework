@@ -149,8 +149,8 @@ Before completing any TodoMVC ticket, verify:
 - [ ] **Toggle**: Click `.toggle` checkbox → todo gets/loses `.completed` class.
 - [ ] **Delete**: Click `.destroy` button → todo removed.
 - [ ] **Edit**: Double-click `label` → `li` gets `.editing` class; `.edit` input focused.
-- [ ] **Edit commit**: Press Enter or blur `.edit` → saves; `.editing` removed.
-- [ ] **Edit cancel**: Press Escape in `.edit` → reverts; `.editing` removed.
+- [ ] **Edit commit**: Press Enter or blur `.edit` → saves; `.editing` removed. **If the input is empty after trimming, the todo must be removed.**
+- [ ] **Edit cancel**: Press Escape in `.edit` → reverts to original value; `.editing` removed.
 - [ ] **Footer visibility**: Shows when ≥ 1 todo; hidden when 0.
 - [ ] **Counter**: `.todo-count` shows number of active (unchecked) todos.
 - [ ] **Filter — All**: Shows all todos. `a[href="#/"]` gets `.selected`.

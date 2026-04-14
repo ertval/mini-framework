@@ -103,7 +103,7 @@
 
 | ID | Ticket | Size | Status | Deps | Req IDs |
 |----|--------|------|--------|------|---------|
-| A-07 | **Double-click to edit (VDOM support)**: Ensure `onDblclick` handler works on `label`. On double-click, `li` gets `.editing`, `input.edit` gets focus. Enter → commit edit. Escape → cancel. Blur → commit. Trim whitespace; delete if empty. | M | ⬜ | C-05, A-06 | TODO-10, EVT-3 |
+| A-07 | **Double-click to edit (VDOM support)**: Ensure `onDblclick` handler works on `label`. On double-click, `li` gets `.editing`, `input.edit` gets focus. Enter → commit edit. Escape → cancel. Blur → commit. Trim whitespace; **delete the todo if result is empty**. | M | ⬜ | C-05, A-06 | TODO-10, EVT-3 |
 
 ### Track B — Event delegation
 

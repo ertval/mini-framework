@@ -59,8 +59,9 @@ The primary way to generate VNodes is through the `createElement` factory functi
 
 ```javascript
 export function createElement(tag, attrs = {}, ...children) {
-  // Ensure children is effectively a flat array natively handling text nodes
-  return { tag, attrs, children: children.flat() };
+  // Ensure children is a flat array; handle nested arrays and filter out null/undefined
+  // NOTE: Text nodes are represented as raw strings in the children array.
+  return { tag, attrs, children: children.flat().filter(c => c != null) };
 }
 
 // Example usage:
@@ -142,12 +143,56 @@ store.setState(prev => ({
 
 // 4. Subscribing to State Changes
 const unsubscribe = store.subscribe((newState) => {
-  // Typical use case: Trigger application re-render
-  renderApp(newState);
+  // Typical use case: Trigger application re-render via the framework's createApp loop
+  // or manually if building a custom lifecycle.
 });
 ```
 
-### 2.4 Routing System
+### 2.4 Application Lifecycle: `createApp`
+
+The `createApp` function is the main entry point that wires the Store and VDOM together into a reactive loop.
+
+```javascript
+import { createApp } from '../framework/index.js';
+
+const app = createApp({
+  root: TodoApp,        // The root Component class
+  container: document.querySelector('.todoapp'),
+  store: store          // The reactive store instance
+});
+
+// createApp automatically subscribes to the store and triggers diff/patch on changes.
+```
+
+### 2.5 Component Base Class
+
+Framework components extend the `Component` class to gain access to lifecycle hooks and the global store.
+
+```javascript
+import { Component } from '../framework/component.js';
+
+export class MyComponent extends Component {
+  /**
+   * @param {Object} props - Properties passed from parent
+   * @param {Object} store - The global application store
+   */
+  constructor(props, store) {
+    super(props, store);
+  }
+
+  // Mandatory: returns a VNode tree
+  render() {
+    return createElement('div', {}, `Hello ${this.props.name}`);
+  }
+
+  // Optional lifecycle hooks
+  onMount() { /* Called after node is in real DOM */ }
+  onUpdate() { /* Called after node is updated via patch */ }
+  onUnmount() { /* Called before node is removed */ }
+}
+```
+
+### 2.6 Routing System
 
 The framework synchronizes the state of the application with the URL hash.
 
@@ -222,6 +267,8 @@ To pass the framework audit, the demo TodoMVC application must construct the exa
 - **Input**: Enter on `.new-todo` clears input and adds a task.
 - **Toggle**: Clicking `.toggle` updates task completion status.
 - **Delete**: Clicking `.destroy` removes the task.
-- **Edit**: Double-clicking a `<label>` transitions the list item to edit mode (adds `.editing`), focusing `.edit`. Enter or blur commits changes; Escape reverts.
+- **Edit**: Double-clicking a `<label>` transitions the list item to edit mode (adds `.editing`), focusing `.edit`. 
+  - **Commit**: `Enter` or `blur` commits changes. Trim whitespace. **If the resulting text is empty, delete the todo.**
+  - **Cancel**: `Escape` reverts to the original value without saving.
 - **Footer Visibility**: Only shown if there is at least one active or completed todo.
 - **Clear Completed**: Hidden if no completed todos exist. Clicking it removes all completed todos.

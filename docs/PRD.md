@@ -254,13 +254,16 @@ Each audit question is mapped to a requirement ID above. The full mapping:
 
 ### 8.1 Requirements.md Traceability
 
-| Requirement | Implementation Ticket(s) |
-|-------------|-------------------------|
-| **DOM Abstraction** (JSON Schema) | A-01 (Strict validation) |
-| **Routing System** (State Sync) | B-03, C-03 |
-| **State Management** (Reachability) | B-02, D-09 |
-| **Event Handling** (Isolation) | B-01, D-09 |
-| **Inversion of Control** | D-09 |
+The project adheres to four core structural requirements defined in `requirements.md`.
+
+| ID | Requirement | Ticket(s) | Detail |
+|----|-------------|-----------|--------|
+| **REQ-DOM** | Abstracting the DOM | A-01, A-02 | Implement VNode schema and render/mount logic. |
+| **REQ-RTR** | Routing System | B-03, C-03 | URL hash synchronization with application state. |
+| **REQ-STA** | State Management | B-02, D-09 | Centralized reachable state with immutable updates. |
+| **REQ-EVT** | Event Handling | B-01, D-09 | Custom EventBus and declarative VNode event binding. |
+
+**Inversion of Control**: As a framework, the code maintains IoC where the library calls the client components via `render()` and lifecycle hooks (Ticket D-09).
 
 ---
 

@@ -55,20 +55,24 @@ Navigate to `http://localhost:5173` to see it in action.
 
 ### 1. Create a Component
 ```javascript
+import { Component } from './framework/component.js';
 import { createElement } from './framework/vdom.js';
 
-export function TodoItem({ todo, onToggle }) {
-  return createElement('li', { class: todo.completed ? 'completed' : '' },
-    createElement('div', { class: 'view' },
-      createElement('input', { 
-        class: 'toggle', 
-        type: 'checkbox', 
-        checked: todo.completed,
-        onChange: () => onToggle(todo.id)
-      }),
-      createElement('label', {}, todo.text)
-    )
-  );
+export class TodoItem extends Component {
+  render() {
+    const { todo, onToggle } = this.props;
+    return createElement('li', { class: todo.completed ? 'completed' : '' },
+      createElement('div', { class: 'view' },
+        createElement('input', { 
+          class: 'toggle', 
+          type: 'checkbox', 
+          checked: todo.completed,
+          onChange: () => onToggle(todo.id)
+        }),
+        createElement('label', {}, todo.text)
+      )
+    );
+  }
 }
 ```
 
