@@ -85,6 +85,12 @@ Build a **zero-dependency, modern JavaScript UI micro-framework** (codename **"m
 | DOM-7 | Attributes must include `class`, `id`, `type`, `placeholder`, `value`, `checked`, `style`, data-* attrs. | P0 | Functional §6 |
 | DOM-8 | Boolean attributes (`checked`, `disabled`, `autofocus`) handled correctly. | P0 | Functional §6 |
 
+### 4.2 Application Lifecycle
+
+| ID | Requirement | Priority | Audit Ref |
+|----|-------------|----------|-----------|
+| APP-1 | `createApp({ root, container, store })` entry point that wires the store to the root component and initiates the reactive loop. | P0 | — |
+
 ### 4.2 Routing System
 
 | ID | Requirement | Priority | Audit Ref |
@@ -155,7 +161,7 @@ Build a **zero-dependency, modern JavaScript UI micro-framework** (codename **"m
 | Concern | Choice | Rationale |
 |---------|--------|-----------|
 | Runtime | **Bun** | High-performance JS runtime; integrated test runner and package manager. |
-| Language | **ES2026+ JavaScript** | `using` declarations, `Array.fromAsync`, `structuredClone`, top-level await, `Promise.withResolvers`, `Object.groupBy`. |
+| Language | **ES2026+ JavaScript** | `using`, `top-level await`, `structuredClone`, `Array.fromAsync`, `Object.groupBy`, `Promise.withResolvers`, arrow functions, destructuring, optional chaining, nullish coalescing. |
 | Module System | **ES Modules** (native `import`/`export`) | No CommonJS. |
 | Dev Server & Bundler | **Vite 6** | Fast HMR; zero-config for vanilla JS; used only for DX, not a runtime dependency. |
 | Linting & Formatting | **Biome** | Fast stable tool for linting, formatting, and static analysis. |
@@ -184,8 +190,9 @@ mini-framework/
 │   │   └── index.js          # Barrel export
 │   └── todoapp/              # TodoMVC implementation
 │       ├── index.html        # Entry HTML
-│       ├── app.js            # App root, wiring
+│       ├── app.js            # App entry point
 │       ├── components/       # Todo components
+│       │   ├── TodoApp.js    # Root application component
 │       │   ├── TodoHeader.js
 │       │   ├── TodoItem.js
 │       │   ├── TodoList.js

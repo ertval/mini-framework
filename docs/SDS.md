@@ -70,6 +70,27 @@ const vnode = createElement('div', { class: 'container' },
 );
 ```
 
+#### Low-Level Rendering: `render` and `mount`
+
+While `createApp` is the preferred entry point, the framework provides low-level functions for manual DOM control.
+
+```javascript
+/**
+ * @param {VNode} vnode
+ * @returns {HTMLElement|Text}
+ */
+export function render(vnode) { /* Implementation */ }
+
+/**
+ * @param {VNode} vnode
+ * @param {HTMLElement} container
+ */
+export function mount(vnode, container) {
+  const el = render(vnode);
+  container.appendChild(el);
+}
+```
+
 #### JSON Representation of DOM
 
 For clarification, an HTML structure like:
