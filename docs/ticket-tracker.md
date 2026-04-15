@@ -66,7 +66,7 @@
 |----|--------|------|--------|------|---------|
 | A-04 | **`diff` algorithm**: Implement `diff(oldVNode, newVNode)` returning a patches array. Handle: node replacement, attribute changes, children added/removed/reordered. Support keyed children for list stability. | L | ⬜ | A-03 | DOM-4 |
 | A-05 | **`patch` applicator**: Implement `patch(parentDOM, patches)` that applies diff patches to the real DOM. Handle: create, remove, replace, update attrs, reorder children. | L | ⬜ | A-04 | DOM-5 |
-| A-06 | **`app` helper (re-render loop)**: Create `createApp({ root, container, store })` that subscribes to store changes and re-renders via diff/patch cycle. | M | ⬜ | A-05, B-02 | STA-5 |
+| A-06 | **`app` helper (re-render loop)**: Create `createApp({ root, container, store })` that subscribes to store changes and re-renders via diff/patch cycle. | M | ⬜ | A-05, B-02 | STA-5, APP-1 |
 
 ### Track C — TodoMVC App
 

@@ -21,7 +21,7 @@
 
 ## 🛠 Tech Stack
 
-- **Core**: ES2026+ JavaScript (using `using`, top-level `await`, `structuredClone`)
+- **Core**: ES2026+ JavaScript (`using`, `top-level await`, `structuredClone`, `Array.fromAsync`, `Object.groupBy`, `Promise.withResolvers`)
 - **Modules**: Native ES Modules (ESM)
 - **Dev Tooling**: Vite 6, Vitest, Biome (Linting & Formatting)
 - **CSS**: Vanilla CSS 3
@@ -100,6 +100,18 @@ const router = createRouter({
 router.start();
 ```
 
+### 4. Initialize the App
+```javascript
+import { createApp } from './framework/index.js';
+import { TodoApp } from './todoapp/components/TodoApp.js';
+
+createApp({
+  root: TodoApp,
+  container: document.querySelector('.todoapp'),
+  store: store
+});
+```
+
 ---
 
 ## 📂 Project Structure
@@ -112,7 +124,7 @@ mini-framework/
 │   │   ├── component.js    # Base Component abstractions
 │   │   ├── store.js        # State management
 │   │   ├── router.js       # Hash-based routing
-│   │   └── events.js       # EventBus system
+│   │   └── index.js        # Barrel export & createApp
 │   └── todoapp/            # TodoMVC Reference Application
 ├── tests/                  # Full test suite (Vitest)
 └── docs/                   # Detailed documentation & PRD

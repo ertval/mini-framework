@@ -9,7 +9,7 @@
 
 **mini-framework** is a zero-dependency JavaScript UI micro-framework that provides:
 
-1. **Virtual DOM** — `createElement`, `render`, `diff`, `patch`
+1. **Virtual DOM** — `createElement`, `render`, `diff`, `patch`, `createApp`
 2. **Hash Router** — `createRouter`, URL ↔ state synchronization
 3. **State Store** — `createStore`, centralized observable state
 4. **Event System** — `EventBus` (pub/sub) + declarative event binding
@@ -36,7 +36,7 @@ A **TodoMVC** reference application demonstrates the framework and must pass a s
 
 | Rule | Detail |
 |------|--------|
-| **Language** | ES2026+ JavaScript only. Use modern features: `using`, top-level `await`, `structuredClone`, `Object.groupBy`, `Promise.withResolvers`, arrow functions, destructuring, optional chaining, nullish coalescing. |
+| **Language** | ES2026+ JavaScript only. Use modern features: `using`, `top-level await`, `structuredClone`, `Array.fromAsync`, `Object.groupBy`, `Promise.withResolvers`, arrow functions, destructuring, optional chaining, nullish coalescing. |
 | **Modules** | ES Modules (`import`/`export`). No CommonJS (`require`). |
 | **Runtime deps** | **ZERO**. `dependencies` in `package.json` must be empty. |
 | **Runtime** | Bun (all dev tokens, tooling, and test runner). |
@@ -59,9 +59,9 @@ mini-framework/
 │   │   ├── events.js       # EventBus (emit, on, off)
 │   │   └── index.js        # Barrel re-export of public API
 │   └── todoapp/            # TodoMVC demo app
-│       ├── index.html
 │       ├── app.js
 │       ├── components/
+│       │   ├── TodoApp.js          # Root application component
 │       │   ├── TodoHeader.js
 │       │   ├── TodoItem.js
 │       │   ├── TodoList.js
@@ -121,7 +121,7 @@ The framework provides its **own** event system. Do NOT use raw `addEventListene
 
 ### Virtual DOM
 
-VNodes are plain objects with `tag`, `attrs`, and `children` properties. Text nodes are internally handled strings, and children can be natively nested arrays or VNodes. Map interactions using camelCase `on*` attributes (like `onClick`); all other attributes map directly to standard DOM properties (use `class`, not `className`).
+VNodes are plain objects with `tag`, `attrs`, and `children` properties. Text nodes are internally handled strings, and children can be natively nested arrays or VNodes. Map interactions using camelCase `on*` attributes (like `onClick`); all other attributes map directly to standard DOM properties (use `class`, not `className`). Use `createApp` to wire the store and VDOM into a reactive loop.
 
 ### State Store API
 
