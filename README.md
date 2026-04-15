@@ -37,7 +37,7 @@ Clone the repository and install the development dependencies:
 ```bash
 git clone https://github.com/your-username/mini-framework.git
 cd mini-framework
-npm install
+bun install
 ```
 
 ### Running the Demo
@@ -45,7 +45,7 @@ npm install
 The project includes a pixel-perfect **TodoMVC** implementation that demonstrates the full power of the framework.
 
 ```bash
-npm run dev
+bun run dev
 ```
 Navigate to `http://localhost:5173` to see it in action.
 
@@ -125,7 +125,7 @@ mini-framework/
 Run the Vitest suite to ensure framework stability:
 
 ```bash
-npm test
+bun test
 ```
 
 ---

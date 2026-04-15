@@ -39,6 +39,7 @@ A **TodoMVC** reference application demonstrates the framework and must pass a s
 | **Language** | ES2026+ JavaScript only. Use modern features: `using`, top-level `await`, `structuredClone`, `Object.groupBy`, `Promise.withResolvers`, arrow functions, destructuring, optional chaining, nullish coalescing. |
 | **Modules** | ES Modules (`import`/`export`). No CommonJS (`require`). |
 | **Runtime deps** | **ZERO**. `dependencies` in `package.json` must be empty. |
+| **Runtime** | Bun (all dev tokens, tooling, and test runner). |
 | **Dev deps** | Vite 6 (bundler/dev server), Vitest (testing), Biome (linting & formatting). |
 | **CSS** | Vanilla CSS. TodoMVC uses the official `todomvc-app-css` stylesheet. |
 | **No frameworks** | Do NOT import React, Angular, Vue, Svelte, Lit, or any UI library. |
@@ -169,7 +170,7 @@ Before completing any TodoMVC ticket, verify:
 - Co-locate tests in `tests/` mirroring `src/framework/` (e.g., `<module>.test.js`).
 - Mock the DOM with `jsdom` (Vitest environment).
 - Every public API function must have ≥ 1 test.
-- Run tests: `npm test`.
+- Run tests: `bun test`.
 
 *(See `docs/SDS.md` or general Vite documentation for deeper test configuration examples).*
 
@@ -178,11 +179,11 @@ Before completing any TodoMVC ticket, verify:
 ## Development Workflow
 
 ```bash
-npm install          # Install dev dependencies (Vite, Vitest, Biome)
-npm run dev          # Start Vite dev server (serves src/todoapp/)
-npm test             # Run Vitest
-npm run lint         # Run Biome (check & format)
-npm run build        # Production build (only when needed)
+bun install          # Install dev dependencies (Vite, Vitest, Biome)
+bun run dev          # Start Vite dev server (serves src/todoapp/)
+bun test             # Run Vitest
+bun run lint         # Run Biome (check & format)
+bun run build        # Production build (only when needed)
 ```
 
 ---
@@ -201,10 +202,10 @@ Commit messages: `feat(vdom): implement createElement and render`
 
 ## PR Checklist (for each ticket)
 
-- [ ] Code compiles and runs (`npm run dev`).
-- [ ] All existing tests pass (`npm test`).
+- [ ] Code compiles and runs (`bun run dev`).
+- [ ] All existing tests pass (`bun test`).
 - [ ] New code has tests where applicable.
-- [ ] Biome checks pass (`npm run lint`).
+- [ ] Biome checks pass (`bun run lint`).
 - [ ] No runtime dependencies added.
 - [ ] Audit checklist items covered by this ticket still pass.
 - [ ] Documentation updated if public API changed.
