@@ -154,6 +154,7 @@ Build a **zero-dependency, modern JavaScript UI micro-framework** (codename **"m
 
 | Concern | Choice | Rationale |
 |---------|--------|-----------|
+| Runtime | **Bun** | High-performance JS runtime; integrated test runner and package manager. |
 | Language | **ES2026+ JavaScript** | `using` declarations, `Array.fromAsync`, `structuredClone`, top-level await, `Promise.withResolvers`, `Object.groupBy`. |
 | Module System | **ES Modules** (native `import`/`export`) | No CommonJS. |
 | Dev Server & Bundler | **Vite 6** | Fast HMR; zero-config for vanilla JS; used only for DX, not a runtime dependency. |
