@@ -21,7 +21,7 @@ Primary success criteria:
 2. Ship a TodoMVC that matches structure and behavior expectations.
 3. Provide docs clear enough for an auditor to use the framework without guessing.
 
-Bomberman support is a downstream optimization goal, not the primary acceptance gate of this repository.
+High-frequency application support (for example games and simulations) is an optimization goal, not the primary acceptance gate of this repository.
 
 ## Scope Policy ✅
 
@@ -37,7 +37,7 @@ Bomberman support is a downstream optimization goal, not the primary acceptance 
 
 ### Out of Primary Scope (non-blocking)
 
-- Full Bomberman game implementation in this repository
+- Implementing any specific downstream game/application in this repository
 - SSR and TypeScript migration
 - External runtime dependencies
 
@@ -62,15 +62,14 @@ Design principle:
 
 - Keep updates localized and explicit.
 - Use reactive signals for low/medium frequency UI updates.
-- For downstream high-frequency workloads (for example Bomberman), keep simulation and DOM commit separated.
+- For downstream high-frequency workloads (for example games), keep simulation and DOM commit separated.
 
 See:
 
 - `docs/FRAMEWORK.md`
 - `docs/PRD.md`
 - `docs/SDS.md`
-- `docs/BOMBERMAN-ARCHITECTURE.md`
-- `docs/BOMBERMAN-READINESS-REPORT.md`
+- `docs/HIGH-FREQUENCY-ARCHITECTURE.md`
 
 ## Current Repository Status 📌
 
@@ -103,8 +102,7 @@ mini-framework/
 │   ├── FRAMEWORK.md
 │   ├── PRD.md
 │   ├── SDS.md
-│   ├── BOMBERMAN-ARCHITECTURE.md
-│   ├── BOMBERMAN-READINESS-REPORT.md
+│   ├── HIGH-FREQUENCY-ARCHITECTURE.md
 │   └── ticket-tracker.md
 └── README.md
 ```
@@ -190,9 +188,9 @@ Detailed examples live in:
 
 - `docs/FRAMEWORK.md`
 
-## Bomberman Readiness Note 🎮
+## High-Frequency Readiness Note 🎮
 
-This framework is intentionally designed so a downstream game can use:
+This framework is intentionally designed so downstream high-frequency applications (for example games) can use:
 
 - fixed-step simulation (`fixedUpdate`) for deterministic rules
 - render-intent batching for efficient DOM writes
@@ -208,7 +206,7 @@ That guidance exists to keep the architecture extensible without shifting this r
 - Technical design: `docs/SDS.md`
 - Framework guide: `docs/FRAMEWORK.md`
 - Ticket plan: `docs/ticket-tracker.md`
-- Bomberman architecture notes: `docs/BOMBERMAN-ARCHITECTURE.md`
+- High-frequency architecture notes: `docs/HIGH-FREQUENCY-ARCHITECTURE.md`
 
 ## License ⚖️
 
