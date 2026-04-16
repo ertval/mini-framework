@@ -2,6 +2,7 @@
 
 > **Date:** 2026-04-16
 > **Project:** Ms. Ghostman / Bomberman
+> **Scope note:** This document is downstream consumer guidance. The primary scope of this repository remains `docs/requirements.md`, `docs/audit.md`, and TodoMVC compliance.
 
 ## 1. Core Architecture Pattern
 

@@ -3,7 +3,7 @@
 > **Project:** mini-framework
 > **Date:** 2026-04-14
 > **Purpose:** Technical implementation guide containing architecture, API contracts, and usage examples.
-> **Note:** Reference this document alongside `AGENTS.md` and `docs/PRD.md`.
+> **Note:** Reference this document alongside `AGENTS.md`, `docs/PRD.md`, `docs/requirements.md`, and `docs/audit.md`.
 
 ---
 
@@ -12,12 +12,12 @@
 ```text
 ┌──────────────────────────────────────────────────────┐
 │                  User Application                     │
-│              (TodoMVC / any app)                      │
+│         (TodoMVC in this repository scope)            │
 ├──────────────────────────────────────────────────────┤
 │                mini-framework API                     │
 │  ┌────────────┐ ┌────────┐ ┌───────┐ ┌────────────┐ │
-│  │    DOM     │ │ Router │ │ Store │ │ ECS Kernel │ │
-│  │ Abstraction│ │        │ │Signals│ │ EventBus   │ │
+│  │    DOM     │ │ Router │ │ Store │ │ Event Bus  │ │
+│  │ Abstraction│ │        │ │Signals│ │            │ │
 │  └─────┬──────┘ └───┬────┘ └──┬────┘ └─────┬──────┘ │
 │        │             │         │             │        │
 │  ┌─────▼─────────────▼─────────▼─────────────▼──────┐│
@@ -36,11 +36,11 @@
 
 ### 2.1 DOM Abstraction & Fine-Grained Reactivity
 
-The framework eschews a Virtual DOM in favor of fine-grained reactivity. Instead of creating massive object trees and diffing them (which causes excessive Garbage Collection pauses resulting in game frame-drops), the framework creates **Real DOM elements once**, and updates them directly via **Signals**.
+The framework uses real DOM nodes plus fine-grained reactivity. It creates elements once and updates only the bound attributes/text when signals change.
 
 #### The `createElement` API (Real Nodes)
 
-When you call `createElement`, it generates real DOM elements instantly. If you pass a `Signal` or a function that reads a signal, the framework automatically establishes a `createEffect` to update *just that specific attribute or text node* when the signal changes.
+When you call `createElement`, it generates a real DOM element. If you pass a signal reader function, the framework establishes a `createEffect` to update only that target binding.
 
 ```javascript
 export function createElement(tag, attrs, ...children) {
@@ -68,15 +68,15 @@ export function mount(el, container) {
 }
 ```
 
-#### Why Drop the Virtual DOM?
-Virtual DOM diffing requires re-allocating new objects (`{tag: 'div'}`) every frame. For TodoMVC, this is fine. For a 60 FPS Bomberman game with hundreds of tiles and entities moving per frame, generating garbage objects causes memory thrashing and frame drops. Direct DOM binding ensures strict performance, satisfying the `bomberman-audit` perf tests.
+#### Why this model?
+Fine-grained updates are easier to reason about in this project and avoid unnecessary full-tree updates. This helps maintain good performance while keeping APIs simple for TodoMVC audit behaviors.
 
 ### 2.2 Event Handling
 
 The framework implements its own declarative event system and application-level `EventBus`, rather than relying passively on `addEventListener`.
 
 #### Declarative Binding
-DOM interaction events are bound explicitly through VNode attributes starting with `on*`.
+DOM interaction events are bound explicitly through element attributes starting with `on*`.
 
 ```javascript
 // Example: Attaching a click event to a button
@@ -98,7 +98,7 @@ eventBus.emit('todo:added', { id: 1, text: 'New task' });
 
 ### 2.3 State Management (Signals)
 
-The framework manages state at the granular level. You create signals, which are tiny observables. When they change, only the specifically registered DOM nodes or `createEffect` closures rerun.
+The framework manages state at the granular level. Signals are reactive values. When they change, only subscribed effects rerun.
 
 #### Signals API
 
@@ -124,7 +124,7 @@ createEffect(() => {
 
 ### 2.4 Application Lifecycle: `createApp`
 
-The `createApp` function serves as the application bootstrapper. It injects global state and renders the root UI component directly onto the page container. Since reactivity is handled at the signal level, `createApp` doesn't have an internal diff loop.
+The `createApp` function serves as the application bootstrapper. It injects global state and mounts the root UI component into the page container.
 
 ```javascript
 import { createApp } from '../framework/index.js';
@@ -153,14 +153,14 @@ export class MyComponent extends Component {
     super(props, store);
   }
 
-  // Mandatory: returns a VNode tree
+  // Mandatory: returns a DOM node built with createElement
   render() {
     return createElement('div', {}, `Hello ${this.props.name}`);
   }
 
   // Optional lifecycle hooks
   onMount() { /* Called after node is in real DOM */ }
-  onUpdate() { /* Called after node is updated via patch */ }
+  onUpdate() { /* Called after state-driven update */ }
   onUnmount() { /* Called before node is removed */ }
 }
 ```
@@ -187,9 +187,9 @@ router.start();
 
 ### 2.7 ECS Gaming Architecture (Bomberman)
 
-Because this framework is designed to also build a 60 FPS Multiplayer Bomberman game, it ships with an **Entity Component System (ECS)** kernel.
+This repository does not implement Bomberman as a primary deliverable. However, the framework can expose optional ECS helpers for downstream game workloads.
 
-The ECS architecture allows strict separation between High-Frequency Simulation (gameplay loop execution) and Batched Commit (touching the DOM with translations).
+The ECS architecture separates high-frequency simulation from batched DOM commit.
 
 #### Game Loop Flow
 
@@ -216,7 +216,7 @@ loop.start();
 
 ## 3. TodoMVC Compliance Structure
 
-To pass the framework audit, the demo TodoMVC application must construct the exact HTML hierarchy, classes, and IDs specified by the official `todomvc-app-css` standards.
+To pass the framework audit, the TodoMVC demo must construct the exact HTML hierarchy, classes, and IDs specified by the official todomvc-app-css standards.
 
 ### Critical HTML Skeleton
 
