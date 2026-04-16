@@ -3,7 +3,7 @@
 > **Project:** mini-framework
 > **Date:** 2026-04-14
 > **Purpose:** Technical implementation guide containing architecture, API contracts, and usage examples.
-> **Note:** Reference this document alongside `AGENTS.md` and `docs/PRD.md`.
+> **Note:** Reference this document alongside `AGENTS.md`, `docs/PRD.md`, `docs/requirements.md`, and `docs/audit.md`.
 
 ---
 
@@ -12,16 +12,16 @@
 ```text
 ┌──────────────────────────────────────────────────────┐
 │                  User Application                     │
-│              (TodoMVC / any app)                      │
+│         (TodoMVC in this repository scope)            │
 ├──────────────────────────────────────────────────────┤
 │                mini-framework API                     │
 │  ┌────────────┐ ┌────────┐ ┌───────┐ ┌────────────┐ │
-│  │ createElement│ │ Router │ │ Store │ │ EventBus   │ │
-│  │ & VNode     │ │        │ │       │ │            │ │
+│  │    DOM     │ │ Router │ │ Store │ │ Event Bus  │ │
+│  │ Abstraction│ │        │ │Signals│ │            │ │
 │  └─────┬──────┘ └───┬────┘ └──┬────┘ └─────┬──────┘ │
 │        │             │         │             │        │
 │  ┌─────▼─────────────▼─────────▼─────────────▼──────┐│
-│  │              Reconciler (diff / patch)            ││
+│  │           Reactivity Engine (Signals)             ││
 │  └─────────────────────┬────────────────────────────┘│
 │                        │                              │
 │  ┌─────────────────────▼────────────────────────────┐│
@@ -34,72 +34,49 @@
 
 ## 2. Technical Implementation Details
 
-### 2.1 DOM Abstraction & Virtual DOM
+### 2.1 DOM Abstraction & Fine-Grained Reactivity
 
-The framework relies on a Virtual DOM. Instead of interacting with the real DOM directly, developers create and manage lightweight JavaScript objects (VNodes). The framework then reconciles (`diff` and `patch`) these against the real DOM.
+The framework uses real DOM nodes plus fine-grained reactivity. It creates elements once and updates only the bound attributes/text when signals change.
 
-#### VNode Object Schema
+#### The `createElement` API (Real Nodes)
 
-A Virtual DOM node is a plain JavaScript object representing an HTML element.
-
-```javascript
-{
-  tag: 'div',          // string | null (null = text node wrapper)
-  attrs: { class: 'foo', onClick: fn, 'data-id': '123' },
-  children: [
-    'Hello',           // text node (internally handled)
-    { tag: 'span', attrs: {}, children: [] }
-  ]
-}
-```
-
-#### The `createElement` API
-
-The primary way to generate VNodes is through the `createElement` factory function.
+When you call `createElement`, it generates a real DOM element. If you pass a signal reader function, the framework establishes a `createEffect` to update only that target binding.
 
 ```javascript
 export function createElement(tag, attrs, ...children) {
-  // Ensure children is a flat array; handle nested arrays and filter out null/undefined
-  // NOTE: Text nodes are represented as raw strings in the children array.
-  return { tag, attrs: attrs || {}, children: children.flat(Infinity).filter(c => c != null) };
+  // Returns a real HTMLElement.
+  // Sets up auto-subscriptions if attrs or children contain Signals/reactive closures.
 }
 
 // Example usage:
-const vnode = createElement('div', { class: 'container' }, 
-  createElement('span', null, 'Hello World')
+const [count, setCount] = createSignal(0);
+const el = createElement('div', { class: 'container' }, 
+  createElement('span', null, () => `Count: ${count()}`), // Reactive text
+  createElement('button', { onClick: () => setCount(count() + 1) }, 'Add')
 );
 ```
 
-#### JSON Representation of DOM
+#### Mounting directly to the DOM
 
-For clarification, an HTML structure like:
-
-```html
-<div class="nameSubm">
-  <input type="text" placeholder="Insert Name" />
-  <input type="submit" placeholder="Submit" />
-</div>
-```
-
-Corresponds internally to:
-
-```json
-{
-  "tag": "div",
-  "attrs": { "class": "nameSubm" },
-  "children": [
-    { "tag": "input", "attrs": { "type": "text", "placeholder": "Insert Name" }, "children": [] },
-    { "tag": "input", "attrs": { "type": "submit", "placeholder": "Submit" }, "children": [] }
-  ]
+```javascript
+/**
+ * @param {HTMLElement} el
+ * @param {HTMLElement} container
+ */
+export function mount(el, container) {
+  container.appendChild(el);
 }
 ```
+
+#### Why this model?
+Fine-grained updates are easier to reason about in this project and avoid unnecessary full-tree updates. This helps maintain good performance while keeping APIs simple for TodoMVC audit behaviors.
 
 ### 2.2 Event Handling
 
 The framework implements its own declarative event system and application-level `EventBus`, rather than relying passively on `addEventListener`.
 
 #### Declarative Binding
-DOM interaction events are bound explicitly through VNode attributes starting with `on*`.
+DOM interaction events are bound explicitly through element attributes starting with `on*`.
 
 ```javascript
 // Example: Attaching a click event to a button
@@ -119,49 +96,45 @@ eventBus.on('todo:added', (todo) => console.log('Added:', todo));
 eventBus.emit('todo:added', { id: 1, text: 'New task' });
 ```
 
-### 2.3 State Management
+### 2.3 State Management (Signals)
 
-The framework tracks application state using a centralized, single-source-of-truth object that requires immutable updates.
+The framework manages state at the granular level. Signals are reactive values. When they change, only subscribed effects rerun.
 
-#### State Store API
+#### Signals API
 
 ```javascript
-// 1. Initializing the Store
-const store = createStore({
-  todos: [],
-  filter: 'all' // 'all' | 'active' | 'completed'
-});
+import { createSignal, createEffect } from '../framework/index.js';
+
+// 1. Initializing a Signal
+const [todos, setTodos] = createSignal([]);
+const [filter, setFilter] = createSignal('all'); // 'all' | 'active' | 'completed'
 
 // 2. Reading State
-const currentState = store.getState();
+console.log(todos());
 
-// 3. Updating State (Immutable!)
-store.setState(prev => ({
-  ...prev,
-  todos: [...prev.todos, { id: 2, text: 'Next task', completed: false }]
-}));
+// 3. Updating State
+setTodos(prev => [...prev, { id: 2, text: 'Next task', completed: false }]);
 
-// 4. Subscribing to State Changes
-const unsubscribe = store.subscribe((newState) => {
-  // Typical use case: Trigger application re-render via the framework's createApp loop
-  // or manually if building a custom lifecycle.
+// 4. Using Effects (auto-tracks dependencies)
+createEffect(() => {
+  console.log('Filter changed to:', filter());
+  // Can be used to manually toggle DOM classes if needed
 });
 ```
 
 ### 2.4 Application Lifecycle: `createApp`
 
-The `createApp` function is the main entry point that wires the Store and VDOM together into a reactive loop.
+The `createApp` function serves as the application bootstrapper. It injects global state and mounts the root UI component into the page container.
 
 ```javascript
 import { createApp } from '../framework/index.js';
+import { globalStore } from './store.js';
 
 const app = createApp({
-  root: TodoApp,        // The root Component class
+  root: TodoApp,        // The root function/Component
   container: document.querySelector('.todoapp'),
-  store: store          // The reactive store instance
+  store: globalStore
 });
-
-// createApp automatically subscribes to the store and triggers diff/patch on changes.
 ```
 
 ### 2.5 Component Base Class
@@ -180,30 +153,30 @@ export class MyComponent extends Component {
     super(props, store);
   }
 
-  // Mandatory: returns a VNode tree
+  // Mandatory: returns a DOM node built with createElement
   render() {
     return createElement('div', {}, `Hello ${this.props.name}`);
   }
 
   // Optional lifecycle hooks
   onMount() { /* Called after node is in real DOM */ }
-  onUpdate() { /* Called after node is updated via patch */ }
+  onUpdate() { /* Called after state-driven update */ }
   onUnmount() { /* Called before node is removed */ }
 }
 ```
 
 ### 2.6 Routing System
 
-The framework synchronizes the state of the application with the URL hash.
+The framework synchronizes the state of the application with the URL hash. Since state mutations automatically update the DOM through signals, the router simply updates the `filter` signal.
 
 #### Router API
 
 ```javascript
 // Initialize Route Map
 const router = createRouter({
-  '/':          () => store.setState(s => ({ ...s, filter: 'all' })),
-  '/active':    () => store.setState(s => ({ ...s, filter: 'active' })),
-  '/completed': () => store.setState(s => ({ ...s, filter: 'completed' })),
+  '/':          () => setFilter('all'),
+  '/active':    () => setFilter('active'),
+  '/completed': () => setFilter('completed'),
 });
 
 // Listen to `hashchange` and run the initial route
@@ -212,9 +185,38 @@ router.start();
 
 ---
 
+### 2.7 ECS Architecture for High-Frequency Applications
+
+This repository does not implement any specific game/application as a primary deliverable. However, the framework can expose optional ECS helpers for downstream high-frequency workloads.
+
+The ECS architecture separates high-frequency simulation from batched DOM commit.
+
+#### Game Loop Flow
+
+```javascript
+import { ECSWorld, createLoop } from '../framework/ecs.js';
+
+const world = new ECSWorld();
+
+// Fixed-Step Loop runs physics deterministically at 60Hz.
+// Render extracts intents and directly mutates `ref.style.transform`.
+const loop = createLoop({
+  fixedUpdate: (dt) => {
+    world.runSystems(dt); // runs input, movement, bombs, collision
+  },
+  render: (extrapolation) => { // tied to RequestAnimationFrame
+    world.commitRenderIntents(extrapolation); 
+  }
+});
+
+loop.start();
+```
+
+---
+
 ## 3. TodoMVC Compliance Structure
 
-To pass the framework audit, the demo TodoMVC application must construct the exact HTML hierarchy, classes, and IDs specified by the official `todomvc-app-css` standards.
+To pass the framework audit, the TodoMVC demo must construct the exact HTML hierarchy, classes, and IDs specified by the official todomvc-app-css standards.
 
 ### Critical HTML Skeleton
 

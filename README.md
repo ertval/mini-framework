@@ -1,147 +1,213 @@
-# ⚡️ mini-framework
+# mini-framework ✨
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-zero-success)](package.json)
 [![ES2026+](https://img.shields.io/badge/JS-ES2026%2B-yellow)](https://tc39.es/)
+[![TodoMVC First](https://img.shields.io/badge/focus-TodoMVC%20Audit-brightgreen)](docs/audit.md)
+[![Bun Runtime](https://img.shields.io/badge/runtime-Bun-black)](https://bun.sh/)
 
-**mini-framework** is a zero-dependency, modern JavaScript UI micro-framework designed for developers who value simplicity, performance, and complete architectural control. Inspired by the ergonomics of Svelte but powered by a lightweight Virtual DOM engine, it provides everything you need to build robust client-side applications in < 5KB.
+A zero-dependency JavaScript micro-framework project focused on building core framework primitives and proving them through a strict TodoMVC reference implementation.
 
----
+## Why this exists 🧭
 
-## 🚀 Features
+This repository is built to satisfy the required school audit scope:
 
-- **💎 Virtual DOM**: Efficient `diff` & `patch` reconciliation for high-performance UI updates.
-- **🛰️ Hash Router**: Seamless synchronization between URL hashes and application state.
-- **🧠 Reactive Store**: Centralized, observable state management with a simple immutable API.
-- **📣 Event Bus**: A powerful pub/sub system for decoupled component communication.
-- **✨ Declarative API**: Build UIs entirely in JavaScript without the need for JSX or heavy build steps.
-- **📦 Zero Runtime Dependencies**: Pure ES2026+ code. No baggage, just performance.
+- `docs/requirements.md`
+- `docs/audit.md`
 
----
+Primary success criteria:
 
-## 🛠 Tech Stack
+1. Implement framework features (DOM abstraction, routing, state, event handling).
+2. Ship a TodoMVC that matches structure and behavior expectations.
+3. Provide docs clear enough for an auditor to use the framework without guessing.
 
-- **Core**: ES2026+ JavaScript (using `using`, top-level `await`, `structuredClone`)
-- **Modules**: Native ES Modules (ESM)
-- **Dev Tooling**: Vite 6, Vitest, Biome (Linting & Formatting)
-- **CSS**: Vanilla CSS 3
+High-frequency application support (for example games and simulations) is an optimization goal, not the primary acceptance gate of this repository.
 
----
+## Scope Policy ✅
 
-## 📖 Quick Start
+### In Scope (must pass)
 
-### Installation
+- Framework primitives:
+  - DOM abstraction (`createElement`, mount helpers)
+  - Fine-grained reactivity (`createSignal`, `createEffect`)
+  - Hash router (`createRouter`)
+  - Event system (`EventBus`, declarative DOM events)
+- Fully compliant TodoMVC app behavior and DOM structure
+- Auditor-friendly markdown documentation
 
-Clone the repository and install the development dependencies:
+### Out of Primary Scope (non-blocking)
 
-```bash
-git clone https://github.com/your-username/mini-framework.git
-cd mini-framework
-npm install
+- Implementing any specific downstream game/application in this repository
+- SSR and TypeScript migration
+- External runtime dependencies
+
+## Architecture at a glance 🏗️
+
+```text
+Application (TodoMVC)
+        |
+        v
+mini-framework API
+  - dom.js
+  - store.js
+  - router.js
+  - events.js
+  - (optional) ecs.js
+        |
+        v
+Real DOM (no Virtual DOM required)
 ```
 
-### Running the Demo
+Design principle:
 
-The project includes a pixel-perfect **TodoMVC** implementation that demonstrates the full power of the framework.
+- Keep updates localized and explicit.
+- Use reactive signals for low/medium frequency UI updates.
+- For downstream high-frequency workloads (for example games), keep simulation and DOM commit separated.
 
-```bash
-npm run dev
-```
-Navigate to `http://localhost:5173` to see it in action.
+See:
 
----
+- `docs/FRAMEWORK.md`
+- `docs/PRD.md`
+- `docs/SDS.md`
+- `docs/HIGH-FREQUENCY-ARCHITECTURE.md`
 
-## 💻 Usage Example
+## Current Repository Status 📌
 
-### 1. Create a Component
-```javascript
-import { Component, createElement } from './framework/index.js';
+At the time of this update, the repo is documentation-rich and planning-first.
 
-export class TodoItem extends Component {
-  render() {
-    const { todo, onToggle } = this.props;
-    return createElement('li', { class: todo.completed ? 'completed' : '' },
-      createElement('div', { class: 'view' },
-        createElement('input', { 
-          class: 'toggle', 
-          type: 'checkbox', 
-          checked: todo.completed,
-          onChange: () => onToggle(todo.id)
-        }),
-        createElement('label', {}, todo.text)
-      )
-    );
-  }
-}
-```
+- Architecture/docs: present
+- Requirements/audit references: present
+- Implementation and test scaffold: tracked in `docs/ticket-tracker.md`
 
-### 2. Manage State
-```javascript
-import { createStore } from './framework/index.js';
+Use the tracker as the execution source for build-out order.
 
-const store = createStore({ todos: [] });
-
-store.setState(state => ({
-  ...state,
-  todos: [...state.todos, { id: 1, text: 'Build a framework', completed: false }]
-}));
-```
-
-### 3. Setup Routing
-```javascript
-import { createRouter } from './framework/index.js';
-
-const router = createRouter({
-  '/': () => console.log('All todos'),
-  '/active': () => console.log('Active tasks'),
-  '/completed': () => console.log('Done!')
-});
-
-router.start();
-```
-
----
-
-## 📂 Project Structure
+## Project Layout (target) 📂
 
 ```text
 mini-framework/
 ├── src/
-│   ├── framework/          # The library core
-│   │   ├── vdom.js         # Virtual DOM & reconciliation
-│   │   ├── component.js    # Base Component abstractions
-│   │   ├── store.js        # State management
-│   │   ├── router.js       # Hash-based routing
-│   │   └── events.js       # EventBus system
-│   └── todoapp/            # TodoMVC Reference Application
-├── tests/                  # Full test suite (Vitest)
-└── docs/                   # Detailed documentation & PRD
+│   ├── framework/
+│   │   ├── dom.js
+│   │   ├── component.js
+│   │   ├── store.js
+│   │   ├── router.js
+│   │   ├── events.js
+│   │   ├── ecs.js
+│   │   └── index.js
+│   └── todoapp/
+├── tests/
+├── docs/
+│   ├── requirements.md
+│   ├── audit.md
+│   ├── FRAMEWORK.md
+│   ├── PRD.md
+│   ├── SDS.md
+│   ├── HIGH-FREQUENCY-ARCHITECTURE.md
+│   └── ticket-tracker.md
+└── README.md
 ```
 
----
+## Quick Start 🚀
 
-## 🧪 Testing
+### 1) Prerequisites
 
-Run the Vitest suite to ensure framework stability:
+- Bun installed (`bun --version`)
+- A modern browser
+
+### 2) Install dependencies
 
 ```bash
-npm test
+bun install
 ```
 
----
+### 3) Run dev server
 
-## 📜 Documentation
+```bash
+bun run dev
+```
 
-For a deep dive into the framework internals and full API reference, check out the [Framework Guide](docs/FRAMEWORK.md).
+### 4) Run tests
 
----
+```bash
+bun test
+```
 
-## ⚖️ License
+### 5) Lint and format checks
 
-Distributed under the **GNU GPL v3 License**. See `LICENSE` for more information.
+```bash
+bun run lint
+```
 
----
+### 6) Build for production
 
-<p align="center">
-  Created with ❤️ by the mini-framework team.
-</p>
+```bash
+bun run build
+```
+
+## Developer Runbook 🛠️
+
+Use this sequence for every feature ticket:
+
+1. Read requirement mapping in `docs/ticket-tracker.md`.
+2. Implement only the minimum code to satisfy mapped requirements.
+3. Run `bun test`.
+4. Run `bun run lint`.
+5. Re-check against `docs/audit.md` behavior checklist.
+6. Update docs when public API behavior changes.
+
+## TodoMVC Compliance Checklist (summary) 🧪
+
+The app must support all of the following:
+
+- Add todo on Enter in `.new-todo`
+- Toggle completion with `.toggle`
+- Delete via `.destroy`
+- Edit on double-click, commit on Enter/blur, cancel on Escape
+- Remove todo when edit commit is empty after trim
+- Footer visibility rules and active counter correctness
+- Filters: all / active / completed + selected state
+- URL hash sync for filters
+- Clear completed behavior
+- Toggle-all behavior
+
+Canonical acceptance list:
+
+- `docs/audit.md`
+
+## Framework API Intent (high-level) 🔧
+
+- `createElement(tag, attrs, ...children)`
+- `createSignal(initialValue)`
+- `createEffect(fn)`
+- `createStore(initialState)` (optional helper)
+- `createRouter(routes)`
+- `EventBus` / `eventBus`
+- `createLoop` / ECS helpers (optional extension)
+
+Detailed examples live in:
+
+- `docs/FRAMEWORK.md`
+
+## High-Frequency Readiness Note 🎮
+
+This framework is intentionally designed so downstream high-frequency applications (for example games) can use:
+
+- fixed-step simulation (`fixedUpdate`) for deterministic rules
+- render-intent batching for efficient DOM writes
+- event bus + signals for HUD/menu state
+
+That guidance exists to keep the architecture extensible without shifting this repo away from requirements-first, TodoMVC-first delivery.
+
+## Documentation Index 📚
+
+- Requirements: `docs/requirements.md`
+- Audit gate: `docs/audit.md`
+- Product requirements: `docs/PRD.md`
+- Technical design: `docs/SDS.md`
+- Framework guide: `docs/FRAMEWORK.md`
+- Ticket plan: `docs/ticket-tracker.md`
+- High-frequency architecture notes: `docs/HIGH-FREQUENCY-ARCHITECTURE.md`
+
+## License ⚖️
+
+Distributed under GPL v3. See LICENSE for details.

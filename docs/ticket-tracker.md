@@ -1,268 +1,344 @@
 > Legend: 🔴 Blocked · 🟡 Ready · 🟢 In Progress · ✅ Done · ⬜ Not Started
 >
-> **Requirements Legned**:
-> - **DOM-***: VDOM Requirements (`PRD.md` §4.1)
-> - **RTR-***: Router Requirements (`PRD.md` §4.2)
-> - **STA-***: State Requirements (`PRD.md` §4.3)
-> - **EVT-***: Event Requirements (`PRD.md` §4.4)
-> - **TODO-***: TodoMVC Requirements (`PRD.md` §4.5)
-> - **DOC-***: Documentation Requirements (`PRD.md` §4.6)
-> - **REQ-***: Structural Requirements (`requirements.md`)
+> **Requirements Legend**:
+> - **RQ-***: Functional Requirements (`requirements.md`)
+> - **AQ-***: Audit Acceptance Criteria (`audit.md`)
 
 ---
 
-## Team Assignment
+# mini-framework Ticket Tracker
+
+Last refreshed: 2026-04-16
+
+## 1) Scope Contract
+
+This tracker is requirements-first and audit-first.
+
+Execution order is strict:
+
+1. `docs/requirements.md` override
+2. `docs/audit.md` override
+3. TodoMVC compliance
+4. Generic high-frequency application readiness (optional, non-blocking)
+
+This repository does not implement any single downstream application as a required deliverable.
+
+---
+
+## 2) Team Assignment
 
 | Track | Dev | Focus Area |
 |-------|-----|------------|
-| **A** | Dev 1 | Virtual DOM Core (vdom.js, component.js) |
-| **B** | Dev 2 | Router + Events (router.js, events.js) |
-| **C** | Dev 3 | TodoMVC Application (todoapp/) |
-| **D** | Dev 4 | Documentation, Tests, Infra & Polish |
+| **A** | Dev 1 | Framework Core (DOM + State) |
+| **B** | Dev 2 | Router + Events + ECS Extension |
+| **C** | Dev 3 | TodoMVC Application |
+| **D** | Dev 4 | Infra + Docs + Tests + Gates |
 
 ---
 
-## Sprint 1 — Foundation (MVP Core)
+## 3) Requirement and Audit IDs
 
-> **Goal**: Framework skeleton renders elements, store works, router resolves hashes, events fire. Dev server runs.
+### Requirements IDs (from `docs/requirements.md`)
 
-### Track D — Infra
+- `RQ1`: Framework orientation (inversion-of-control intent)
+- `RQ2`: DOM abstraction implemented
+- `RQ3`: Routing system implemented
+- `RQ4`: State management implemented
+- `RQ5`: Event handling implemented
+- `RQ6`: TodoMVC implemented with required structure/behavior
+- `RQ7`: Documentation is markdown
+- `RQ8`: Documentation has top-level feature explanation
+- `RQ9`: Documentation includes examples (create element, attributes, event, nesting)
+- `RQ10`: Documentation explains why framework works
+- `RQ11`: Project runnable from repository root
+- `RQ12`: No prohibited frameworks (`React`, `Angular`, `Vue`, etc.)
+- `RQ13`: Event handling differs from direct app-level `addEventListener` usage
+- `RQ14`: Hidden/structural TodoMVC classes and IDs are present
 
-| ID | Ticket | Size | Status | Deps | Req IDs |
-|----|--------|------|--------|------|---------|
-| D-01 | **Project scaffolding**: Init `package.json` (empty `dependencies`), install Vite 6 + Vitest + Biome as devDeps, create `vite.config.js` pointing at `src/todoapp/index.html`, `.gitignore`, `biome.json` config. Verify `npm run dev` serves a blank page. | M | ⬜ | — | — |
+### Audit IDs (from `docs/audit.md`)
 
-### Track A — Virtual DOM
-
-| ID | Ticket | Size | Status | Deps | Req IDs |
-|----|--------|------|--------|------|---------|
-| A-01 | **`createElement` & VNode shape**: Implement `createElement(tag, attrs, ...children)` → returns VNode `{ tag, attrs, children }`. Handle text children (strings), nested arrays (`flat(Infinity)`), and `null`/`undefined` (filter). Export from `src/framework/vdom.js`. **Must match JSON schema representation from `requirements.md` §Abstracting the DOM.** | S | ⬜ | D-01 | DOM-1, DOM-6, REQ-DOM |
-| A-02 | **`render` (VNode → real DOM)**: Implement `render(vnode)` that recursively creates DOM elements, sets attributes (including `class`, `id`, boolean attrs like `checked`, `autofocus`), and attaches `on*` event handlers. Return the created DOM node. | M | ⬜ | A-01 | DOM-2, DOM-7, DOM-8, EVT-1 |
-| A-03 | **`mount` helper**: Implement `mount(vnode, container)` → renders VNode and appends to container. Store reference for future diffing. | S | ⬜ | A-02 | DOM-3 |
-
-### Track B — Router + Events
-
-| ID | Ticket | Size | Status | Deps | Req IDs |
-|----|--------|------|--------|------|---------|
-| B-01 | **`EventBus` class**: Implement `on(event, handler)`, `off(event, handler)`, `emit(event, data)`. Internally uses a `Map<string, Set<Function>>`. Export singleton `eventBus` and class from `src/framework/events.js`. | S | ⬜ | D-01 | EVT-2, EVT-5 |
-| B-02 | **`createStore` (state management)**: Implement `createStore(initialState)` returning `{ getState, setState, subscribe }`. `setState` accepts `(prev) => next` updater. `subscribe` returns `unsubscribe` fn. Notifies all subscribers on state change. | M | ⬜ | D-01 | STA-1 to STA-5 |
-| B-03 | **`createRouter` (hash router)**: Implement `createRouter(routes)` where routes is `{ path: handlerFn }`. Listens to `hashchange`. Provides `start()` to run initial route and `navigate(path)`. | M | ⬜ | B-02 | RTR-1 to RTR-5 |
-
-### Track D — Tests (Sprint 1)
-
-| ID | Ticket | Size | Status | Deps | Req IDs |
-|----|--------|------|--------|------|---------|
-| D-02 | **Unit tests for Sprint 1 modules**: Write tests for `createElement`, `render`, `EventBus`, `createStore`, `createRouter`. Configure Vitest with jsdom environment. | M | ⬜ | A-03, B-03 | — |
-
----
-
-## Sprint 2 — Diffing & TodoMVC Shell
-
-> **Goal**: VDOM diff/patch works. TodoMVC renders static structure with correct HTML/CSS. Store + Router wired.
-
-### Track A — Virtual DOM (continued)
-
-| ID | Ticket | Size | Status | Deps | Req IDs |
-|----|--------|------|--------|------|---------|
-| A-04 | **`diff` algorithm**: Implement `diff(oldVNode, newVNode)` returning a patches array. Handle: node replacement, attribute changes, children added/removed/reordered. Support keyed children for list stability. | L | ⬜ | A-03 | DOM-4 |
-| A-05 | **`patch` applicator**: Implement `patch(parentDOM, patches)` that applies diff patches to the real DOM. Handle: create, remove, replace, update attrs, reorder children. | L | ⬜ | A-04 | DOM-5 |
-| A-06 | **`app` helper (re-render loop)**: Create `createApp({ root, container, store })` that subscribes to store changes and re-renders via diff/patch cycle. | M | ⬜ | A-05, B-02 | STA-5 |
-
-### Track C — TodoMVC App
-
-| ID | Ticket | Size | Status | Deps | Req IDs |
-|----|--------|------|--------|------|---------|
-| C-01 | **`index.html` + CSS setup**: Create `src/todoapp/index.html` with `<section class="todoapp">` and `<footer class="info">` shells. Add official TodoMVC CSS to `src/todoapp/styles/todomvc.css`. Link CSS and `app.js` module. | S | ⬜ | D-01 | TODO-13, TODO-14 |
-| C-02 | **TodoMVC store**: Create `src/todoapp/store.js` using `createStore`. State shape: `{ todos: [], filter: 'all', editingId: null }`. Define action helpers: `addTodo`, `removeTodo`, `toggleTodo`, `editTodo`, `clearCompleted`, `toggleAll`. | M | ⬜ | B-02 | STA-1, STA-6 |
-| C-03 | **TodoMVC router**: Create `src/todoapp/router.js` using `createRouter`. Routes: `'/' → filter:all`, `'/active' → filter:active`, `'/completed' → filter:completed`. Wire to store. | S | ⬜ | B-03, C-02 | RTR-1, RTR-3 |
-| C-04 | **`TodoHeader` component**: Renders `header.header` > `h1` "todos" + `input.new-todo`. On Enter keydown → `addTodo`. | M | ⬜ | A-03, C-02 | TODO-1 |
-
-### Track B — Framework barrel export
-
-| ID | Ticket | Size | Status | Deps | Req IDs |
-|----|--------|------|--------|------|---------|
-| B-04 | **`src/framework/index.js` barrel**: Re-export all public APIs: `createElement`, `render`, `mount`, `diff`, `patch`, `createApp`, `createStore`, `createRouter`, `EventBus`, `eventBus`, `Component`. | S | ⬜ | A-06, B-03 | — |
+- `AQ1`: No high-level framework used
+- `AQ2`: Documentation is markdown
+- `AQ3`: Documentation includes top-level framework overview
+- `AQ4`: Documentation includes required examples
+- `AQ5`: Documentation explains how framework works
+- `AQ6`: TodoMVC contains expected elements
+- `AQ7`: Classes and IDs match TodoMVC expectations
+- `AQ8`: Add todo works
+- `AQ9`: Footer appears after adding todo
+- `AQ10`: Check/uncheck works
+- `AQ11`: Remove todo works
+- `AQ12`: Active filter shows unchecked only
+- `AQ13`: Completed filter shows checked only
+- `AQ14`: Clear completed appears when needed
+- `AQ15`: Clear completed removes checked only
+- `AQ16`: URL changes on Active/Completed
+- `AQ17`: Counter updates correctly
+- `AQ18`: Double click edit works
+- `AQ19`: Good practices / quality baseline
+- `AQ20`: Bonus performance similarity
+- `AQ21`: Bonus easier DOM handling
+- `AQ22`: Bonus easier routing handling
+- `AQ23`: Bonus runtime efficiency
+- `AQ24`: Bonus asynchronicity usage
+- `AQ25`: Bonus overall quality
+- `AQ26`: Social learning reflection
+- `AQ27`: Social recommendation reflection
 
 ---
 
-## Sprint 3 — TodoMVC Feature Complete
+## Sprint 0 — Bootstrap and Guardrails
 
-> **Goal**: All TodoMVC features working — add, toggle, delete, edit, filter, clear, counter, URL sync.
+> **Goal**: Initialize project and establish quality gates.
 
-### Track C — TodoMVC Components
+| ID | Ticket | Size | Status | Deps | Coverage |
+|----|--------|------|--------|------|----------|
+| D-01 | **Project Scaffolding**: Setup `package.json` (type: module). Install Vite 6, Vitest (jsdom), and Biome. Create `src/framework/`, `src/todoapp/`, and `tests/` directories. | S | ⬜ | - | RQ11 |
+| D-02 | **Framework Guardrails**: Implement automated check in tests to ensure `package.json` has ZERO runtime dependencies and no imported libraries from prohibited list (React, Vue, etc). | S | ⬜ | D-01 | RQ12, AQ1 |
+| D-08 | **Lint & Format Gate**: Configure `biome.json` for strict linting/formatting. Add `bun run lint` (biome check) and `bun run format` (biome format) scripts. | S | ⬜ | D-01 | AQ19 |
+| D-06 | **Runbook Documentation**: Create README.md with clear 'How to Run' instructions for devs: install, dev server, test suite, and lint gates. | S | ⬜ | D-01 | RQ11, AQ19 |
 
-| ID | Ticket | Size | Status | Deps | Req IDs |
-|----|--------|------|--------|------|---------|
-| C-05 | **`TodoItem` component**: Renders `li` with correct classes (`completed`, `editing`). Contains `div.view` > checkbox `.toggle` + `label` + `button.destroy`. Contains `input.edit`. Handles toggle click, destroy click. | L | ⬜ | A-06, C-02 | TODO-3, TODO-4, TODO-5 |
-| C-06 | **`TodoList` component**: Renders `section.main` > `input#toggle-all` + `label[for=toggle-all]` + `ul.todo-list`. Maps filtered todos to `TodoItem` VNodes. Handles toggle-all click. | M | ⬜ | C-05 | TODO-2, TODO-12 |
-| C-07 | **`TodoFooter` component**: Renders `footer.footer` with `span.todo-count`, `ul.filters` (3 links with `.selected` on active), `button.clear-completed` (hidden if 0 completed). | M | ⬜ | A-06, C-02 | TODO-6, TODO-7, TODO-8, TODO-9 |
-| C-08 | **`InfoFooter` component**: Renders `footer.info` with "Double-click to edit a todo", credits, TodoMVC link. | S | ⬜ | A-03 | TODO-14 |
-| C-09 | **`app.js` assembly**: Wire all components into root VNode tree. Initialize store, router, createApp. Handle re-render loop. | M | ⬜ | C-04 to C-08, A-06, B-04 | — |
+## Sprint 1 — Framework Core APIs
 
-### Track A — VDOM Polish
+> **Goal**: Implement reactivity engine and base DOM abstraction.
 
-| ID | Ticket | Size | Status | Deps | Req IDs |
-|----|--------|------|--------|------|---------|
-| A-07 | **Double-click to edit (VDOM support)**: Ensure `onDblclick` handler works on `label`. On double-click, `li` gets `.editing`, `input.edit` gets focus. Enter → commit edit. Escape → cancel. Blur → commit. Trim whitespace; **delete the todo if result is empty**. | M | ⬜ | C-05, A-06 | TODO-10, EVT-3 |
+| ID | Ticket | Size | Status | Deps | Coverage |
+|----|--------|------|--------|------|----------|
+| A-01 | **Barrel Export Skeleton**: Create `src/framework/index.js` to re-export all future framework APIs. Setup empty modules for `dom.js`, `store.js`, `router.js`, `events.js`. | S | ⬜ | D-01 | RQ11 |
+| A-02 | **`createElement` Core**: Function returns real DOM nodes. Implementation must handle `tag`, `attrs` (object), and `...children` (mixed strings/nodes). Support nested array flattening for children. | M | ⬜ | A-01 | RQ2, AQ6, AQ7 |
+| A-03 | **`mount` Helper**: Utility `mount(element, container)` that uses `container.appendChild(element)`. Verify it handles mounting the root component node. | S | ⬜ | A-02 | RQ2 |
+| A-04 | **`createSignal`**: Implement fine-grained signal. Return `[getter, setter]`. Getter must register current active effect into a subscriber `Set`. Setter must notify all subscribers. | M | ⬜ | A-01 | RQ4 |
+| A-05 | **`createEffect`**: Implement dependency tracker. Effect executes immediately and pushes itself onto a global 'current effect' stack so signals can discover it during read. | M | ⬜ | A-04 | RQ4 |
+| A-06 | **State Store Wrapper**: Implement `createStore(initial)` as a centralized hub for multiple signals, providing a single object access pattern for application state. | S | ⬜ | A-04 | RQ4 |
+| A-07 | **Reactive DOM Bindings**: Extend `createElement` to detect if attribute values or children are functions. If so, wrap them in `createEffect` that surgicaly updates the specific DOM node. | L | ⬜ | A-02, A-05 | RQ2, RQ4 |
+| B-01 | **Application `EventBus`**: Implement singleton `EventBus` class with `on(event, fn)`, `off(event, fn)`, and `emit(event, data)` methods. Use `Map<string, Set>` for handlers. | S | ⬜ | A-01 | RQ5 |
+| B-02 | **Declarative Event Binding**: In `createElement`, detect `on*` attributes (e.g., `onClick`). Map them to real `addEventListener` calls on the created DOM element. | M | ⬜ | A-02 | RQ5, RQ13 |
+| B-03 | **`createRouter` Core**: Implement hash router. Listen to `hashchange` event. Map hash fragments (e.g. `#/active`) to callback functions provided in configuration. | M | ⬜ | A-01 | RQ3 |
+| B-04 | **Router Signal Sync**: Add utility to automatically update a state signal based on route changes (e.g., updating a `filter` signal when URL changes). | S | ⬜ | B-03, A-06 | RQ3, RQ4 |
+| B-05 | **Internal Route Fallbacks**: Ensure router handles unknown hashes by redirecting to a default path (typically `#/`). Normalize trailing slashes. | S | ⬜ | B-03 | RQ3 |
+| A-08 | **Inversion of Control Contract**: Implement bootstrapper where framework owns the loop. User provides a 'setup' fn that returns components, framework manages the DOM lifecycle. | M | ⬜ | A-02, A-05 | RQ1 |
+| A-10 | **Render Smoke Test**: Create a test proving that manual `innerHTML` manipulation is not used; all updates must flow through state signals and surgical DOM updates. | S | ⬜ | A-08 | RQ1 |
 
-### Track B — Event delegation
+## Sprint 2 — TodoMVC Structure and Core Behaviors
 
-| ID | Ticket | Size | Status | Deps | Req IDs |
-|----|--------|------|--------|------|---------|
-| B-05 | **Event delegation optimization**: Implement container-level event delegation for the todo list to avoid attaching per-item listeners. | M | ⬜ | C-06 | EVT-4 |
+> **Goal**: Build the TodoMVC shell and implement basic task management.
 
-### Track D — Tests (Sprint 3)
+| ID | Ticket | Size | Status | Deps | Coverage |
+|----|--------|------|--------|------|----------|
+| C-01 | **TodoMVC HTML Shell**: Construct the `.todoapp` section skeleton precisely as defined in `SDS.md §3`. Must include `.header`, `.main`, and `.footer` siblings. | M | ⬜ | A-02, A-03, D-01 | RQ6, RQ14, AQ6, AQ7 |
+| C-12 | **CSS & Classes Audit**: Integrate `todomvc-app-css`. Verify that all structural classes (`.new-todo`, `.toggle-all`, `.todo-list`, `.todo-count`) are applied exactly. | S | ⬜ | C-01 | RQ14, AQ7 |
+| C-02 | **Store Definition**: Define global state: `todos` array and `filter` string. Implement actions: `addTodo`, `removeTodo`, `toggleTodo`, `toggleAll`, `clearCompleted`. | M | ⬜ | A-04, A-06 | RQ6 |
+| C-03 | **Add Todo Flow**: Wire `.new-todo` input to `onKeyDown`. If key is 'Enter', trim value, call `addTodo`, and clear the input field. | M | ⬜ | C-01, C-02, B-02 | AQ8 |
+| C-04 | **Toggle & Destroy**: Implement `.toggle` checkbox behavior (updates completion state) and `.destroy` button (removes todo item from signal array). | M | ⬜ | C-01, C-02, B-02 | AQ10, AQ11 |
+| C-05 | **Footer Logic**: Implement reactive visibility for `.footer` (only show if todos exist) and `.todo-count` (calculates active items dynamically). | M | ⬜ | C-01, C-02 | AQ9, AQ17 |
 
-| ID | Ticket | Size | Status | Deps | Req IDs |
-|----|--------|------|--------|------|---------|
-| D-03 | **diff/patch unit tests**: Test attribute diffing, child reordering, keyed list diffing, node type changes. | M | ⬜ | A-05 | — |
-| D-04 | **Strict Audit & Compliance tests**: Vitest + jsdom suite that verifies all `audit.md` and `requirements.md` criteria. Assert explicit DOM selectors/classes, UI flows, and **compliance with framework-vs-library constraints** (e.g. Inversion of Control). Verify `dependencies` is empty in `package.json`. | L | ⬜ | C-09 | REQ-DOM, REQ-RTR, REQ-STA, REQ-EVT |
+## Sprint 3 — TodoMVC Filters, Editing, URL, and Tests
+
+> **Goal**: Achieve full feature parity and test coverage.
+
+| ID | Ticket | Size | Status | Deps | Coverage |
+|----|--------|------|--------|------|----------|
+| C-06 | **Filter Routing**: Implement logic that filters the visible todo list based on state signal: 'All', 'Active' (uncompleted), or 'Completed'. Apply `.selected` class to links. | M | ⬜ | C-01, C-02, B-03 | AQ12, AQ13 |
+| C-07 | **Hash Synchronization**: Ensure clicking filter links updates `location.hash` and that browser back/forward buttons correctly update the UI filter state. | S | ⬜ | C-06, B-04 | AQ16 |
+| C-08 | **Clear Completed**: Implement '.clear-completed' button. Hidden if no completed items. Removes all items with `completed: true` from the state. | M | ⬜ | C-02, C-06 | AQ14, AQ15 |
+| C-09 | **Double-Click Edit**: Double-clicking a task label must add `.editing` class to the `li`. Focus the `.edit` input immediately. UI must reflect pending changes. | L | ⬜ | C-01, C-02, B-02 | AQ18 |
+| C-10 | **Edit Commitment**: On 'Enter' or 'Blur' in edit mode, save trimmed value. If empty after trimming, remove the todo entirely. Remove `.editing` class. | M | ⬜ | C-09 | AQ18 |
+| C-11 | **Edit Cancel**: On 'Escape' key while editing, revert to original text value and exit edit mode without triggering a state update for the description. | S | ⬜ | C-09 | AQ18 |
+| A-09 | **Core Unit Tests**: Write Vitest suites for `dom.js` (createElement/mount) and `store.js` (createSignal/createEffect/createStore) with 100% logic coverage. | M | ⬜ | A-02..A-08 | RQ2, RQ4, AQ19 |
+| B-06 | **Router Unit Tests**: Create tests for `router.js` verifying hash-to-callback mappings, URL normalization, and programmatic navigation. | M | ⬜ | B-03..B-05 | RQ3, AQ16, AQ19 |
+| B-07 | **Events Unit Tests**: Test `EventBus` pub/sub and verify declarative `on*` bindings correctly attach listeners and fire handlers with correct context. | M | ⬜ | B-01, B-02 | RQ5, RQ13, AQ19 |
+| C-14 | **Integration Test Suite**: Vitest + JSDOM suite performing full user flows (Add -> Toggle -> Filter -> Clear). Verify all `AQ` audit IDs pass in emulation. | L | ⬜ | C-01..C-12 | AQ6..AQ18 |
+| C-15 | **Audit Verification**: Final manual walkthrough of the TodoMVC app. Create a checklist entry confirming all IDs and classes match the spec exactly. | S | ⬜ | C-14 | AQ6..AQ18 |
+| D-07 | **CI Test Pipeline**: Configure `bun test` to run all unit and integration tests. Ensure the project fails build if any test fails or Biome checks fail. | S | ⬜ | A-09, B-06, B-07, C-14 | AQ19 |
+
+## Sprint 4 — Documentation Compliance and Required Gates
+
+> **Goal**: Finalize developer documentation and perform last compliance checks.
+
+| ID | Ticket | Size | Status | Deps | Coverage |
+|----|--------|------|--------|------|----------|
+| D-03 | **Feature Overview**: Document all core framework features in `docs/FRAMEWORK.md`. Use high-level descriptions as required by RQ8/AQ3. | S | ⬜ | - | RQ7, RQ8, AQ2, AQ3 |
+| D-04 | **Interactive Examples**: Add copy-pasteable snippets for `createElement`, signal usage, and router setup to `docs/FRAMEWORK.md`. (RQ9/AQ4 compliant). | M | ⬜ | D-03 | RQ9, AQ4 |
+| D-05 | **Internal Mechanics Guide**: Write a 'How it Works' section in the docs explaining fine-grained reactivity and the 'no VDOM' surgical update approach. | M | ⬜ | D-03 | RQ10, AQ5 |
+| D-09 | **Traceability Matrix**: Complete the Requirements Coverage Matrix in this tracker. Link every RQ/AQ ID to a specific implemented ticket. | S | ⬜ | - | RQ1..RQ14 |
+| D-10 | **Gate G1 Execution**: Formal sign-off for Framework Core. Run all core tests and verify exported API signatures. | S | ⬜ | Phase 1 complete | RQ1..RQ5 |
+| D-11 | **Gate G2 Execution**: Formal sign-off for Documentation. Verify all markdown files exist and contain required sections/examples. | S | ⬜ | D-03..D-06 | RQ7..RQ10, AQ2..AQ5 |
+| D-12 | **Gate G3 Execution**: Formal sign-off for TodoMVC. Pass all AQ IDs and verify pixel-perfect class/ID structure. | S | ⬜ | Phase 2 + Phase 3 complete | RQ6, RQ14, AQ6..AQ18 |
+| D-13 | **Gate G4 Execution**: Final zero-dependency check. verify `bun run test` and `bun run lint` pass in a clean environment. | S | ⬜ | D-02, D-07, D-08 | AQ1, AQ19 |
+
+## Sprint 5 — Optional High-Frequency Workload Extensions
+
+> **Goal**: Implement performance optimizations and optional ECS utility.
+
+| ID | Ticket | Size | Status | Deps | Coverage |
+|----|--------|------|--------|------|----------|
+| B-09 | **ECS World & Systems**: Implement `ECSWorld` class. Support entity creation, component attachment, and systems that process specific component combinations. | L | ⬜ | A-01 | AQ20, AQ23 |
+| B-10 | **Deterministic Timestep**: Implement a fixed-update game loop (`ecs.js`) that decoupled simulation from rendering (RequestAnimationFrame). Test for frame stability. | M | ⬜ | B-09 | AQ20, AQ23 |
+| B-08 | **Batching Optimization**: Implement optional microtask batching for state updates, coalescing multiple signal changes into a single DOM commit phase. | M | ⬜ | B-01..B-04 | AQ24 |
+| A-11 | **Performance Hot-paths**: Optimize signal listener cleanup (memory leaks) and add checks to minimize DOM re-paints for large lists. | M | ⬜ | A-09 | AQ20, AQ23 |
+| C-13 | **localStorage Provider**: Implement optional state persistence that saves todos to `localStorage` on change and hydration on app boot. | S | ⬜ | C-02 | AQ25 |
+| D-14 | **The Bonus Gate**: Collect evidence for AQ20..AQ27. Capture performance delta from optimizations and retrospective notes on framework growth. | S | ⬜ | P5-1..P5-5 | AQ20..AQ27 |
 
 ---
 
-## Sprint 4 — Documentation, Polish & Bonus
+## 5) Verification Gates
 
-> **Goal**: Framework documentation complete. All bonus audit items pass. Performance verified.
+### Gate G1 - Framework Core Gate (Required)
 
-### Track D — Documentation
+Pass criteria:
+- All Phase 1 tickets complete.
+- Unit tests pass for framework modules.
 
-| ID | Ticket | Size | Status | Deps | Req IDs |
-|----|--------|------|--------|------|---------|
-| D-05 | **`docs/FRAMEWORK.md` — Feature overview + how it works**: Write top-level overview of all 4 framework features. Explain VDOM reconciliation cycle, store reactivity, hash routing, EventBus pattern. | L | ⬜ | A-06, B-04 | DOC-1, DOC-2, DOC-4 |
-| D-06 | **`docs/FRAMEWORK.md` — Code examples section**: Add examples for: create element, add attributes, create event, nest elements, create store, create router. Each with runnable code snippets. | M | ⬜ | D-05 | DOC-3, DOC-5 |
-| D-07 | **`docs/FRAMEWORK.md` — API reference**: Document every public export with signature, params, return value, and usage example. | M | ⬜ | D-06 | DOC-6 |
-| D-08 | **`README.md` update**: Project description, quick start, how to run dev server, how to run tests, link to FRAMEWORK.md, license. | S | ⬜ | D-07 | — |
+Evidence:
+- `bun test` output includes passing framework suites.
+- `src/framework/` exports align with documentation.
 
-### Track C — Polish
+### Gate G2 - Documentation Gate (Required)
 
-| ID | Ticket | Size | Status | Deps | Req IDs |
-|----|--------|------|--------|------|---------|
-| C-10 | **Pixel-perfect CSS audit**: Compare rendered TodoMVC against reference at `todomvc.com`. Fix any CSS discrepancies. Verify every class/ID from audit.md. | M | ⬜ | C-09 | TODO-13 |
-| C-11 | **localStorage persistence (bonus)**: Save/load todos from `localStorage` on state change / app init. | S | ⬜ | C-09 | — |
+Pass criteria:
+- All docs are markdown and complete required sections.
+- Required examples are present and aligned with current APIs.
 
-### Track A — Performance
+Evidence:
+- Documentation checklist with reviewer sign-off.
 
-| ID | Ticket | Size | Status | Deps | Req IDs |
-|----|--------|------|--------|------|---------|
-| A-08 | **Performance benchmark**: Measure render time for 100/500/1000 todos. Optimize diff if needed. Ensure < 16ms for 100 todos. Add `requestAnimationFrame` batching if beneficial. | M | ⬜ | C-09, A-05 | NFR, Bonus §1 |
+### Gate G3 - TodoMVC Functional Gate (Required)
 
-### Track B — Async & Final Polish
+Pass criteria:
+- TodoMVC structure and behavior checks AQ6..AQ18 are fully satisfied.
+- Integration tests and manual browser checklist are complete.
 
-| ID | Ticket | Size | Status | Deps | Req IDs |
-|----|--------|------|--------|------|---------|
-| B-06 | **Async rendering support**: Add optional async batching of state updates (microtask queue). Demonstrate in TodoMVC for bulk operations. | M | ⬜ | A-06, C-09 | Bonus §5 |
-| B-07 | **Final `index.js` API audit**: Verify all exports, JSDoc comments, no dead code. Ensure consistent API surface. | S | ⬜ | B-06 | — |
+Evidence:
+- Passing integration test output.
+- Manual audit notes for selector/behavior checks.
 
-### Track D — Architecture
+### Gate G4 - Compliance Quality Gate (Required)
 
-| ID | Ticket | Size | Status | Deps | Req IDs |
-|----|--------|------|--------|------|---------|
-| D-09 | **Architectural Constraint Suite**: Dedicated tests to verify: 1) Inversion of Control (framework calls you), 2) Event Bus isolation (no reliance on `addEventListener` for application logic), 3) Single source of truth (state persistence across routes). | M | ⬜ | A-06, B-03 | REQ-EVT, REQ-STA |
+Pass criteria:
+- No prohibited framework usage.
+- `bun test` and `bun run lint` pass.
+
+Evidence:
+- Source/dependency inspection report.
+- CI or local command logs.
+
+### Gate G5 - Optional Bonus Gate
+
+Pass criteria:
+- Optional performance/asynchronicity tickets completed.
+- Optional retrospective entries captured.
+
+Evidence:
+- Benchmark notes and retrospective notes.
 
 ---
 
-## Dependency Graph
+## 6) Requirements Coverage Matrix
 
-```mermaid
-graph TD
-    D01[D-01 Scaffolding] --> A01[A-01 createElement]
-    D01 --> B01[B-01 EventBus]
-    D01 --> B02[B-02 createStore]
-    D01 --> C01[C-01 HTML+CSS]
+| Requirement ID | Requirement | Tickets | Gate |
+|---|---|---|---|
+| RQ1 | Framework inversion-of-control intent | A-08, A-10, D-09 | G1 |
+| RQ2 | DOM abstraction | A-02, A-03, A-07, A-09 | G1 |
+| RQ3 | Routing system | B-03, B-04, B-05, B-06 | G1 |
+| RQ4 | State management | A-04, A-05, A-06, A-07, C-02 | G1 |
+| RQ5 | Event handling | B-01, B-02, B-07 | G1 |
+| RQ6 | TodoMVC project | C-01..C-11, C-14, C-15 | G3 |
+| RQ7 | Docs in markdown | D-03 | G2 |
+| RQ8 | Feature explanation in docs | D-03 | G2 |
+| RQ9 | Required code examples in docs | D-04 | G2 |
+| RQ10 | Explain why framework works | D-05 | G2 |
+| RQ11 | Runnable root structure | D-01, D-06 | G4 |
+| RQ12 | No forbidden frameworks | D-02 | G4 |
+| RQ13 | Event handling differs from direct app-level addEventListener usage | B-02, B-07 | G1 |
+| RQ14 | TodoMVC classes/IDs/hidden structure correctness | C-01, C-12, C-14 | G3 |
 
-    A01 --> A02[A-02 render]
-    A02 --> A03[A-03 mount]
-    A03 --> A04[A-04 diff]
-    A04 --> A05[A-05 patch]
-    A05 --> A06[A-06 createApp]
+---
 
-    B02 --> B03[B-03 createRouter]
-    B02 --> C02[C-02 TodoStore]
-    B03 --> C03[C-03 TodoRouter]
+## 7) Audit Coverage Matrix
 
-    A06 --> C04[C-04 TodoHeader]
-    A06 --> C05[C-05 TodoItem]
-    C05 --> C06[C-06 TodoList]
-    A06 --> C07[C-07 TodoFooter]
-    A03 --> C08[C-08 InfoFooter]
+| Audit ID | Audit Check | Tickets | Gate |
+|---|---|---|---|
+| AQ1 | No high-level framework used | D-02 | G4 |
+| AQ2 | Docs are markdown | D-03 | G2 |
+| AQ3 | Top-level framework overview present | D-03 | G2 |
+| AQ4 | Required examples present | D-04 | G2 |
+| AQ5 | Docs explain how framework works | D-05 | G2 |
+| AQ6 | TodoMVC contains expected elements | C-01, C-14, C-15 | G3 |
+| AQ7 | Classes/IDs correspond to examples | C-01, C-12, C-14, C-15 | G3 |
+| AQ8 | Add todo works | C-03, C-14 | G3 |
+| AQ9 | Footer appears when adding todo | C-05, C-14 | G3 |
+| AQ10 | Check/uncheck works | C-04, C-14 | G3 |
+| AQ11 | Remove todo works | C-04, C-14 | G3 |
+| AQ12 | Active filter works | C-06, C-14 | G3 |
+| AQ13 | Completed filter works | C-06, C-14 | G3 |
+| AQ14 | Clear completed appears | C-08, C-14 | G3 |
+| AQ15 | Clear completed removes checked only | C-08, C-14 | G3 |
+| AQ16 | URL changes on Active/Completed | C-07, C-14 | G3 |
+| AQ17 | Counter updates correctly | C-05, C-14 | G3 |
+| AQ18 | Double click edit works | C-09, C-10, C-11, C-14 | G3 |
+| AQ19 | Good practices | A-09, B-06, B-07, D-07, D-08 | G4 |
+| AQ20 | Bonus performance similarity | A-11, B-09, B-10 | G5 |
+| AQ21 | Bonus better DOM handling ergonomics | A-02, A-07, D-04 | G5 |
+| AQ22 | Bonus better routing ergonomics | B-03, B-04, B-06 | G5 |
+| AQ23 | Bonus efficient runtime behavior | A-11, B-08, B-09 | G5 |
+| AQ24 | Bonus asynchronicity usage | B-08 | G5 |
+| AQ25 | Bonus overall quality perception | C-13, D-14 | G5 |
+| AQ26 | Social learning reflection | D-14 | G5 |
+| AQ27 | Social recommendation reflection | D-14 | G5 |
 
-    C04 --> C09[C-09 App Assembly]
-    C06 --> C09
-    C07 --> C09
-    C08 --> C09
+---
 
-    A06 --> B04[B-04 Barrel Export]
-    B03 --> B04
+## 8) Immediate Next Work Queue
 
-    C05 --> A07[A-07 Edit Support]
-    C06 --> B05[B-05 Event Delegation]
-
-    A05 --> D03[D-03 Diff Tests]
-    C09 --> D04[D-04 Integration Tests]
-    A03 --> D02[D-02 Unit Tests Sprint 1]
-    B03 --> D02
-
-    A06 --> D05[D-05 Doc Overview]
-    D05 --> D06[D-06 Doc Examples]
-    D06 --> D07[D-07 API Reference]
-    D07 --> D08[D-08 README]
-
-    C09 --> C10[C-10 CSS Audit]
-    C09 --> C11[C-11 localStorage]
-    C09 --> A08[A-08 Performance]
-    A06 --> B06[B-06 Async Rendering]
-    B06 --> B07[B-07 API Audit]
-    A06 --> D09[D-09 Constraint Tests]
-    B03 --> D09
-```
+1. Start Sprint 0 (`D-01`, `D-02`, `D-08`, `D-06`).
+2. Start Sprint 1 core APIs (`A-02`, `A-04`, `A-05`, `B-01`, `B-03`).
+3. Build TodoMVC shell (`C-01`) as soon as `A-02` + `A-03` are done.
+4. Add integration tests (`C-14`) as soon as first end-to-end todo flow is passing.
 
 ---
 
 ## Summary by Track
 
-### Dev 1 (Track A) — 8 tickets
+### Track A — 11 tickets
 
 | Sprint | Tickets |
 |--------|---------|
-| S1 | A-01, A-02, A-03 |
-| S2 | A-04, A-05, A-06 |
-| S3 | A-07 |
-| S4 | A-08 |
+| S1 | A-01, A-02, A-03, A-04, A-05, A-06, A-07, A-08, A-10 |
+| S3 | A-09 |
+| S5 | A-11 |
 
-### Dev 2 (Track B) — 7 tickets
-
-| Sprint | Tickets |
-|--------|---------|
-| S1 | B-01, B-02, B-03 |
-| S2 | B-04 |
-| S3 | B-05 |
-| S4 | B-06, B-07 |
-
-### Dev 3 (Track C) — 11 tickets
+### Track B — 10 tickets
 
 | Sprint | Tickets |
 |--------|---------|
-| S1 | — (blocked on A & B) |
-| S2 | C-01, C-02, C-03, C-04 |
-| S3 | C-05, C-06, C-07, C-08, C-09 |
-| S4 | C-10, C-11 |
+| S1 | B-01, B-02, B-03, B-04, B-05 |
+| S3 | B-06, B-07 |
+| S5 | B-09, B-10, B-08 |
 
-### Dev 4 (Track D) — 9 tickets
+### Track C — 15 tickets
 
 | Sprint | Tickets |
 |--------|---------|
-| S1 | D-01, D-02 |
-| S2 | — |
-| S3 | D-03, D-04 |
-| S4 | D-05, D-06, D-07, D-08, D-09 |
+| S2 | C-01, C-12, C-02, C-03, C-04, C-05 |
+| S3 | C-06, C-07, C-08, C-09, C-10, C-11, C-14, C-15 |
+| S5 | C-13 |
+
+### Track D — 14 tickets
+
+| Sprint | Tickets |
+|--------|---------|
+| S0 | D-01, D-02, D-08, D-06 |
+| S3 | D-07 |
+| S4 | D-03, D-04, D-05, D-09, D-10, D-11, D-12, D-13 |
+| S5 | D-14 |
 
 ---
 
-## Total: 35 tickets
+## Total: 50 tickets
 
 | Size | Count |
 |------|-------|
 | S (Small, < 2h) | 10 |
-| M (Medium, 2-4h) | 20 |
+| M (Medium, 2-4h) | 35 |
 | L (Large, 4-8h) | 5 |
 | XL (Extra Large, > 8h) | 0 |
