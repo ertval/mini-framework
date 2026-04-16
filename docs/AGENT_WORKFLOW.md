@@ -67,7 +67,7 @@ You are an expert Senior Full-Stack Engineer tasked with implementing a specific
 - **PR Message**: Create a detailed PR message summarizing your changes and verification results.
 - **Update ticket-tracker.md**: Update the status of the ticket to `Done` (✅).
 - **Template Compliance**: You **must** use [docs/pr-messages/pr-template.md](file:///home/ertval/code/zone-modules/mini-framework/docs/pr-messages/pr-template.md) as the blueprint for your message. 
-- **Storage**: Save the PR message as a new markdown file in `docs/pr-messages/` using the ticket ID as the filename (e.g., `docs/pr-messages/A-01.md`).
+- **Storage**: Save the PR message as a new markdown file in `docs/pr-messages/` using the ticket ID as the filename (e.g., `docs/pr-messages/A01.md`).
 
 ---
 
