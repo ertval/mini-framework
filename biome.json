@@ -18,21 +18,28 @@
 			"recommended": true,
 			"complexity": {
 				"noForEach": "error",
+				"noUselessEmptyExport": "error",
 				"noExcessiveCognitiveComplexity": {
 					"level": "error",
-					"options": { "maxAllowedComplexity": 15 }
+					"options": {
+						"maxAllowedComplexity": 15
+					}
 				}
 			},
 			"correctness": {
-				"noUnusedVariables": "error"
+				"noUnusedVariables": "error",
+				"noUndeclaredVariables": "error"
 			},
 			"style": {
 				"useConst": "error",
-				"useTemplate": "error"
+				"useTemplate": "error",
+				"noDefaultExport": "error"
 			},
 			"suspicious": {
 				"noExplicitAny": "error",
-				"noConsole": "error"
+				"noConsole": "error",
+				"noDebugger": "error",
+				"noEmptyBlockStatements": "error"
 			}
 		}
 	},
@@ -43,6 +50,14 @@
 			"semicolons": "always",
 			"arrowParentheses": "always",
 			"bracketSpacing": true
+		}
+	},
+	"assist": {
+		"enabled": true,
+		"actions": {
+			"source": {
+				"organizeImports": "on"
+			}
 		}
 	}
 }

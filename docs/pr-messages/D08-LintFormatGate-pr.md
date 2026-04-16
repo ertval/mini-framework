@@ -15,7 +15,8 @@ Configured the Biome linting and formatting engine to establish a strict code qu
 ## 💡 Technical Decisions
 - **Strict Quality Defaults**: Enabled `recommended: true` and additional strict rules under `complexity`, `correctness`, and `suspicious` to catch potential bugs and maintainability issues early.
 - **VCS Integration**: Configured Biome to respect the existing `.gitignore` via `vcs.useIgnoreFile: true`, ensuring build artifacts and dependencies are automatically excluded from analysis.
-- **Modern JS Alignment**: Aligned configuration with AGENTS.md requirements, specifically ensuring no console logs in production-intent code (via `noConsole` rule).
+- **Modern JS & Library Alignment**: Aligned configuration with AGENTS.md requirements, specifically ensuring no console logs (`noConsole`) and no default exports (`noDefaultExport`) to promote a clean, tree-shakable public API.
+- **Assist Actions (Biome 2.4+)**: Implemented the newer `assist` configuration structure to enable automated `organizeImports`, staying aligned with the latest framework capabilities for developer ergonomics.
 
 ## 🧪 Verification Results
 
