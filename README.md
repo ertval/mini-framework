@@ -1,100 +1,88 @@
-# mini-framework
+# mini-framework ✨
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-zero-success)](package.json)
 [![ES2026+](https://img.shields.io/badge/JS-ES2026%2B-yellow)](https://tc39.es/)
+[![TodoMVC First](https://img.shields.io/badge/focus-TodoMVC%20Audit-brightgreen)](docs/audit.md)
+[![Bun Runtime](https://img.shields.io/badge/runtime-Bun-black)](https://bun.sh/)
 
-mini-framework is a zero-dependency JavaScript framework project focused on satisfying this repository's requirements and audit criteria:
+A zero-dependency JavaScript micro-framework project focused on building core framework primitives and proving them through a strict TodoMVC reference implementation.
 
-- docs/requirements.md
-- docs/audit.md
+## Why this exists 🧭
 
-The primary deliverable in this repository is a fully compliant TodoMVC built with the framework.
+This repository is built to satisfy the required school audit scope:
 
-The framework is also designed to handle high-frequency workloads (for example Bomberman in a separate project) through fine-grained reactivity and optional ECS utilities, without changing the core scope of this repository.
+- `docs/requirements.md`
+- `docs/audit.md`
 
-## Features
+Primary success criteria:
 
-- DOM abstraction through createElement and direct DOM composition
-- Fine-grained state reactivity with createSignal and createEffect
-- Hash-based routing for URL/state synchronization
-- Framework-level event handling through EventBus and declarative handlers
-- Optional ECS loop utilities for performance-oriented consumers
-- Zero runtime dependencies
+1. Implement framework features (DOM abstraction, routing, state, event handling).
+2. Ship a TodoMVC that matches structure and behavior expectations.
+3. Provide docs clear enough for an auditor to use the framework without guessing.
 
-## Tech Stack
+Bomberman support is a downstream optimization goal, not the primary acceptance gate of this repository.
 
-- Core: ES2026+ JavaScript
-- Modules: native ES Modules
-- Dev tooling: Vite 6, Vitest, Biome
-- Styling: vanilla CSS
+## Scope Policy ✅
 
-## Quick Start
+### In Scope (must pass)
 
-### Install
+- Framework primitives:
+  - DOM abstraction (`createElement`, mount helpers)
+  - Fine-grained reactivity (`createSignal`, `createEffect`)
+  - Hash router (`createRouter`)
+  - Event system (`EventBus`, declarative DOM events)
+- Fully compliant TodoMVC app behavior and DOM structure
+- Auditor-friendly markdown documentation
 
-```bash
-bun install
+### Out of Primary Scope (non-blocking)
+
+- Full Bomberman game implementation in this repository
+- SSR and TypeScript migration
+- External runtime dependencies
+
+## Architecture at a glance 🏗️
+
+```text
+Application (TodoMVC)
+        |
+        v
+mini-framework API
+  - dom.js
+  - store.js
+  - router.js
+  - events.js
+  - (optional) ecs.js
+        |
+        v
+Real DOM (no Virtual DOM required)
 ```
 
-### Run TodoMVC demo
+Design principle:
 
-```bash
-bun run dev
-```
+- Keep updates localized and explicit.
+- Use reactive signals for low/medium frequency UI updates.
+- For downstream high-frequency workloads (for example Bomberman), keep simulation and DOM commit separated.
 
-### Run tests
+See:
 
-```bash
-bun test
-```
+- `docs/FRAMEWORK.md`
+- `docs/PRD.md`
+- `docs/SDS.md`
+- `docs/BOMBERMAN-ARCHITECTURE.md`
+- `docs/BOMBERMAN-READINESS-REPORT.md`
 
-## Usage Example
+## Current Repository Status 📌
 
-### Create element and event
+At the time of this update, the repo is documentation-rich and planning-first.
 
-```javascript
-import { createElement } from './framework/index.js';
+- Architecture/docs: present
+- Requirements/audit references: present
+- Implementation and test scaffold: tracked in `docs/ticket-tracker.md`
 
-const button = createElement(
-  'button',
-  {
-    class: 'btn',
-    onClick: () => alert('clicked')
-  },
-  'Click'
-);
-```
+Use the tracker as the execution source for build-out order.
 
-### Create signal and effect
-
-```javascript
-import { createSignal, createEffect } from './framework/index.js';
-
-const [count, setCount] = createSignal(0);
-
-createEffect(() => {
-  console.log('count:', count());
-});
-
-setCount((prev) => prev + 1);
-```
-
-### Create router
-
-```javascript
-import { createRouter } from './framework/index.js';
-
-const router = createRouter({
-  '/': () => {},
-  '/active': () => {},
-  '/completed': () => {}
-});
-
-router.start();
-```
-
-## Project Structure
+## Project Layout (target) 📂
 
 ```text
 mini-framework/
@@ -109,13 +97,119 @@ mini-framework/
 │   │   └── index.js
 │   └── todoapp/
 ├── tests/
-└── docs/
+├── docs/
+│   ├── requirements.md
+│   ├── audit.md
+│   ├── FRAMEWORK.md
+│   ├── PRD.md
+│   ├── SDS.md
+│   ├── BOMBERMAN-ARCHITECTURE.md
+│   ├── BOMBERMAN-READINESS-REPORT.md
+│   └── ticket-tracker.md
+└── README.md
 ```
 
-## Documentation
+## Quick Start 🚀
 
-See docs/FRAMEWORK.md for framework concepts and API examples.
+### 1) Prerequisites
 
-## License
+- Bun installed (`bun --version`)
+- A modern browser
+
+### 2) Install dependencies
+
+```bash
+bun install
+```
+
+### 3) Run dev server
+
+```bash
+bun run dev
+```
+
+### 4) Run tests
+
+```bash
+bun test
+```
+
+### 5) Lint and format checks
+
+```bash
+bun run lint
+```
+
+### 6) Build for production
+
+```bash
+bun run build
+```
+
+## Developer Runbook 🛠️
+
+Use this sequence for every feature ticket:
+
+1. Read requirement mapping in `docs/ticket-tracker.md`.
+2. Implement only the minimum code to satisfy mapped requirements.
+3. Run `bun test`.
+4. Run `bun run lint`.
+5. Re-check against `docs/audit.md` behavior checklist.
+6. Update docs when public API behavior changes.
+
+## TodoMVC Compliance Checklist (summary) 🧪
+
+The app must support all of the following:
+
+- Add todo on Enter in `.new-todo`
+- Toggle completion with `.toggle`
+- Delete via `.destroy`
+- Edit on double-click, commit on Enter/blur, cancel on Escape
+- Remove todo when edit commit is empty after trim
+- Footer visibility rules and active counter correctness
+- Filters: all / active / completed + selected state
+- URL hash sync for filters
+- Clear completed behavior
+- Toggle-all behavior
+
+Canonical acceptance list:
+
+- `docs/audit.md`
+
+## Framework API Intent (high-level) 🔧
+
+- `createElement(tag, attrs, ...children)`
+- `createSignal(initialValue)`
+- `createEffect(fn)`
+- `createStore(initialState)` (optional helper)
+- `createRouter(routes)`
+- `EventBus` / `eventBus`
+- `createLoop` / ECS helpers (optional extension)
+
+Detailed examples live in:
+
+- `docs/FRAMEWORK.md`
+
+## Bomberman Readiness Note 🎮
+
+This framework is intentionally designed so a downstream game can use:
+
+- fixed-step simulation (`fixedUpdate`) for deterministic rules
+- render-intent batching for efficient DOM writes
+- event bus + signals for HUD/menu state
+
+That guidance exists to keep the architecture extensible without shifting this repo away from requirements-first, TodoMVC-first delivery.
+
+## Documentation Index 📚
+
+- Requirements: `docs/requirements.md`
+- Audit gate: `docs/audit.md`
+- Product requirements: `docs/PRD.md`
+- Technical design: `docs/SDS.md`
+- Framework guide: `docs/FRAMEWORK.md`
+- Ticket plan: `docs/ticket-tracker.md`
+- Bomberman architecture notes: `docs/BOMBERMAN-ARCHITECTURE.md`
+
+## License ⚖️
 
 Distributed under GPL v3. See LICENSE for details.
