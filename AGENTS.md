@@ -13,9 +13,16 @@
 2. **Hash Router** — `createRouter`, URL ↔ state synchronization
 3. **State Store** — Centralized signal hubs (mutable & observable state)
 4. **Event System** — `EventBus` (pub/sub) + declarative event binding
-5. **ECS Game Engine** — `fixedUpdate`, ECS World, and render-intent commit phase designed specifically for the **Bomberman / Ms. Ghostman** project.
+5. **ECS Utilities (optional extension)** — `fixedUpdate`, ECS World, and render-intent commit helpers for performance-oriented downstream consumers.
 
 A **TodoMVC** reference application demonstrates the framework and must pass a strict [audit checklist](docs/audit.md).
+
+Primary scope in this repository:
+- satisfy `docs/requirements.md`
+- satisfy `docs/audit.md`
+- deliver TodoMVC with exact structure and behavior compliance
+
+Bomberman is treated as a second, downstream project that can consume this framework. Keep documentation in this repository focused on mini-framework deliverables and only include Bomberman content as optimization guidance.
 
 ---
 
@@ -62,19 +69,7 @@ mini-framework/
 │   │   └── index.js        # Barrel re-export of public API
 │   ├── todoapp/            # TodoMVC demo app
 │   │   ├── ...
-│   └── bomberman/          # Bomberman / Ms. Ghostman Game app
-│       ├── app.js
-│       ├── components/
-│       │   ├── TodoApp.js          # Root application component
-│       │   ├── TodoHeader.js
-│       │   ├── TodoItem.js
-│       │   ├── TodoList.js
-│       │   ├── TodoFooter.js
-│       │   └── InfoFooter.js
-│       ├── store.js
-│       ├── router.js
-│       └── styles/
-│           └── todomvc.css
+│   └── (optional consumer apps live outside this repo scope)
 ├── tests/
 │   ├── dom.test.js
 │   ├── store.test.js
@@ -122,7 +117,7 @@ Use named exports and pure functions (e.g., `export function createElement...`) 
 
 ### Event Handling
 
-The framework provides its **own** event system. Do NOT use raw `addEventListener` in the TodoMVC app. Instead, use declarative binding via VNode attributes (e.g., `{ onClick: fn }`) for DOM events, and the global `EventBus` (`eventBus.on` / `eventBus.emit`) for application-level custom events.
+The framework provides its **own** event system. Do NOT use raw `addEventListener` in the TodoMVC app. Instead, use declarative binding via element attributes (e.g., `{ onClick: fn }`) for DOM events, and the global `EventBus` (`eventBus.on` / `eventBus.emit`) for application-level custom events.
 
 ### DOM Abstraction (No VDOM)
 
@@ -138,7 +133,7 @@ Initialize `createRouter` with a dictionary mapping hash-paths to their correspo
 
 ### Bomberman ECS Architecture
 
-To support the 60 FPS constraint dictated by the `docs/BOMBERMAN-READINESS-REPORT.md` and `bomberman-audit.md`, the framework includes an ECS (Entity Component System) in `ecs.js`. Games MUST use fixed-step simulation loops separate from the browser's paint frame (`requestAnimationFrame`). The VDOM/Signal DOM is used ONLY for the static wrapper and UI. The game grid and entities mutate the DOM directly inside the ECS render intent phase to prevent memory leak GC pauses.
+To support high-frequency workloads in downstream projects, the framework includes an ECS module in `ecs.js`. If used for game workloads, use fixed-step simulation loops separate from browser paint (`requestAnimationFrame`). Keep reactive UI for static wrapper/HUD and perform high-frequency entity updates in a batched render-intent commit phase.
 
 ---
 

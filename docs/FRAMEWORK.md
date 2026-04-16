@@ -1,128 +1,173 @@
-# ⚡️ mini-framework — Documentation
+# mini-framework Documentation
 
-> **Version:** 1.0  
-> **Purpose:** User guide and API reference for the mini-framework.
-
----
+Version: 1.0  
+Purpose: User guide and API reference for the mini-framework project in this repository.
 
 ## 1. Overview
 
-**mini-framework** is a zero-dependency, modern JavaScript library for building user interfaces. It uses a Virtual DOM reconciler to efficiently update the real DOM, paired with a centralized state store and a hash-based router.
+mini-framework is a zero-dependency JavaScript framework built to satisfy this repository requirements:
+
+- DOM abstraction
+- Routing system
+- State management
+- Event handling
+
+The reference application in this repository is TodoMVC. The same core can be optimized for high-frequency workloads in downstream projects.
 
 ### Core Features
-- **Virtual DOM**: High-performance UI updates via `diff` and `patch`.
-- **Reactive Store**: Simplified state management with immutable updates.
-- **Hash Router**: Synchronization between application state and URL hashes.
-- **Event Bus**: Decoupled component-to-component communication.
 
----
+- Direct DOM composition with createElement
+- Fine-grained reactivity through createSignal and createEffect
+- Hash routing with createRouter
+- Framework-level events with EventBus
+- Optional ECS helpers for performance-oriented consumers
 
 ## 2. Getting Started
 
 ### Installation
-Clone the repository and install development dependencies:
 
 ```bash
 bun install
 ```
 
 ### Basic App Setup
-Use `createApp` to initialize your application:
 
 ```javascript
-import { createApp, createStore } from './framework/index.js';
+import { createApp, createSignal } from './framework/index.js';
 import { TodoApp } from './components/TodoApp.js';
 
-const store = createStore({ todos: [] });
+const [todos, setTodos] = createSignal([]);
 
 createApp({
   root: TodoApp,
   container: document.querySelector('.todoapp'),
-  store: store
+  store: { todos, setTodos }
 });
 ```
 
----
+## 3. DOM Abstraction Examples
 
-## 3. Creating Elements (Virtual DOM)
+### Create an element
 
-The framework uses the `createElement` function to define UI structures.
-
-### Creating an Element
 ```javascript
 import { createElement } from './framework/index.js';
 
-const vnode = createElement('h1', { class: 'title' }, 'Hello World');
+const title = createElement('h1', {}, 'todos');
 ```
 
-### Adding Attributes
-Attributes like `class`, `id`, `placeholder`, and boolean attributes (`checked`, `disabled`) are passed in the second argument.
+### Add attributes to an element
 
 ```javascript
-const input = createElement('input', { 
-  class: 'new-todo', 
+const input = createElement('input', {
+  class: 'new-todo',
+  id: 'todo-input',
   placeholder: 'What needs to be done?',
-  autofocus: true 
+  autofocus: true
 });
 ```
 
-### Nesting Elements
-Elements can be nested by passing child VNodes as additional arguments.
+### Create an event
 
 ```javascript
-const list = createElement('ul', { class: 'todo-list' },
-  createElement('li', {}, 'Item 1'),
-  createElement('li', {}, 'Item 2')
+const button = createElement(
+  'button',
+  { onClick: () => console.log('clicked') },
+  'Add'
 );
 ```
 
----
-
-## 4. Event Handling
-
-### Declarative DOM Events
-Attach event listeners directly to VNodes using `on*` attributes.
+### Nest elements
 
 ```javascript
-const button = createElement('button', { 
-  onClick: () => console.log('Clicked!') 
-}, 'Add Todo');
+const app = createElement(
+  'section',
+  { class: 'todoapp' },
+  createElement('header', { class: 'header' }, title, input),
+  createElement('section', { class: 'main' }, createElement('ul', { class: 'todo-list' }))
+);
 ```
 
-### Application Event Bus
-For non-DOM communication, use the global singleton `eventBus`.
+## 4. State Management
+
+mini-framework uses fine-grained reactivity. Signals represent reactive values, and effects rerun only when dependencies change.
 
 ```javascript
-import { eventBus } from './framework/index.js';
+import { createSignal, createEffect } from './framework/index.js';
 
-// Subscribe
-eventBus.on('todo:added', (todo) => alert(`Added: ${todo.text}`));
+const [count, setCount] = createSignal(0);
 
-// Emit
-eventBus.emit('todo:added', { text: 'Learn mini-framework' });
+createEffect(() => {
+  console.log('count changed:', count());
+});
+
+setCount((prev) => prev + 1);
 ```
 
----
+## 5. Routing
 
-## 5. How It Works
+Routing synchronizes URL hash with application state.
 
-### The Reconciliation Cycle
-1. **State Change**: When `store.setState()` is called, the store notifies the `createApp` loop.
-2. **Re-render**: The root component's `render()` method is called to generate a new Virtual DOM tree.
-3. **Diffing**: The framework compares the new tree with the previous one (`diff`) to find changes.
-4. **Patching**: Only the specific changes (patches) are applied to the real DOM (`patch`), ensuring high performance.
+```javascript
+import { createRouter } from './framework/index.js';
 
-### Inversion of Control
-As a framework, **mini-framework** controls the application lifecycle. You provide the components and state, and the framework determines when and how to update the DOM.
+const router = createRouter({
+  '/': () => setFilter('all'),
+  '/active': () => setFilter('active'),
+  '/completed': () => setFilter('completed')
+});
 
----
+router.start();
+```
 
-## 6. API Reference
+## 6. Event Handling
 
-| Function | Description |
-|----------|-------------|
-| `createElement(tag, attrs, ...children)` | Creates a Virtual DOM node. |
-| `createStore(initialState)` | Initializes a reactive state store. |
-| `createRouter(routes)` | Sets up hash-based routing. |
-| `createApp({ root, container, store })` | Starts the application loop. |
-| `eventBus` | Singleton for application-level events. |
+Use declarative on* handlers for DOM events and EventBus for app-level events.
+
+```javascript
+import { createElement, eventBus } from './framework/index.js';
+
+const el = createElement('button', {
+  onClick: () => eventBus.emit('todo:add-requested')
+}, 'Request Add');
+
+eventBus.on('todo:add-requested', () => {
+  // application logic
+});
+```
+
+## 7. How It Works
+
+1. createElement builds real DOM nodes.
+2. Signals hold reactive values.
+3. Effects track dependencies and rerun when values change.
+4. Reactive bindings update only the affected DOM attributes/text.
+5. createApp wires root component, state, and lifecycle hooks.
+
+This is why updates are localized: the framework does not need to diff a full application tree to update a single text node.
+
+## 8. Inversion of Control
+
+The framework owns the render/lifecycle flow. Application code provides components and state hooks; mini-framework decides when to call lifecycle/render logic.
+
+## 9. Optional Performance Extension
+
+For high-frequency workloads in downstream projects, the framework can expose ECS helpers. In that model:
+
+- fixedUpdate handles deterministic simulation
+- render handles batched DOM commit
+- reactive UI remains responsible for static shell and HUD
+
+This extension does not change this repository primary scope (requirements + audit + TodoMVC).
+
+## 10. API Reference
+
+| API | Description |
+|-----|-------------|
+| createElement(tag, attrs, ...children) | Create and return a DOM element with nested children. |
+| createSignal(initialValue) | Create a reactive getter/setter pair. |
+| createEffect(fn) | Run fn and rerun it when tracked signals change. |
+| createStore(initialState) | Optional higher-level store built on top of signals. |
+| createRouter(routes) | Register hash routes and start route handling. |
+| createApp(options) | Bootstrap the root app into a container. |
+| EventBus / eventBus | App-level pub/sub event system. |
+| ECSWorld / createLoop | Optional performance helpers for fixed-step loops. |

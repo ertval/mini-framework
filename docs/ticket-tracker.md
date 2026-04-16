@@ -1,3 +1,8 @@
+> [!WARNING]
+> This tracker is a legacy planning artifact and is currently out of date with the active architecture.
+> Use `docs/requirements.md`, `docs/audit.md`, `docs/PRD.md`, and `docs/SDS.md` as the source of truth.
+> A refreshed tracker aligned with the current Signals + direct DOM model should replace this file.
+
 > Legend: 🔴 Blocked · 🟡 Ready · 🟢 In Progress · ✅ Done · ⬜ Not Started
 >
 > **Requirements Legned**:
