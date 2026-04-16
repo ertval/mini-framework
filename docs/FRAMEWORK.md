@@ -151,13 +151,20 @@ eventBus.on('todo:clear-completed', () => {
 eventBus.emit('todo:clear-completed');
 ```
 
-## Advanced: ECS Extension
+## Advanced: ECS and Game Design
 
-For high-frequency workloads (like games) where reactive DOM updates might be too frequent, use the optional ECS model:
+For high-frequency workloads (like games) where reactive DOM updates might be too frequent, `mini-framework` provides an optional ECS (Entity-Component-System) extension.
+
+### Performance Philosophy
+- **Mutable Hot-Paths**: For simulation logic (physics, movement), use in-place mutation to avoid Garbage Collection (GC) pauses.
+- **Batched Rendering**: Sync state to the DOM once per frame within the `render` callback.
+- **Hybrid Reactivity**: Use Signals for the static UI (Menus, Scoreboards) and direct DOM references for high-motion entities.
 
 - **`fixedUpdate`**: Deterministic simulation loop.
 - **`render`**: Batched commit of entity states to the DOM.
 - **Reactive UI**: Stays responsible for static shell and HUD elements.
+
+For more details, see [HIGH-FREQUENCY-ARCHITECTURE.md](./HIGH-FREQUENCY-ARCHITECTURE.md).
 
 ## Reference API
 
