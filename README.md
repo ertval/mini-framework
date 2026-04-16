@@ -135,7 +135,8 @@ bun test
 ### 5) Lint and format checks
 
 ```bash
-bun run lint
+bun run lint      # Check for errors and formatting issues with biome
+bun run fix       # Automatically fix safe errors (formatting, import sorting)
 ```
 
 ### 6) Build for production
@@ -151,7 +152,7 @@ Use this sequence for every feature ticket:
 1. Read requirement mapping in `docs/ticket-tracker.md`.
 2. Implement only the minimum code to satisfy mapped requirements.
 3. Run `bun test`.
-4. Run `bun run lint`.
+4. Run `bun run lint`. Use `bun run fix` to resolve auto-correctable issues.
 5. Re-check against `docs/audit.md` behavior checklist.
 6. Update docs when public API behavior changes.
 
