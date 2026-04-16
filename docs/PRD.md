@@ -6,7 +6,7 @@
 
 ## 1  Executive Summary
 
-Build a **zero-dependency, modern JavaScript UI micro-framework** (codename **"mini"**) that ships four core capabilities — DOM abstraction, routing, state management, and event handling — together with a fully compliant **TodoMVC** demo application and comprehensive developer documentation. The project targets **ES2026+** and draws ergonomic inspiration from Svelte's reactivity model while implementing a Virtual DOM reconciler under the hood.
+Build a **zero-dependency, modern JavaScript UI micro-framework & game engine** (codename **"mini"**) that ships five core capabilities — fine-grained reactive DOM abstraction, routing, state management (signals), event handling, and a high-performance ECS (Entity-Component-System) game loop. The project targets **ES2026+**. It draws ergonomic inspiration from Svelte and SolidJS (using fine-grained reactivity instead of a Virtual DOM) to ensure zero GC-jank and 60 FPS performance necessary for the included **Bomberman / Ms. Ghostman** multiplayer game, while still perfectly implementing a compliant **TodoMVC** demo application.
 
 ---
 
@@ -16,14 +16,15 @@ Build a **zero-dependency, modern JavaScript UI micro-framework** (codename **"m
 
 | # | Goal |
 |---|------|
-| G1 | Provide a declarative, Svelte-inspired API for building UIs entirely in JS (no JSX, no templating language). |
-| G2 | Implement efficient Virtual DOM diffing & patching. |
+| G1 | Provide a declarative, Signal-based reactive API for building UIs entirely in JS (no JSX, no Virtual DOM). |
+| G2 | Implement fine-grained, surgical DOM updates to avoid GC pauses and frame drops. |
 | G3 | Deliver a hash-based client-side router that synchronizes URL ↔ state. |
-| G4 | Deliver a centralized, observable state store (single source of truth). |
+| G4 | Deliver a centralized, reactive signal store (single source of truth). |
 | G5 | Offer a custom event system that wraps but is **not** `addEventListener`. |
-| G6 | Ship a pixel-perfect TodoMVC clone that passes every audit gate question. |
-| G7 | Author clear, example-rich Markdown documentation so an auditor can use the framework cold. |
-| G8 | Use **zero** external runtime dependencies (dev tooling like Vite is OK). |
+| G6 | Provide a deterministic ECS Game Loop with batched DOM render-intents. |
+| G7 | Ship a pixel-perfect TodoMVC clone and a 60 FPS Multiplayer Bomberman game. |
+| G8 | Author clear, example-rich Markdown documentation so an auditor can use the framework cold. |
+| G9 | Use **zero** external runtime dependencies (dev tooling like Vite is OK). |
 
 ### 2.2 Non-Goals
 
@@ -39,16 +40,18 @@ Build a **zero-dependency, modern JavaScript UI micro-framework** (codename **"m
 ```
 ┌──────────────────────────────────────────────────────┐
 │                  User Application                     │
-│              (TodoMVC / any app)                      │
+│         (Bomberman Game / TodoMVC / any app)         │
 ├──────────────────────────────────────────────────────┤
 │                mini-framework API                     │
 │  ┌────────────┐ ┌────────┐ ┌───────┐ ┌────────────┐ │
-│  │ createElement│ │ Router │ │ Store │ │ EventBus   │ │
-│  │ & VNode     │ │        │ │       │ │            │ │
+│  │     DOM    │ │ Router │ │ Store │ │  EventBus  │ │
+│  │ Abstraction│ │        │ │Signals│ │            │ │
 │  └─────┬──────┘ └───┬────┘ └──┬────┘ └─────┬──────┘ │
 │        │             │         │             │        │
 │  ┌─────▼─────────────▼─────────▼─────────────▼──────┐│
-│  │              Reconciler (diff / patch)            ││
+│  │             Reactivity Engine (Signals)           ││
+│  ├──────────────────────────────────────────────────┤│
+│  │       ECS Game Loop & Render-Intent Batching      ││
 │  └─────────────────────┬────────────────────────────┘│
 │                        │                              │
 │  ┌─────────────────────▼────────────────────────────┐│
@@ -61,27 +64,30 @@ Build a **zero-dependency, modern JavaScript UI micro-framework** (codename **"m
 
 | Module | File | Responsibility |
 |--------|------|----------------|
-| **vdom** | `src/framework/vdom.js` | `createElement`, VNode diffing, DOM patching |
+| Module | File | Responsibility |
+|--------|------|----------------|
+| **dom** | `src/framework/dom.js` | `createElement`, direct element proxies, render-intent batching |
 | **component** | `src/framework/component.js` | Base `Component` class with lifecycle hooks |
-| **store** | `src/framework/store.js` | Centralized reactive state store |
+| **store** | `src/framework/store.js` | Fine-grained reactivity (Signals / Observables) |
 | **router** | `src/framework/router.js` | Hash-based routing, URL ↔ state sync |
 | **events** | `src/framework/events.js` | Custom `EventBus` (pub/sub) + declarative `on` helpers |
+| **ecs** | `src/framework/ecs.js` | Fixed-step game simulation, systems, entities, components |
 | **index** | `src/framework/index.js` | Public barrel export |
 
 ---
 
 ## 4  Detailed Requirements
 
-### 4.1 DOM Abstraction (Virtual DOM)
+### 4.1 DOM Abstraction (Reactive DOM without VDOM)
 
 | ID | Requirement | Priority | Audit Ref |
 |----|-------------|----------|-----------|
-| DOM-1 | `createElement(tag, attrs, ...children)` returns a lightweight VNode object `{ tag, attrs, children }`. | P0 | Functional §3 |
-| DOM-2 | `render(vnode)` converts a VNode tree into real DOM nodes. | P0 | — |
-| DOM-3 | `mount(realDOM, container)` appends rendered DOM into a container element. | P0 | — |
-| DOM-4 | `diff(oldTree, newTree)` produces a minimal patch list. | P0 | Bonus §1 |
-| DOM-5 | `patch(parent, patches)` applies patches to the real DOM without full re-render. | P0 | Bonus §1 |
-| DOM-6 | Support text nodes, nested children (arbitrary depth), and `null`/`undefined` children (conditional rendering). | P0 | Functional §5 |
+| DOM-1 | `createElement(tag, attrs, ...children)` returns a real DOM node or a reactive proxy, bypassing VDOM entirely. | P0 | Functional §3 |
+| DOM-2 | Allow attaching Signals to attributes/text so that node updates happen directly without diffing trees. | P0 | — |
+| DOM-3 | `mount(element, container)` appends rendered DOM into a container element. | P0 | — |
+| DOM-4 | Support batched DOM updates via a Commit Phase (critical for Game 60 FPS). | P0 | Bonus §1 |
+| DOM-5 | Maintain `ref` attributes so developers can grab DOM nodes immediately for ECS mutation. | P0 | Bonus §1 |
+| DOM-6 | Support text nodes, nested children (arbitrary depth), and dynamic child lists (via fragments/arrays). | P0 | Functional §5 |
 | DOM-7 | Attributes must include `class`, `id`, `type`, `placeholder`, `value`, `checked`, `style`, data-* attrs. | P0 | Functional §6 |
 | DOM-8 | Boolean attributes (`checked`, `disabled`, `autofocus`) handled correctly. | P0 | Functional §6 |
 
@@ -105,12 +111,21 @@ Build a **zero-dependency, modern JavaScript UI micro-framework** (codename **"m
 
 | ID | Requirement | Priority | Audit Ref |
 |----|-------------|----------|-----------|
-| STA-1 | `createStore(initialState)` returns a store object. | P0 | — |
-| STA-2 | `store.getState()` returns current state snapshot. | P0 | — |
-| STA-3 | `store.setState(updater)` accepts an updater function `(prev) => next`. | P0 | — |
-| STA-4 | `store.subscribe(listener)` registers change listeners; returns `unsubscribe`. | P0 | — |
-| STA-5 | State changes automatically trigger re-render of mounted app. | P0 | Functional §7-11 |
-| STA-6 | Multiple views/routes can share the same store instance. | P0 | Requirements §State |
+| STA-1 | `createSignal(initialValue)` returns a getter and setter for a reactive value. | P0 | — |
+| STA-2 | `createStore(initialState)` creates a deep reactive object. | P0 | — |
+| STA-3 | `createEffect(fn)` automatically tracks signal dependencies and runs when they change. | P0 | — |
+| STA-4 | Fine-grained reactivity triggers targeted DOM updates instead of app-wide re-renders. | P0 | Functional §7-11 |
+| STA-5 | Store instances can be shared flexibly across components. | P0 | Requirements §State |
+
+### 4.4 ECS Game Engine (Bomberman specific)
+
+| ID | Requirement | Priority | Audit Ref |
+|----|-------------|----------|-----------|
+| ECS-1 | Fixed-step simulation loop triggered by `requestAnimationFrame`. | P0 | — |
+| ECS-2 | `World` instance containing Entities and Component registries. | P0 | Bomberman |
+| ECS-3 | System registration and ordered deterministic updates. | P0 | Bomberman |
+| ECS-4 | `RenderIntent` batching phase separate from the simulation phase to limit layout thrashing. | P0 | Bomberman |
+| ECS-5 | WebSocket helper module for Multiplayer synchronization. | P0 | Bomberman |
 
 ### 4.4 Event Handling
 
@@ -179,33 +194,32 @@ mini-framework/
 │   ├── audit.md              # Audit checklist (read-only)
 │   ├── requirements.md       # Requirements spec (read-only)
 │   ├── PRD.md                # This document
+│   ├── SDS.md                # Software Design Specification
+│   ├── BOMBERMAN-ARCHITECTURE.md
 │   └── FRAMEWORK.md          # Framework user documentation
 ├── src/
 │   ├── framework/            # The micro-framework library
-│   │   ├── vdom.js           # VNode, createElement, diff, patch
+│   │   ├── dom.js            # Direct DOM manipulation & reactivity creation
 │   │   ├── component.js      # Component base class / helpers
-│   │   ├── store.js          # State management (createStore)
+│   │   ├── store.js          # Fine-grained Signals (createStore, createSignal, createEffect)
 │   │   ├── router.js         # Hash router (createRouter)
 │   │   ├── events.js         # EventBus (emit, on, off)
+│   │   ├── ecs.js            # Game Engine ECS / loops
 │   │   └── index.js          # Barrel export
-│   └── todoapp/              # TodoMVC implementation
-│       ├── index.html        # Entry HTML
-│       ├── app.js            # App entry point
-│       ├── components/       # Todo components
-│       │   ├── TodoApp.js    # Root application component
-│       │   ├── TodoHeader.js
-│       │   ├── TodoItem.js
-│       │   ├── TodoList.js
-│       │   ├── TodoFooter.js
-│       │   └── InfoFooter.js
-│       ├── store.js          # Todo-specific state & actions
-│       ├── router.js         # Route definitions
-│       └── styles/
-│           └── todomvc.css   # Official TodoMVC CSS
+│   ├── todoapp/              # TodoMVC implementation
+│   │   ├── ...
+│   └── bomberman/            # Bomberman implementation
+│       ├── app.js
+│       ├── game/
+│       │   ├── systems/
+│       │   └── map/
+│       ├── ui/
+│       └── net/
 ├── tests/
-│   ├── vdom.test.js
+│   ├── dom.test.js
 │   ├── store.test.js
 │   ├── router.test.js
+│   ├── ecs.test.js
 │   └── events.test.js
 ├── AGENTS.md
 ├── README.md
@@ -255,9 +269,9 @@ Each audit question is mapped to a requirement ID above. The full mapping:
 | Double-click to edit? | TODO-10. |
 | Good practices? | Biome check, clean code, no globals, proper naming. |
 | Performance similar? | NFR Performance. |
-| Easier DOM handling? | Declarative `createElement` API. |
+| Easier DOM handling? | Declarative `createElement` API with reactive Signals. |
 | Easier routing? | `createRouter` one-liner setup. |
-| Runs quickly? | Efficient VDOM diff; no unnecessary re-renders. |
+| Runs quickly? | Fine-grained DOM updates (no VDOM diffing). 60 FPS ECS game loop. |
 | Uses async? | Async store updates / lazy rendering where appropriate. |
 
 ### 8.1 Requirements.md Traceability
@@ -279,9 +293,9 @@ The project adheres to four core structural requirements defined in `requirement
 
 | Risk | Impact | Mitigation |
 |------|--------|------------|
-| VDOM diff complexity causes bugs | High | Start with naive full-replace, upgrade to keyed diff. |
+| Signals / reactivity memory leaks | High | Ensure `createEffect` ties to component lifecycles for auto-cleanup. |
 | TodoMVC CSS mismatch | Medium | Use the official `todomvc-app-css` stylesheet verbatim. |
-| Audit finds missing class/ID | High | Build a checklist test that asserts every required selector exists in the rendered DOM. |
+| ECS render thrashing | High | Always strictly separate fixed-update simulation from the batched DOM commit phase. |
 
 ---
 

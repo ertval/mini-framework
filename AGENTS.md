@@ -9,10 +9,11 @@
 
 **mini-framework** is a zero-dependency JavaScript UI micro-framework that provides:
 
-1. **Virtual DOM** — `createElement`, `render`, `diff`, `patch`, `createApp`
+1. **Reactivity Engine** — `createElement`, `createSignal`, `createEffect` (Svelte/SolidJS style surgical DOM updates, **NO VDOM**)
 2. **Hash Router** — `createRouter`, URL ↔ state synchronization
-3. **State Store** — `createStore`, centralized observable state
+3. **State Store** — Centralized signal hubs (mutable & observable state)
 4. **Event System** — `EventBus` (pub/sub) + declarative event binding
+5. **ECS Game Engine** — `fixedUpdate`, ECS World, and render-intent commit phase designed specifically for the **Bomberman / Ms. Ghostman** project.
 
 A **TodoMVC** reference application demonstrates the framework and must pass a strict [audit checklist](docs/audit.md).
 
@@ -52,13 +53,16 @@ A **TodoMVC** reference application demonstrates the framework and must pass a s
 mini-framework/
 ├── src/
 │   ├── framework/          # The library — ALL framework code goes here
-│   │   ├── vdom.js         # VNode, createElement, render, diff, patch
+│   │   ├── dom.js          # createElement (produces real DOM), DOM proxies
 │   │   ├── component.js    # Component base class, lifecycle helpers
-│   │   ├── store.js        # createStore (state management)
+│   │   ├── store.js        # Signals (createSignal, createEffect)
 │   │   ├── router.js       # createRouter (hash routing)
 │   │   ├── events.js       # EventBus (emit, on, off)
+│   │   ├── ecs.js          # Entity-Component-System and Game Loop
 │   │   └── index.js        # Barrel re-export of public API
-│   └── todoapp/            # TodoMVC demo app
+│   ├── todoapp/            # TodoMVC demo app
+│   │   ├── ...
+│   └── bomberman/          # Bomberman / Ms. Ghostman Game app
 │       ├── app.js
 │       ├── components/
 │       │   ├── TodoApp.js          # Root application component
@@ -72,9 +76,10 @@ mini-framework/
 │       └── styles/
 │           └── todomvc.css
 ├── tests/
-│   ├── vdom.test.js
+│   ├── dom.test.js
 │   ├── store.test.js
 │   ├── router.test.js
+│   ├── ecs.test.js
 │   └── events.test.js
 ├── docs/
 │   ├── FRAMEWORK.md        # User-facing framework documentation
@@ -105,9 +110,9 @@ mini-framework/
 
 | Entity | Convention | Example |
 |--------|-----------|---------|
-| Files | `camelCase.js` for modules, `PascalCase.js` for components | `vdom.js`, `TodoItem.js` |
-| Functions | `camelCase` | `createElement`, `createStore` |
-| Classes | `PascalCase` | `EventBus`, `Component` |
+| Files | `camelCase.js` for modules, `PascalCase.js` for components | `dom.js`, `TodoItem.js` |
+| Functions | `camelCase` | `createElement`, `createSignal` |
+| Classes | `PascalCase` | `EventBus`, `ECSWorld` |
 | Constants | `UPPER_SNAKE_CASE` | `ENTER_KEY`, `ESCAPE_KEY` |
 | Private/internal | Prefix with `_` | `_applyPatches` |
 
@@ -119,17 +124,21 @@ Use named exports and pure functions (e.g., `export function createElement...`) 
 
 The framework provides its **own** event system. Do NOT use raw `addEventListener` in the TodoMVC app. Instead, use declarative binding via VNode attributes (e.g., `{ onClick: fn }`) for DOM events, and the global `EventBus` (`eventBus.on` / `eventBus.emit`) for application-level custom events.
 
-### Virtual DOM
+### DOM Abstraction (No VDOM)
 
-VNodes are plain objects with `tag`, `attrs`, and `children` properties. Text nodes are internally handled strings, and children can be natively nested arrays or VNodes. Map interactions using camelCase `on*` attributes (like `onClick`); all other attributes map directly to standard DOM properties (use `class`, not `className`). Use `createApp` to wire the store and VDOM into a reactive loop.
+The framework directly instantiates DOM nodes instead of dealing with heavy Virtual DOM diffing. You create nodes using `createElement(tag, attrs, ...children)`. Attributes and text nodes can take `Signals`. When a Signal changes, a localized listener (`createEffect`) updates ONLY that specific DOM property.
 
-### State Store API
+### State Store API (Signals)
 
-`createStore` acts as a single centralized state hub triggering reactivity. Always update state immutably by returning a new object from `setState()`; never mutate state directly.
+The framework relies on Fine-Grained Reactivity (Signals). You manage state via `const [value, setValue] = createSignal(init);`. State updates will automatically trigger localized DOM mutations, ensuring extreme efficiency and completely preventing frame-drops necessary for game loop performance.
 
 ### Router API
 
 Initialize `createRouter` with a dictionary mapping hash-paths to their corresponding state update handlers. Invoke `router.start()` to process the initial route and begin listening to `hashchange` browser events.
+
+### Bomberman ECS Architecture
+
+To support the 60 FPS constraint dictated by the `docs/BOMBERMAN-READINESS-REPORT.md` and `bomberman-audit.md`, the framework includes an ECS (Entity Component System) in `ecs.js`. Games MUST use fixed-step simulation loops separate from the browser's paint frame (`requestAnimationFrame`). The VDOM/Signal DOM is used ONLY for the static wrapper and UI. The game grid and entities mutate the DOM directly inside the ECS render intent phase to prevent memory leak GC pauses.
 
 ---
 
@@ -196,7 +205,7 @@ bun run build        # Production build (only when needed)
 | `feat/<ticket-id>-<short-desc>` | Feature branches per ticket |
 | `fix/<ticket-id>-<short-desc>` | Bug fix branches |
 
-Commit messages: `feat(vdom): implement createElement and render`
+Commit messages: `feat(dom): implement createElement and signals`
 
 ---
 
