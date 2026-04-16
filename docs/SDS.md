@@ -16,12 +16,12 @@
 ├──────────────────────────────────────────────────────┤
 │                mini-framework API                     │
 │  ┌────────────┐ ┌────────┐ ┌───────┐ ┌────────────┐ │
-│  │ createElement│ │ Router │ │ Store │ │ EventBus   │ │
-│  │ & VNode     │ │        │ │       │ │            │ │
+│  │    DOM     │ │ Router │ │ Store │ │ ECS Kernel │ │
+│  │ Abstraction│ │        │ │Signals│ │ EventBus   │ │
 │  └─────┬──────┘ └───┬────┘ └──┬────┘ └─────┬──────┘ │
 │        │             │         │             │        │
 │  ┌─────▼─────────────▼─────────▼─────────────▼──────┐│
-│  │              Reconciler (diff / patch)            ││
+│  │           Reactivity Engine (Signals)             ││
 │  └─────────────────────┬────────────────────────────┘│
 │                        │                              │
 │  ┌─────────────────────▼────────────────────────────┐│
@@ -34,86 +34,42 @@
 
 ## 2. Technical Implementation Details
 
-### 2.1 DOM Abstraction & Virtual DOM
+### 2.1 DOM Abstraction & Fine-Grained Reactivity
 
-The framework relies on a Virtual DOM. Instead of interacting with the real DOM directly, developers create and manage lightweight JavaScript objects (VNodes). The framework then reconciles (`diff` and `patch`) these against the real DOM.
+The framework eschews a Virtual DOM in favor of fine-grained reactivity. Instead of creating massive object trees and diffing them (which causes excessive Garbage Collection pauses resulting in game frame-drops), the framework creates **Real DOM elements once**, and updates them directly via **Signals**.
 
-#### VNode Object Schema
+#### The `createElement` API (Real Nodes)
 
-A Virtual DOM node is a plain JavaScript object representing an HTML element.
-
-```javascript
-{
-  tag: 'div',          // string | null (null = text node wrapper)
-  attrs: { class: 'foo', onClick: fn, 'data-id': '123' },
-  children: [
-    'Hello',           // text node (internally handled)
-    { tag: 'span', attrs: {}, children: [] }
-  ]
-}
-```
-
-#### The `createElement` API
-
-The primary way to generate VNodes is through the `createElement` factory function.
+When you call `createElement`, it generates real DOM elements instantly. If you pass a `Signal` or a function that reads a signal, the framework automatically establishes a `createEffect` to update *just that specific attribute or text node* when the signal changes.
 
 ```javascript
 export function createElement(tag, attrs, ...children) {
-  // Ensure children is a flat array; handle nested arrays and filter out null/undefined
-  // NOTE: Text nodes are represented as raw strings in the children array.
-  return { tag, attrs: attrs || {}, children: children.flat(Infinity).filter(c => c != null) };
+  // Returns a real HTMLElement.
+  // Sets up auto-subscriptions if attrs or children contain Signals/reactive closures.
 }
 
 // Example usage:
-const vnode = createElement('div', { class: 'container' }, 
-  createElement('span', null, 'Hello World')
+const [count, setCount] = createSignal(0);
+const el = createElement('div', { class: 'container' }, 
+  createElement('span', null, () => `Count: ${count()}`), // Reactive text
+  createElement('button', { onClick: () => setCount(count() + 1) }, 'Add')
 );
 ```
 
-#### Low-Level Rendering: `render` and `mount`
-
-While `createApp` is the preferred entry point, the framework provides low-level functions for manual DOM control.
+#### Mounting directly to the DOM
 
 ```javascript
 /**
- * @param {VNode} vnode
- * @returns {HTMLElement|Text}
- */
-export function render(vnode) { /* Implementation */ }
-
-/**
- * @param {VNode} vnode
+ * @param {HTMLElement} el
  * @param {HTMLElement} container
  */
-export function mount(vnode, container) {
-  const el = render(vnode);
+export function mount(el, container) {
   container.appendChild(el);
 }
 ```
 
-#### JSON Representation of DOM
-
-For clarification, an HTML structure like:
-
-```html
-<div class="nameSubm">
-  <input type="text" placeholder="Insert Name" />
-  <input type="submit" placeholder="Submit" />
-</div>
-```
-
-Corresponds internally to:
-
-```json
-{
-  "tag": "div",
-  "attrs": { "class": "nameSubm" },
-  "children": [
-    { "tag": "input", "attrs": { "type": "text", "placeholder": "Insert Name" }, "children": [] },
-    { "tag": "input", "attrs": { "type": "submit", "placeholder": "Submit" }, "children": [] }
-  ]
-}
-```
+#### Why Drop the Virtual DOM?
+Virtual DOM diffing requires re-allocating new objects (`{tag: 'div'}`) every frame. For TodoMVC, this is fine. For a 60 FPS Bomberman game with hundreds of tiles and entities moving per frame, generating garbage objects causes memory thrashing and frame drops. Direct DOM binding ensures strict performance, satisfying the `bomberman-audit` perf tests.
 
 ### 2.2 Event Handling
 
@@ -140,49 +96,45 @@ eventBus.on('todo:added', (todo) => console.log('Added:', todo));
 eventBus.emit('todo:added', { id: 1, text: 'New task' });
 ```
 
-### 2.3 State Management
+### 2.3 State Management (Signals)
 
-The framework tracks application state using a centralized, single-source-of-truth object that requires immutable updates.
+The framework manages state at the granular level. You create signals, which are tiny observables. When they change, only the specifically registered DOM nodes or `createEffect` closures rerun.
 
-#### State Store API
+#### Signals API
 
 ```javascript
-// 1. Initializing the Store
-const store = createStore({
-  todos: [],
-  filter: 'all' // 'all' | 'active' | 'completed'
-});
+import { createSignal, createEffect } from '../framework/index.js';
+
+// 1. Initializing a Signal
+const [todos, setTodos] = createSignal([]);
+const [filter, setFilter] = createSignal('all'); // 'all' | 'active' | 'completed'
 
 // 2. Reading State
-const currentState = store.getState();
+console.log(todos());
 
-// 3. Updating State (Immutable!)
-store.setState(prev => ({
-  ...prev,
-  todos: [...prev.todos, { id: 2, text: 'Next task', completed: false }]
-}));
+// 3. Updating State
+setTodos(prev => [...prev, { id: 2, text: 'Next task', completed: false }]);
 
-// 4. Subscribing to State Changes
-const unsubscribe = store.subscribe((newState) => {
-  // Typical use case: Trigger application re-render via the framework's createApp loop
-  // or manually if building a custom lifecycle.
+// 4. Using Effects (auto-tracks dependencies)
+createEffect(() => {
+  console.log('Filter changed to:', filter());
+  // Can be used to manually toggle DOM classes if needed
 });
 ```
 
 ### 2.4 Application Lifecycle: `createApp`
 
-The `createApp` function is the main entry point that wires the Store and VDOM together into a reactive loop.
+The `createApp` function serves as the application bootstrapper. It injects global state and renders the root UI component directly onto the page container. Since reactivity is handled at the signal level, `createApp` doesn't have an internal diff loop.
 
 ```javascript
 import { createApp } from '../framework/index.js';
+import { globalStore } from './store.js';
 
 const app = createApp({
-  root: TodoApp,        // The root Component class
+  root: TodoApp,        // The root function/Component
   container: document.querySelector('.todoapp'),
-  store: store          // The reactive store instance
+  store: globalStore
 });
-
-// createApp automatically subscribes to the store and triggers diff/patch on changes.
 ```
 
 ### 2.5 Component Base Class
@@ -215,20 +167,49 @@ export class MyComponent extends Component {
 
 ### 2.6 Routing System
 
-The framework synchronizes the state of the application with the URL hash.
+The framework synchronizes the state of the application with the URL hash. Since state mutations automatically update the DOM through signals, the router simply updates the `filter` signal.
 
 #### Router API
 
 ```javascript
 // Initialize Route Map
 const router = createRouter({
-  '/':          () => store.setState(s => ({ ...s, filter: 'all' })),
-  '/active':    () => store.setState(s => ({ ...s, filter: 'active' })),
-  '/completed': () => store.setState(s => ({ ...s, filter: 'completed' })),
+  '/':          () => setFilter('all'),
+  '/active':    () => setFilter('active'),
+  '/completed': () => setFilter('completed'),
 });
 
 // Listen to `hashchange` and run the initial route
 router.start();
+```
+
+---
+
+### 2.7 ECS Gaming Architecture (Bomberman)
+
+Because this framework is designed to also build a 60 FPS Multiplayer Bomberman game, it ships with an **Entity Component System (ECS)** kernel.
+
+The ECS architecture allows strict separation between High-Frequency Simulation (gameplay loop execution) and Batched Commit (touching the DOM with translations).
+
+#### Game Loop Flow
+
+```javascript
+import { ECSWorld, createLoop } from '../framework/ecs.js';
+
+const world = new ECSWorld();
+
+// Fixed-Step Loop runs physics deterministically at 60Hz.
+// Render extracts intents and directly mutates `ref.style.transform`.
+const loop = createLoop({
+  fixedUpdate: (dt) => {
+    world.runSystems(dt); // runs input, movement, bombs, collision
+  },
+  render: (extrapolation) => { // tied to RequestAnimationFrame
+    world.commitRenderIntents(extrapolation); 
+  }
+});
+
+loop.start();
 ```
 
 ---
