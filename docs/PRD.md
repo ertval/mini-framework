@@ -18,7 +18,7 @@ The project must deliver:
 5. A fully compliant TodoMVC application
 6. Documentation that allows an auditor to use the framework without external guidance
 
-The framework should also be designed to perform well under high-frequency workloads (for example downstream Bomberman usage), but Bomberman implementation itself is out of scope for this repository.
+The framework should also be designed to perform well under high-frequency workloads (for example games/simulations), but implementing any specific downstream application is out of scope for this repository.
 
 ## 2. Goals and Non-Goals
 
@@ -36,7 +36,7 @@ The framework should also be designed to perform well under high-frequency workl
 
 ### 2.2 Non-Goals
 
-- Implementing Bomberman game in this repository
+- Implementing any specific game/application in this repository
 - SSR
 - TypeScript migration
 - Legacy browser support
@@ -141,7 +141,7 @@ mini-framework/
 │   ├── PRD.md
 │   ├── SDS.md
 │   ├── FRAMEWORK.md
-│   └── BOMBERMAN-*.md (downstream optimization notes)
+│   └── HIGH-FREQUENCY-*.md (downstream optimization notes)
 ├── src/
 │   ├── framework/
 │   │   ├── dom.js

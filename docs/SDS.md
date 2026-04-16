@@ -185,9 +185,9 @@ router.start();
 
 ---
 
-### 2.7 ECS Gaming Architecture (Bomberman)
+### 2.7 ECS Architecture for High-Frequency Applications
 
-This repository does not implement Bomberman as a primary deliverable. However, the framework can expose optional ECS helpers for downstream game workloads.
+This repository does not implement any specific game/application as a primary deliverable. However, the framework can expose optional ECS helpers for downstream high-frequency workloads.
 
 The ECS architecture separates high-frequency simulation from batched DOM commit.
 
