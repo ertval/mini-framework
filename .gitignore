@@ -44,4 +44,4 @@ desktop.ini
 # Framework / Agent specifics
 # (Keeping .agents/ if it contains project workflows, but brainstorm/brain is usually ephemeral)
 brain/
-.agents/
+# .agents/

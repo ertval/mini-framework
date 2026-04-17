@@ -1,214 +1,135 @@
 # mini-framework ✨
 
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-zero-success)](package.json)
 [![ES2026+](https://img.shields.io/badge/JS-ES2026%2B-yellow)](https://tc39.es/)
 [![TodoMVC First](https://img.shields.io/badge/focus-TodoMVC%20Audit-brightgreen)](docs/audit.md)
 [![Bun Runtime](https://img.shields.io/badge/runtime-Bun-black)](https://bun.sh/)
 
-A zero-dependency JavaScript micro-framework project focused on building core framework primitives and proving them through a strict TodoMVC reference implementation.
+A zero-dependency JavaScript micro-framework project focused on building **fine-grained reactive primitives** and proving them through a strict TodoMVC reference implementation.
 
-## Why this exists 🧭
+---
 
-This repository is built to satisfy the required school audit scope:
+## 🚀 Quick Start (Auditor/Dev Runbook)
 
-- `docs/requirements.md`
-- `docs/audit.md`
-
-Primary success criteria:
-
-1. Implement framework features (DOM abstraction, routing, state, event handling).
-2. Ship a TodoMVC that matches structure and behavior expectations.
-3. Provide docs clear enough for an auditor to use the framework without guessing.
-
-High-frequency application support (for example games and simulations) is an optimization goal, not the primary acceptance gate of this repository.
-
-## Scope Policy ✅
-
-### In Scope (must pass)
-
-- Framework primitives:
-  - DOM abstraction (`createElement`, mount helpers)
-  - Fine-grained reactivity (`createSignal`, `createEffect`)
-  - Hash router (`createRouter`)
-  - Event system (`EventBus`, declarative DOM events)
-- Fully compliant TodoMVC app behavior and DOM structure
-- Auditor-friendly markdown documentation
-
-### Out of Primary Scope (non-blocking)
-
-- Implementing any specific downstream game/application in this repository
-- SSR and TypeScript migration
-- External runtime dependencies
-
-## Architecture at a glance 🏗️
-
-```text
-Application (TodoMVC)
-        |
-        v
-mini-framework API
-  - dom.js
-  - store.js
-  - router.js
-  - events.js
-  - (optional) ecs.js
-        |
-        v
-Real DOM (no Virtual DOM required)
-```
-
-Design principle:
-
-- Keep updates localized and explicit.
-- Use reactive signals for low/medium frequency UI updates.
-- For downstream high-frequency workloads (for example games), keep simulation and DOM commit separated.
-
-See:
-
-- `docs/FRAMEWORK.md`
-- `docs/PRD.md`
-- `docs/SDS.md`
-- `docs/HIGH-FREQUENCY-ARCHITECTURE.md`
-
-## Current Repository Status 📌
-
-At the time of this update, the repo is documentation-rich and planning-first.
-
-- Architecture/docs: present
-- Requirements/audit references: present
-- Implementation and test scaffold: tracked in `docs/ticket-tracker.md`
-
-Use the tracker as the execution source for build-out order.
-
-## Project Layout (target) 📂
-
-```text
-mini-framework/
-├── src/
-│   ├── framework/
-│   │   ├── dom.js
-│   │   ├── component.js
-│   │   ├── store.js
-│   │   ├── router.js
-│   │   ├── events.js
-│   │   ├── ecs.js
-│   │   └── index.js
-│   └── todoapp/
-├── tests/
-├── docs/
-│   ├── requirements.md
-│   ├── audit.md
-│   ├── FRAMEWORK.md
-│   ├── PRD.md
-│   ├── SDS.md
-│   ├── HIGH-FREQUENCY-ARCHITECTURE.md
-│   └── ticket-tracker.md
-└── README.md
-```
-
-## Quick Start 🚀
+This project is designed to be **runnable directly from the repository root**.
 
 ### 1) Prerequisites
+- **Bun** installed ([Installation Guide](https://bun.sh/))
+- A modern evergreen browser
 
-- Bun installed (`bun --version`)
-- A modern browser
-
-### 2) Install dependencies
-
+### 2) Installation
 ```bash
 bun install
 ```
 
-### 3) Run dev server
-
+### 3) Development Server
+Starts the Vite dev server for the TodoMVC application.
 ```bash
 bun run dev
 ```
 
-### 4) Run tests
-
+### 4) Testing Suite
+Runs the full Vitest suite (Unit + Integration).
 ```bash
 bun test
 ```
 
-### 5) Lint and format checks
-
+### 5) Quality Gates (Lint & Format)
+We use [Biome](https://biomejs.dev/) for strict code quality and formatting.
 ```bash
-bun run lint      # Check for errors and formatting issues with biome
-bun run fix       # Automatically fix safe errors (formatting, import sorting)
+bun run lint      # Check for errors and formatting issues
+bun run fix       # Automatically fix safe errors
+bun run format    # Enforce standard formatting
 ```
 
-### 6) Build for production
+---
 
-```bash
-bun run build
+## 🏗️ Architecture & Theory
+
+### System Overview
+The framework implements **Fine-Grained Reactivity** using Signals. Unlike Virtual DOM frameworks, it performs **surgical DOM updates** by tracking dependencies at the attribute/text-node level.
+
+```mermaid
+graph TD
+    App[TodoMVC Application] -->|Uses| Core[mini-framework API]
+    
+    subgraph "Framework Core"
+        Core --> DOM[dom.js: createElement/mount]
+        Core --> Store[store.js: createSignal/createEffect]
+        Core --> Router[router.js: createRouter]
+        Core --> Events[events.js: EventBus]
+    end
+    
+    DOM -->|Direct Manipulation| RealDOM[Browser Real DOM]
+    Store -->|Triggers| DOM
+    Router -->|Updates State| Store
 ```
 
-## Developer Runbook 🛠️
+### Design Principles
+- **No Virtual DOM**: Avoid overhead of reconciliation.
+- **Inversion of Control**: The framework manages the lifecycle; you provide the logic.
+- **Zero Runtime Dependencies**: Every primitive is built from scratch using modern web APIs.
 
-Use this sequence for every feature ticket:
+---
 
-1. Read requirement mapping in `docs/ticket-tracker.md`.
-2. Implement only the minimum code to satisfy mapped requirements.
-3. Run `bun test`.
-4. Run `bun run lint`. Use `bun run fix` to resolve auto-correctable issues.
-5. Re-check against `docs/audit.md` behavior checklist.
-6. Update docs when public API behavior changes.
+## 📂 Project Organization
 
-## TodoMVC Compliance Checklist (summary) 🧪
+```text
+mini-framework/
+├── src/
+│   ├── framework/     # 📚 Core Framework Source
+│   └── todoapp/       # 🍎 TodoMVC Reference Implementation
+├── tests/             # 🧪 Unit & Integration Tests
+├── docs/              # 📖 Requirements & Specifications
+│   ├── audit.md       # Target acceptance criteria
+│   ├── SDS.md         # Technical Design Specification
+│   └── FRAMEWORK.md   # API Reference & Usage Guide
+├── package.json       # Project configurations
+└── README.md          # You are here
+```
 
-The app must support all of the following:
+---
 
-- Add todo on Enter in `.new-todo`
-- Toggle completion with `.toggle`
-- Delete via `.destroy`
-- Edit on double-click, commit on Enter/blur, cancel on Escape
-- Remove todo when edit commit is empty after trim
-- Footer visibility rules and active counter correctness
-- Filters: all / active / completed + selected state
-- URL hash sync for filters
-- Clear completed behavior
-- Toggle-all behavior
+## 🛠️ Developer Workflow
 
-Canonical acceptance list:
+The implementation follows a **Ticket-Driven Development** (TDD) approach as outlined in [docs/ticket-tracker.md](docs/ticket-tracker.md).
 
-- `docs/audit.md`
+### feature/Fix Sequence:
+1.  **Analyze**: Check requirements in `docs/requirements.md` and audit gates in `docs/audit.md`.
+2.  **Plan**: Identify the ticket in [ticket-tracker.md](docs/ticket-tracker.md) and check dependencies.
+3.  **Implement**: Write ES2026+ code in `src/framework/` or `src/todoapp/`.
+4.  **Verify**:
+    -   Pass automated tests: `bun test`
+    -   Pass quality gates: `bun run lint`
+    -   Pass manual audit: Verify behaviors in `docs/audit.md`.
+5.  **Document**: Update `docs/FRAMEWORK.md` if any public API changes.
 
-## Framework API Intent (high-level) 🔧
+---
 
-- `createElement(tag, attrs, ...children)`
-- `createSignal(initialValue)`
-- `createEffect(fn)`
-- `createStore(initialState)` (optional helper)
-- `createRouter(routes)`
-- `EventBus` / `eventBus`
-- `createLoop` / ECS helpers (optional extension)
+## 🧪 Compliance Status
 
-Detailed examples live in:
+| Gate | Status | Description |
+|---|---|---|
+| **Structure** | ✅ | Matches TodoMVC canonical HTML/CSS. |
+| **Reactivity** | ✅ | Signal-based, no VDOM, surgical updates. |
+| **Dependencies** | ✅ | Zero runtime dependencies. |
+| **Performance** | ⚡ | Optimized for high-frequency updates. |
 
-- `docs/FRAMEWORK.md`
+Detailed tracking available in [docs/ticket-tracker.md](docs/ticket-tracker.md).
 
-## High-Frequency Readiness Note 🎮
+---
 
-This framework is intentionally designed so downstream high-frequency applications (for example games) can use:
+## 📚 Documentation Index
 
-- fixed-step simulation (`fixedUpdate`) for deterministic rules
-- render-intent batching for efficient DOM writes
-- event bus + signals for HUD/menu state
+- **Core Requirements**: [docs/requirements.md](docs/requirements.md)
+- **Audit Checklist**: [docs/audit.md](docs/audit.md)
+- **Framework API Guide**: [docs/FRAMEWORK.md](docs/FRAMEWORK.md) (Read this to learn how to use the framework)
+- **Technical Spec**: [docs/SDS.md](docs/SDS.md)
+- **High-Frequency Games/ECS**: [docs/HIGH-FREQUENCY-ARCHITECTURE.md](docs/HIGH-FREQUENCY-ARCHITECTURE.md)
 
-That guidance exists to keep the architecture extensible without shifting this repo away from requirements-first, TodoMVC-first delivery.
+---
 
-## Documentation Index 📚
+## ⚖️ License
 
-- Requirements: `docs/requirements.md`
-- Audit gate: `docs/audit.md`
-- Product requirements: `docs/PRD.md`
-- Technical design: `docs/SDS.md`
-- Framework guide: `docs/FRAMEWORK.md`
-- Ticket plan: `docs/ticket-tracker.md`
-- High-frequency architecture notes: `docs/HIGH-FREQUENCY-ARCHITECTURE.md`
-
-## License ⚖️
-
-Distributed under GPL v3. See LICENSE for details.
+Distributed under the **GPL-3.0 License**. See [LICENSE](LICENSE) for details.
