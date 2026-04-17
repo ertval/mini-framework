@@ -94,7 +94,7 @@ This repository does not implement any single downstream application as a requir
 | ID | Ticket | Size | Status | Deps | Coverage |
 |----|--------|------|--------|------|----------|
 | D01 | **Project Scaffolding**: Setup `package.json` (type: module). Install Vite 6, Vitest (jsdom), and Biome. Create `src/framework/`, `src/todoapp/`, and `tests/` directories. | S | ✅ | - | RQ11 |
-| D02 | **Framework Guardrails**: Implement automated check in tests to ensure `package.json` has ZERO runtime dependencies and no imported libraries from prohibited list (React, Vue, etc). | S | ⬜ | D01 | RQ12, AQ1 |
+| D02 | **Framework Guardrails**: Implement automated check in tests to ensure `package.json` has ZERO runtime dependencies and no imported libraries from prohibited list (React, Vue, etc). | S | ✅ | D01 | RQ12, AQ1 |
 | D08 | **Lint & Format Gate**: Configure `biome.json` for strict linting/formatting. Add `bun run lint` (biome check) and `bun run format` (biome format) scripts. | S | ⬜ | D01 | AQ19 |
 | D06 | **Runbook Documentation**: Create README.md with clear 'How to Run' instructions for devs: install, dev server, test suite, and lint gates. | S | ⬜ | D01 | RQ11, AQ19 |
 
