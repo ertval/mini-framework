@@ -31,4 +31,4 @@ By establishing these "Source of Truth" documents before implementation begins, 
 ---
 
 ### 🚀 Next Steps
-Once merged, the project is ready to begin **Sprint 1 — Foundation**, starting with **Ticket D-01: Project Scaffolding**.
+Once merged, the project is ready to begin **Sprint 1 — Foundation**, starting with **Ticket D01: Project Scaffolding**.

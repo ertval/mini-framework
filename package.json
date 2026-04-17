@@ -1,0 +1,23 @@
+{
+	"name": "mini-framework",
+	"version": "0.1.0",
+	"type": "module",
+	"scripts": {
+		"dev": "vite",
+		"build": "vite build",
+		"test": "vitest",
+		"lint": "biome check .",
+		"fix": "biome check --write .",
+		"format": "biome format . --write"
+	},
+	"keywords": [],
+	"author": "",
+	"license": "GPL-3.0",
+	"description": "A zero-dependency JavaScript micro-framework.",
+	"devDependencies": {
+		"@biomejs/biome": "^2.4.12",
+		"jsdom": "^29.0.2",
+		"vite": "6",
+		"vitest": "^4.1.4"
+	}
+}
