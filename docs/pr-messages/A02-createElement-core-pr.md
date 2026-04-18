@@ -23,7 +23,7 @@ Implemented `createElement` and `mount` functions for DOM abstraction. Creates r
 ## 🧪 Verification Results
 
 ### Automated Tests
-- [x] `bun test` passes
+- [x] `bun run test` passes (14 tests)
 - [x] `bun run lint` (Biome) passes
 - [ ] Coverage for new logic is ≥ 100% (tests needed in A09)
 
