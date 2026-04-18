@@ -15,15 +15,21 @@ Implemented `createElement` and `mount` functions for DOM abstraction. Creates r
   - Handles `className`, `on*` events, `style` objects, and regular attributes
   - Flattens nested arrays for children
   - Creates text nodes for non-Node children
+- **tests/dom.test.js**: 11 test cases for createElement and mount
+- **tests/happy-dom.js**: happy-dom setup for bun test compatibility
+- **vitest.config.js**: vitest config with jsdom environment
+- **bunfig.toml**: bun test preload configuration
 
 ## 💡 Technical Decisions
 - **No VDOM**: Directly creates DOM nodes per AGENTS.md requirement
 - **Helper extraction**: Split `setAttribute` and `processChildren` to reduce cognitive complexity below Biome's 15 threshold
+- **happy-dom**: Used instead of jsdom because jsdom doesn't work with bun's native test runner (uses V8 APIs)
 
 ## 🧪 Verification Results
 
 ### Automated Tests
-- [x] `bun run test` passes (14 tests)
+- [x] `bun test` passes (14 tests) - happy-dom provides DOM globals
+- [x] `bun run test` passes (14 tests) - vitest with jsdom
 - [x] `bun run lint` (Biome) passes
 - [ ] Coverage for new logic is ≥ 100% (tests needed in A09)
 
