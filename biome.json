@@ -33,7 +33,7 @@
 			"style": {
 				"useConst": "error",
 				"useTemplate": "error",
-				"noDefaultExport": "error"
+				"noDefaultExport": "off"
 			},
 			"suspicious": {
 				"noExplicitAny": "error",
