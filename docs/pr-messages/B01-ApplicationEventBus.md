@@ -1,0 +1,34 @@
+---
+title: "feat(B): Application EventBus"
+---
+
+# PR Implementation Report: B01
+
+## 🎯 Summary
+Implemented the framework-level `EventBus` singleton as a lightweight pub/sub utility, enabling app code to coordinate behavior through emitted events rather than direct coupling.
+
+## 🛠️ Key Changes
+- **src/framework/events.js**: Added `EventBus` singleton backed by `Map<string, Set<Function>>`. Implemented `on(event, fn)` and `off(event, fn)` (safe no-op when missing).
+
+## 💡 Technical Decisions
+- **`Map<string, Set>`**: \(O(1)\) bucket lookup by event name and deduped handler registration via `Set`.
+- **No-op `off`**: `off(event, fn)` does nothing if the event bucket or handler is missing, supporting safe unsubscribe patterns.
+- **Module singleton**: Exporting a single `EventBus` instance ensures all imports share the same subscriptions.
+
+## 🧪 Verification Results
+### Manual checks (quick sanity)
+- [x] Subscribing twice with the same handler does not create duplicate calls (via `Set` semantics).
+- [x] Calling `off()` for an unknown event does not throw.
+
+### Automated checks
+- [ ] `bun test`
+- [ ] `bun run lint`
+
+## 📦 Artifacts
+N/A
+
+---
+
+### 🚀 Next Steps
+- Finish `emit(event, data)` implementation for B01
+- Start B02 (declarative `on*` DOM binding) once emit is complete
