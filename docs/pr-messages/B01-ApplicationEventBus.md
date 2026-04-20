@@ -25,8 +25,10 @@ Implemented the framework-level `EventBus` singleton as a lightweight pub/sub ut
 
 ### Automated checks
 - [ ] `bun install` (if needed in fresh env)
-- [ ] `bun test`
-- [ ] `bun run lint`
+- [x] `bun test` passes
+- [x] `bun run lint` (Biome) passes
+
+
 
 ## 📦 Artifacts
 N/A
