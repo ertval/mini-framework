@@ -23,7 +23,14 @@ class EventBusImpl {
     }
   }
 
-  emit(_event, _data) {}
+  emit(event, data) {
+    const bucket = this.handlers.get(event);
+    if (!bucket) return;
+
+    for (const fn of bucket) {
+      fn(data);
+    }
+  }
 }
 
 export const EventBus = new EventBusImpl();
