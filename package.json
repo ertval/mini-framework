@@ -5,7 +5,7 @@
 	"scripts": {
 		"dev": "vite",
 		"build": "vite build",
-		"test": "vitest",
+		"test": "bunx vitest run --environment jsdom",
 		"lint": "biome check .",
 		"fix": "biome check --write .",
 		"format": "biome format . --write",
@@ -17,6 +17,7 @@
 	"description": "A zero-dependency JavaScript micro-framework.",
 	"devDependencies": {
 		"@biomejs/biome": "^2.4.12",
+		"happy-dom": "^20.9.0",
 		"jsdom": "^29.0.2",
 		"vite": "6",
 		"vitest": "^4.1.4"
