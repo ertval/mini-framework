@@ -36,4 +36,5 @@ N/A
 ---
 
 ### 🚀 Next Steps
-- Start B02 (declarative `on*` DOM binding) once emit is complete
+- B02: Implement declarative `on*` DOM binding in `createElement` (RQ5, RQ13)
+- B07: Expand EventBus tests (dedupe + off removes handler)
