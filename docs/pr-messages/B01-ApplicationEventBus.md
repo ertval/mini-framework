@@ -9,6 +9,7 @@ Implemented the framework-level `EventBus` singleton as a lightweight pub/sub ut
 
 ## 🛠️ Key Changes
 - **src/framework/events.js**: Added `EventBus` singleton backed by `Map<string, Set<Function>>`. Implemented `on(event, fn)`, `off(event, fn)` (safe no-op when missing), and `emit(event, data)`.
+- **tests/events.test.js**: Added unit tests covering no-op emit, payload delivery, and subscription basics.
 
 ## 💡 Technical Decisions
 - **`Map<string, Set>`**: \(O(1)\) bucket lookup by event name and deduped handler registration via `Set`.
@@ -23,6 +24,7 @@ Implemented the framework-level `EventBus` singleton as a lightweight pub/sub ut
 - [x] Calling `emit(event, data)` invokes each handler with `data`.
 
 ### Automated checks
+- [ ] `bun install` (if needed in fresh env)
 - [ ] `bun test`
 - [ ] `bun run lint`
 

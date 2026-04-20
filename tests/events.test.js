@@ -24,4 +24,3 @@ describe('events.js (EventBus)', () => {
 		expect(received).toBe(payload);
 	});
 });
-
