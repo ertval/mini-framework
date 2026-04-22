@@ -8,6 +8,13 @@ describe('events.js (EventBus)', () => {
 		}).not.toThrow();
 	});
 
+	it('off is a safe no-op when event/handler do not exist', () => {
+		const handler = () => undefined;
+		expect(() => {
+			EventBus.off('missing-event', handler);
+		}).not.toThrow();
+	});
+
 	it('emit calls subscribed handlers with the payload', () => {
 		const event = 'test:payload';
 		const payload = { ok: true };
@@ -22,5 +29,75 @@ describe('events.js (EventBus)', () => {
 		EventBus.off(event, handler);
 
 		expect(received).toBe(payload);
+	});
+
+	it('calls all handlers registered for the same event', () => {
+		const event = 'test:multi';
+		const payload = { n: 1 };
+		const received = [];
+
+		const h1 = (data) => received.push(['h1', data]);
+		const h2 = (data) => received.push(['h2', data]);
+
+		EventBus.on(event, h1);
+		EventBus.on(event, h2);
+		EventBus.emit(event, payload);
+		EventBus.off(event, h1);
+		EventBus.off(event, h2);
+
+		expect(received).toEqual([
+			['h1', payload],
+			['h2', payload],
+		]);
+	});
+
+	it('off removes a handler so it no longer fires', () => {
+		const event = 'test:off';
+		let calls = 0;
+		const handler = () => {
+			calls += 1;
+		};
+
+		EventBus.on(event, handler);
+		EventBus.emit(event);
+		EventBus.off(event, handler);
+		EventBus.emit(event);
+
+		expect(calls).toBe(1);
+	});
+
+	it('dedupes the same handler when registered twice (Set semantics)', () => {
+		const event = 'test:dedupe';
+		let calls = 0;
+		const handler = () => {
+			calls += 1;
+		};
+
+		EventBus.on(event, handler);
+		EventBus.on(event, handler);
+		EventBus.emit(event);
+		EventBus.off(event, handler);
+
+		expect(calls).toBe(1);
+	});
+
+	it('is safe if a handler unsubscribes itself during emit', () => {
+		const event = 'test:reentrant-off';
+		const order = [];
+
+		const h1 = () => {
+			order.push('h1');
+			EventBus.off(event, h1);
+		};
+		const h2 = () => {
+			order.push('h2');
+		};
+
+		EventBus.on(event, h1);
+		EventBus.on(event, h2);
+		EventBus.emit(event);
+		EventBus.off(event, h2);
+
+		expect(order).toEqual(['h1', 'h2']);
 	});
 });

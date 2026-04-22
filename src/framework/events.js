@@ -27,7 +27,7 @@ class EventBusImpl {
 		const bucket = this.handlers.get(event);
 		if (!bucket) return;
 
-		for (const fn of bucket) {
+		for (const fn of [...bucket]) {
 			fn(data);
 		}
 	}
