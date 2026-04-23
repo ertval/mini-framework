@@ -1,10 +1,20 @@
-function setAttribute(element, key, value) {
+/**
+ * Maps a declarative `on*` prop (e.g. `onClick`, `onkeydown`) to the DOM event type
+ * used with `addEventListener` (e.g. `click`, `keydown`).
+ * @param {string} key
+ * @returns {string | null} Lowercase event type, or null if the key is not an `on*` pattern.
+ */
+function eventTypeFromOnProperty(key) {
+	if (!key.startsWith('on') || key.length <= 2) {
+		return null;
+	}
+	return key.slice(2).toLowerCase();
+}
+
+function setNonEventAttribute(element, key, value) {
 	if (key === 'className') {
 		element.className = value;
-	} else if (key.startsWith('on') && typeof value === 'function') {
-		const event = key.slice(2).toLowerCase();
-		element.addEventListener(event, value);
-	} else if (key === 'style' && typeof value === 'object') {
+	} else if (key === 'style' && typeof value === 'object' && value !== null) {
 		Object.assign(element.style, value);
 	} else {
 		element.setAttribute(key, value);
@@ -26,7 +36,14 @@ export function createElement(tag, attrs = {}, ...children) {
 	const element = typeof tag === 'string' ? document.createElement(tag) : tag();
 
 	for (const [key, value] of Object.entries(attrs)) {
-		setAttribute(element, key, value);
+		const eventType = eventTypeFromOnProperty(key);
+		if (eventType !== null) {
+			if (typeof value === 'function') {
+				element.addEventListener(eventType, value);
+			}
+			continue;
+		}
+		setNonEventAttribute(element, key, value);
 	}
 
 	processChildren(element, children);
