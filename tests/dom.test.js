@@ -42,6 +42,14 @@ describe('dom.js', () => {
 			expect(clicked).toBe(true);
 		});
 
+		it('binds HTML-style lowercase onclick to the click event', () => {
+			const handler = vi.fn();
+			const el = createElement('button', { onclick: handler });
+			el.click();
+			expect(handler).toHaveBeenCalledTimes(1);
+			expect(el.getAttribute('onclick')).toBeNull();
+		});
+
 		it('maps camelCase on* props to lowercase DOM event types', () => {
 			let key = '';
 			const el = createElement('input', {
@@ -84,11 +92,23 @@ describe('dom.js', () => {
 			expect(el.getAttribute('onClick')).toBeNull();
 		});
 
-		it('ignores non-function on* props instead of setting inline handler attributes', () => {
+		it('ignores non-function on* props, warns in non-production, and does not set inline attributes', () => {
+			const spy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 			const el = createElement('button', {
 				onClick: 'should not become inline handler',
 			});
 			expect(el.getAttribute('onclick')).toBeNull();
+			expect(spy).toHaveBeenCalledWith(
+				'[mini-framework] createElement: "onClick" expects a function listener; received string. No listener was attached.',
+			);
+			spy.mockRestore();
+		});
+
+		it('does not warn for null or undefined on* values', () => {
+			const spy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+			createElement('button', { onClick: null, onKeyDown: undefined });
+			expect(spy).not.toHaveBeenCalled();
+			spy.mockRestore();
 		});
 
 		it('appends Node children', () => {
