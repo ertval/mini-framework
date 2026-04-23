@@ -40,6 +40,11 @@ export function createElement(tag, attrs = {}, ...children) {
 		if (eventType !== null) {
 			if (typeof value === 'function') {
 				element.addEventListener(eventType, value);
+			} else if (value != null && !import.meta.env.PROD) {
+				// biome-ignore lint/suspicious/noConsole: non-production diagnostic for invalid declarative `on*` props
+				console.warn(
+					`[mini-framework] createElement: "${key}" expects a function listener; received ${typeof value}. No listener was attached.`,
+				);
 			}
 			continue;
 		}
