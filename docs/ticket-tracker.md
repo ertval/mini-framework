@@ -8,7 +8,9 @@
 
 # mini-framework Ticket Tracker
 
-Last refreshed: 2026-04-16
+Last refreshed: 2026-04-23
+
+> **Note — A03 ticket management**: `mount` was implemented inside the A02 PR (`medvall/A02`) without a dedicated A03 branch or PR. The implementation and tests are correct, but the ticket was never formally closed. A dedicated `medvall/A03` PR was raised retroactively to acknowledge this and update the tracker.
 
 ## 1) Scope Contract
 
@@ -104,9 +106,9 @@ This repository does not implement any single downstream application as a requir
 
 | ID | Ticket | Size | Status | Deps | Coverage |
 |----|--------|------|--------|------|----------|
-| A01 | **Barrel Export Skeleton**: Create `src/framework/index.js` to re-export all future framework APIs. Setup empty modules for `dom.js`, `store.js`, `router.js`, `events.js`. | S | ⬜ | D01 | RQ11 |
-| A02 | **`createElement` Core**: Function returns real DOM nodes. Implementation must handle `tag`, `attrs` (object), and `...children` (mixed strings/nodes). Support nested array flattening for children. | M | ⬜ | A01 | RQ2, AQ6, AQ7 |
-| A03 | **`mount` Helper**: Utility `mount(element, container)` that uses `container.appendChild(element)`. Verify it handles mounting the root component node. | S | ⬜ | A02 | RQ2 |
+| A01 | **Barrel Export Skeleton**: Create `src/framework/index.js` to re-export all future framework APIs. Setup empty modules for `dom.js`, `store.js`, `router.js`, `events.js`. | S | ✅ | D01 | RQ11 |
+| A02 | **`createElement` Core**: Function returns real DOM nodes. Implementation must handle `tag`, `attrs` (object), and `...children` (mixed strings/nodes). Support nested array flattening for children. | M | ✅ | A01 | RQ2, AQ6, AQ7 |
+| A03 | **`mount` Helper**: Utility `mount(element, container)` that uses `container.appendChild(element)`. Verify it handles mounting the root component node. | S | ✅ | A02 | RQ2 |
 | A04 | **`createSignal`**: Implement fine-grained signal. Return `[getter, setter]`. Getter must register current active effect into a subscriber `Set`. Setter must notify all subscribers. | M | ⬜ | A01 | RQ4 |
 | A05 | **`createEffect`**: Implement dependency tracker. Effect executes immediately and pushes itself onto a global 'current effect' stack so signals can discover it during read. | M | ⬜ | A04 | RQ4 |
 | A06 | **State Store Wrapper**: Implement `createStore(initial)` as a centralized hub for multiple signals, providing a single object access pattern for application state. | S | ⬜ | A04 | RQ4 |
