@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createElement, mount } from '../src/framework/dom.js';
 
 describe('dom.js', () => {
@@ -40,6 +40,55 @@ describe('dom.js', () => {
 			});
 			el.click();
 			expect(clicked).toBe(true);
+		});
+
+		it('maps camelCase on* props to lowercase DOM event types', () => {
+			let key = '';
+			const el = createElement('input', {
+				onKeyDown: (e) => {
+					key = e.key;
+				},
+			});
+			el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+			expect(key).toBe('Enter');
+		});
+
+		it('maps onDblClick to the dblclick event type', () => {
+			let count = 0;
+			const el = createElement('div', {
+				onDblClick: () => {
+					count += 1;
+				},
+			});
+			el.dispatchEvent(new Event('dblclick', { bubbles: true }));
+			expect(count).toBe(1);
+		});
+
+		it('passes the native Event instance to the handler', () => {
+			let received;
+			const el = createElement('button', {
+				onClick: (e) => {
+					received = e;
+				},
+			});
+			el.click();
+			expect(received).toBeInstanceOf(Event);
+			expect(received?.type).toBe('click');
+		});
+
+		it('does not set inline HTML on* attributes for function handlers (declarative binding)', () => {
+			const el = createElement('button', {
+				onClick: vi.fn(),
+			});
+			expect(el.getAttribute('onclick')).toBeNull();
+			expect(el.getAttribute('onClick')).toBeNull();
+		});
+
+		it('ignores non-function on* props instead of setting inline handler attributes', () => {
+			const el = createElement('button', {
+				onClick: 'should not become inline handler',
+			});
+			expect(el.getAttribute('onclick')).toBeNull();
 		});
 
 		it('appends Node children', () => {
