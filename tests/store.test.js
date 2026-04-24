@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { _setCurrentEffect, createEffect, createSignal } from '../src/framework/store.js';
+import {
+	_setCurrentEffect,
+	createEffect,
+	createSignal,
+	createStore,
+} from '../src/framework/store.js';
 
 describe('store.js', () => {
 	describe('createSignal (A04)', () => {
@@ -211,6 +216,67 @@ describe('store.js', () => {
 
 			setSig(1);
 			expect(log).toEqual(['outer', 'inner', 'outer', 'inner']);
+		});
+	});
+
+	describe('createStore (A06)', () => {
+		it('exposes a getter for each initial key', () => {
+			const store = createStore({ todos: [], filter: 'all' });
+			expect(store.todos()).toEqual([]);
+			expect(store.filter()).toBe('all');
+		});
+
+		it('exposes a camelCase setter for each initial key', () => {
+			const store = createStore({ todos: [], filter: 'all' });
+			expect(typeof store.setTodos).toBe('function');
+			expect(typeof store.setFilter).toBe('function');
+		});
+
+		it('setter updates the getter value', () => {
+			const store = createStore({ filter: 'all' });
+			store.setFilter('active');
+			expect(store.filter()).toBe('active');
+		});
+
+		it('setter accepts a function receiving the current value', () => {
+			const store = createStore({ count: 1 });
+			store.setCount((prev) => prev * 10);
+			expect(store.count()).toBe(10);
+		});
+
+		it('signals are independent — updating one does not notify the other', () => {
+			const store = createStore({ todos: [], filter: 'all' });
+			const fn = vi.fn(() => store.filter());
+			createEffect(fn);
+			expect(fn).toHaveBeenCalledTimes(1);
+			store.setTodos([{ id: 1 }]);
+			expect(fn).toHaveBeenCalledTimes(1);
+		});
+
+		it('throws if initial is not a plain object', () => {
+			expect(() => createStore(null)).toThrow(TypeError);
+			expect(() => createStore(undefined)).toThrow(TypeError);
+			expect(() => createStore('string')).toThrow(TypeError);
+			expect(() => createStore([])).toThrow(TypeError);
+			expect(() => createStore(new Map())).toThrow(TypeError);
+			expect(() => createStore(Object.create(null))).toThrow(TypeError);
+		});
+
+		it('throws if a key is an empty string', () => {
+			expect(() => createStore({ '': 0 })).toThrow(TypeError);
+		});
+
+		it('throws if a key collides with a generated setter name', () => {
+			expect(() => createStore({ filter: 'all', setFilter: 'bad' })).toThrow(TypeError);
+		});
+
+		it('works with createEffect — effect re-runs when store value changes', () => {
+			const store = createStore({ filter: 'all' });
+			const values = [];
+			createEffect(() => values.push(store.filter()));
+			store.setFilter('active');
+			store.setFilter('completed');
+			expect(values).toEqual(['all', 'active', 'completed']);
 		});
 	});
 });
