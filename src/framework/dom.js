@@ -1,3 +1,5 @@
+import { createEffect } from './store.js';
+
 /**
  * Maps a declarative `on*` prop (e.g. `onClick`, `onkeydown`) to the DOM event type
  * used with `addEventListener` (e.g. `click`, `keydown`).
@@ -13,18 +15,33 @@ function eventTypeFromOnProperty(key) {
 
 function setNonEventAttribute(element, key, value) {
 	if (key === 'className') {
-		element.className = value;
+		element.className = value != null && value !== false ? String(value) : '';
 	} else if (key === 'style' && typeof value === 'object' && value !== null) {
+		element.style.cssText = '';
 		Object.assign(element.style, value);
+	} else if (value == null || value === false) {
+		element.removeAttribute(key);
 	} else {
-		element.setAttribute(key, value);
+		element.setAttribute(key, String(value));
 	}
+}
+
+function applyReactiveChild(element, childFn) {
+	const textNode = document.createTextNode('');
+	createEffect(() => {
+		const result = childFn();
+		textNode.nodeValue =
+			result !== null && result !== false && result !== undefined ? String(result) : '';
+	});
+	element.appendChild(textNode);
 }
 
 function processChildren(element, children) {
 	const flatChildren = children.flat(Infinity);
 	for (const child of flatChildren) {
-		if (child instanceof Node) {
+		if (typeof child === 'function') {
+			applyReactiveChild(element, child);
+		} else if (child instanceof Node) {
 			element.appendChild(child);
 		} else if (child !== null && child !== false && child !== undefined) {
 			element.appendChild(document.createTextNode(String(child)));
@@ -48,7 +65,11 @@ export function createElement(tag, attrs = {}, ...children) {
 			}
 			continue;
 		}
-		setNonEventAttribute(element, key, value);
+		if (typeof value === 'function') {
+			createEffect(() => setNonEventAttribute(element, key, value()));
+		} else {
+			setNonEventAttribute(element, key, value);
+		}
 	}
 
 	processChildren(element, children);
