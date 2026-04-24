@@ -257,6 +257,9 @@ describe('store.js', () => {
 			expect(() => createStore(null)).toThrow(TypeError);
 			expect(() => createStore(undefined)).toThrow(TypeError);
 			expect(() => createStore('string')).toThrow(TypeError);
+			expect(() => createStore([])).toThrow(TypeError);
+			expect(() => createStore(new Map())).toThrow(TypeError);
+			expect(() => createStore(Object.create(null))).toThrow(TypeError);
 		});
 
 		it('throws if a key is an empty string', () => {

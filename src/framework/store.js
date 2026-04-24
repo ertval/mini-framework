@@ -73,8 +73,17 @@ export function createEffect(fn) {
 	};
 }
 
+function isPlainObject(value) {
+	return (
+		value !== null &&
+		typeof value === 'object' &&
+		!Array.isArray(value) &&
+		Object.getPrototypeOf(value) === Object.prototype
+	);
+}
+
 export function createStore(initial) {
-	if (initial === null || typeof initial !== 'object') {
+	if (!isPlainObject(initial)) {
 		throw new TypeError('createStore: initial state must be a plain object');
 	}
 	const store = {};

@@ -20,7 +20,7 @@ Implements `createStore(initial)` in `src/framework/store.js`. Wraps multiple `c
 - **Flat structure only**: Nested initial state is not supported — not required by the ticket, and keeping it flat avoids recursive signal wrapping complexity that belongs to a future concern.
 - **Reactivity delegated entirely to `createSignal`**: No new subscription logic. `createStore` is intentionally a thin wrapper.
 - **Input validation — three guards**:
-  1. `initial` must be a plain object (not `null`, string, etc.) — `Object.entries(null)` would throw an opaque `TypeError` without a guard.
+  1. `initial` must be a true plain object — enforced via `isPlainObject` (rejects `null`, primitives, arrays, `Map`, class instances, and `Object.create(null)`). A `typeof` check alone silently accepts arrays and other object subtypes, which the PR review flagged.
   2. Keys must be non-empty — `key[0].toUpperCase()` would throw on `''`.
   3. Setter name collision detection — if a key generates a `setX` name that already exists in the store (or vice versa), a clear `TypeError` is thrown rather than silently overwriting a getter or setter. Uses `Object.hasOwn()` (ES2022) per the project's ES2026+ language constraint.
 
@@ -28,9 +28,9 @@ Implements `createStore(initial)` in `src/framework/store.js`. Wraps multiple `c
 
 ### Automated Tests
 
-- [x] `bun test` passes — 48/48 tests across 5 files.
+- [x] `bun test` passes — 55/55 tests across 5 files.
 - [x] `bun run lint` (Biome) passes — 15 files checked, no fixes applied.
-- [x] 9 new tests in `tests/store.test.js`.
+- [x] 9 new tests in `tests/store.test.js` (expanded to cover `[]`, `Map`, `Object.create(null)` false-positive cases per review feedback).
 
 ### Manual Verification
 
