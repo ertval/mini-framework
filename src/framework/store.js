@@ -32,6 +32,7 @@ export function createSignal(initialValue) {
 export function createEffect(fn) {
 	let running = false;
 	let active = true;
+	let needsRerun = false;
 
 	const cleanup = () => {
 		for (const dep of effect.deps) {
@@ -41,16 +42,25 @@ export function createEffect(fn) {
 	};
 
 	const effect = () => {
-		if (running || !active) return;
+		if (!active) return;
+		if (running) {
+			needsRerun = true;
+			return;
+		}
 		cleanup();
 		const prev = _currentEffect;
 		_currentEffect = effect;
 		running = true;
+		needsRerun = false;
 		try {
 			fn();
 		} finally {
 			_currentEffect = prev;
 			running = false;
+			if (needsRerun) {
+				needsRerun = false;
+				effect();
+			}
 		}
 	};
 

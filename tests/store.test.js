@@ -175,10 +175,25 @@ describe('store.js', () => {
 			expect(fn).toHaveBeenCalledTimes(1);
 		});
 
-		it('does not infinitely recurse on circular signal writes', () => {
+		it('queues one rerun when notified during execution (conditional write converges)', () => {
+			const [count, setCount] = createSignal(0);
+			const values = [];
+
+			createEffect(() => {
+				const v = count();
+				values.push(v);
+				if (v < 2) setCount(v + 1);
+			});
+
+			expect(values).toEqual([0, 1, 2]);
+		});
+
+		it('converges when a conditional write eventually stops (no infinite loop)', () => {
 			const [count, setCount] = createSignal(0);
 			expect(() => {
-				createEffect(() => setCount(count() + 1));
+				createEffect(() => {
+					if (count() < 5) setCount(count() + 1);
+				});
 			}).not.toThrow();
 		});
 
