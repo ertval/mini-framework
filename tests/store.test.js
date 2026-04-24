@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { _setCurrentEffect, createSignal } from '../src/framework/store.js';
+import { _setCurrentEffect, createEffect, createSignal } from '../src/framework/store.js';
 
 describe('store.js', () => {
 	describe('createSignal (A04)', () => {
@@ -76,6 +76,141 @@ describe('store.js', () => {
 
 			setCount(1);
 			expect(effect).toHaveBeenCalledTimes(1);
+		});
+	});
+
+	describe('createEffect (A05)', () => {
+		it('runs the effect immediately on creation', () => {
+			const fn = vi.fn();
+			createEffect(fn);
+			expect(fn).toHaveBeenCalledTimes(1);
+		});
+
+		it('re-runs when a dependency signal changes', () => {
+			const [count, setCount] = createSignal(0);
+			const fn = vi.fn(() => count());
+
+			createEffect(fn);
+			expect(fn).toHaveBeenCalledTimes(1);
+
+			setCount(1);
+			expect(fn).toHaveBeenCalledTimes(2);
+		});
+
+		it('does not re-run for signals it did not read', () => {
+			const [a, _setA] = createSignal(0);
+			const [_b, setB] = createSignal(0);
+			const fn = vi.fn(() => a());
+
+			createEffect(fn);
+			setB(99);
+			expect(fn).toHaveBeenCalledTimes(1);
+		});
+
+		it('tracks nested effects independently', () => {
+			const [outer, _setOuter] = createSignal(0);
+			const [inner, setInner] = createSignal(0);
+			const outerFn = vi.fn();
+			const innerFn = vi.fn(() => inner());
+
+			createEffect(() => {
+				outer();
+				outerFn();
+				createEffect(innerFn);
+			});
+
+			setInner(1);
+			expect(innerFn).toHaveBeenCalledTimes(2);
+			expect(outerFn).toHaveBeenCalledTimes(1);
+		});
+
+		it('clears stale subscriptions on re-run (dynamic dependencies)', () => {
+			const [flag, setFlag] = createSignal(true);
+			const [a, setA] = createSignal(0);
+			const [b, setB] = createSignal(0);
+			const fn = vi.fn();
+
+			createEffect(() => {
+				fn();
+				if (flag()) {
+					a();
+				} else {
+					b();
+				}
+			});
+
+			expect(fn).toHaveBeenCalledTimes(1);
+			setFlag(false); // effect now only depends on b
+			expect(fn).toHaveBeenCalledTimes(2);
+			setA(99); // stale — should NOT re-run
+			expect(fn).toHaveBeenCalledTimes(2);
+			setB(1); // active — should re-run
+			expect(fn).toHaveBeenCalledTimes(3);
+		});
+
+		it('returned cleanup stops the effect from re-running', () => {
+			const [count, setCount] = createSignal(0);
+			const fn = vi.fn(() => count());
+
+			const stop = createEffect(fn);
+			expect(fn).toHaveBeenCalledTimes(1);
+
+			stop();
+			setCount(1);
+			expect(fn).toHaveBeenCalledTimes(1);
+		});
+
+		it('cleanup unsubscribes from all signals', () => {
+			const [a, setA] = createSignal(0);
+			const [b, setB] = createSignal(0);
+			const fn = vi.fn(() => {
+				a();
+				b();
+			});
+
+			const stop = createEffect(fn);
+			stop();
+			setA(1);
+			setB(1);
+			expect(fn).toHaveBeenCalledTimes(1);
+		});
+
+		it('queues one rerun when notified during execution (conditional write converges)', () => {
+			const [count, setCount] = createSignal(0);
+			const values = [];
+
+			createEffect(() => {
+				const v = count();
+				values.push(v);
+				if (v < 2) setCount(v + 1);
+			});
+
+			expect(values).toEqual([0, 1, 2]);
+		});
+
+		it('converges when a conditional write eventually stops (no infinite loop)', () => {
+			const [count, setCount] = createSignal(0);
+			expect(() => {
+				createEffect(() => {
+					if (count() < 5) setCount(count() + 1);
+				});
+			}).not.toThrow();
+		});
+
+		it('restores outer effect context after inner effect runs', () => {
+			const [sig, setSig] = createSignal(0);
+			const log = [];
+
+			createEffect(() => {
+				sig();
+				log.push('outer');
+				createEffect(() => {
+					log.push('inner');
+				});
+			});
+
+			setSig(1);
+			expect(log).toEqual(['outer', 'inner', 'outer', 'inner']);
 		});
 	});
 });

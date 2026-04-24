@@ -110,7 +110,7 @@ This repository does not implement any single downstream application as a requir
 | A02 | **`createElement` Core**: Function returns real DOM nodes. Implementation must handle `tag`, `attrs` (object), and `...children` (mixed strings/nodes). Support nested array flattening for children. | M | ✅ | A01 | RQ2, AQ6, AQ7 |
 | A03 | **`mount` Helper**: Utility `mount(element, container)` that uses `container.appendChild(element)`. Verify it handles mounting the root component node. | S | ✅ | A02 | RQ2 |
 | A04 | **`createSignal`**: Implement fine-grained signal. Return `[getter, setter]`. Getter must register current active effect into a subscriber `Set`. Setter must notify all subscribers. | M | ✅ | A01 | RQ4 |
-| A05 | **`createEffect`**: Implement dependency tracker. Effect executes immediately and pushes itself onto a global 'current effect' stack so signals can discover it during read. | M | ⬜ | A04 | RQ4 |
+| A05 | **`createEffect`**: Implement dependency tracker. Effect executes immediately and pushes itself onto a global 'current effect' stack so signals can discover it during read. | M | ✅ | A04 | RQ4 |
 | A06 | **State Store Wrapper**: Implement `createStore(initial)` as a centralized hub for multiple signals, providing a single object access pattern for application state. | S | ⬜ | A04 | RQ4 |
 | A07 | **Reactive DOM Bindings**: Extend `createElement` to detect if attribute values or children are functions. If so, wrap them in `createEffect` that surgicaly updates the specific DOM node. | L | ⬜ | A02, A05 | RQ2, RQ4 |
 | B01 | **Application `EventBus`**: Implement singleton `EventBus` class with `on(event, fn)`, `off(event, fn)`, and `emit(event, data)` methods. Use `Map<string, Set>` for handlers. | S | ✅ | A01 | RQ5 |

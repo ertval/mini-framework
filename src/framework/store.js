@@ -14,6 +14,7 @@ export function createSignal(initialValue) {
 	const get = () => {
 		if (_currentEffect !== null) {
 			subscribers.add(_currentEffect);
+			_currentEffect.deps?.add(subscribers);
 		}
 		return value;
 	};
@@ -28,8 +29,48 @@ export function createSignal(initialValue) {
 	return [get, set];
 }
 
-export function createEffect(_fn) {
-	throw new Error('createEffect not yet implemented (A05)');
+export function createEffect(fn) {
+	let running = false;
+	let active = true;
+	let needsRerun = false;
+
+	const cleanup = () => {
+		for (const dep of effect.deps) {
+			dep.delete(effect);
+		}
+		effect.deps.clear();
+	};
+
+	const effect = () => {
+		if (!active) return;
+		if (running) {
+			needsRerun = true;
+			return;
+		}
+		cleanup();
+		const prev = _currentEffect;
+		_currentEffect = effect;
+		running = true;
+		needsRerun = false;
+		try {
+			fn();
+		} finally {
+			_currentEffect = prev;
+			running = false;
+			if (needsRerun) {
+				needsRerun = false;
+				effect();
+			}
+		}
+	};
+
+	effect.deps = new Set();
+	effect();
+
+	return () => {
+		active = false;
+		cleanup();
+	};
 }
 
 export function createStore(_initial) {
