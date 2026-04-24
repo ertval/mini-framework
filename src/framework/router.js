@@ -9,6 +9,9 @@ export function createRouter(routes) {
 	if (routes === null || typeof routes !== 'object') {
 		throw new TypeError('createRouter: routes must be a non-null object');
 	}
+	if (Array.isArray(routes)) {
+		throw new TypeError('createRouter: routes must be a plain object');
+	}
 
 	let started = false;
 	/** @type {(() => void) | null} */
@@ -28,6 +31,11 @@ export function createRouter(routes) {
 		const handler = routes[path];
 		if (typeof handler === 'function') {
 			handler();
+		} else if (Object.hasOwn(routes, path) && handler !== undefined && !import.meta.env.PROD) {
+			// biome-ignore lint/suspicious/noConsole: non-production diagnostic for invalid route handlers
+			console.warn(
+				`[mini-framework] createRouter: route "${path}" expects a function callback; received ${typeof handler}. No handler was run.`,
+			);
 		}
 	}
 

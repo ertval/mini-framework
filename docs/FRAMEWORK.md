@@ -135,6 +135,8 @@ const router = createRouter({
 router.start();
 ```
 
+Only **plain objects** are accepted for `routes` (not arrays). Each value must be a **function** if you want it to run when that path matches; other types are skipped. In non-production builds, a **warning** is logged when a path key exists but its value is not a function, which helps catch wiring mistakes early.
+
 ## Messaging (EventBus)
 
 For communication between distant components or decoupling business logic from the UI, use the global `eventBus`:

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRouter } from '../src/framework/router.js';
 
 /** happy-dom may not emit `hashchange` when `location.hash` is assigned; real browsers do. */
@@ -16,6 +16,10 @@ describe('router.js (createRouter)', () => {
 		expect(() => createRouter(null)).toThrow(TypeError);
 		expect(() => createRouter(undefined)).toThrow(TypeError);
 		expect(() => createRouter('x')).toThrow(TypeError);
+	});
+
+	it('throws if routes is an array', () => {
+		expect(() => createRouter([])).toThrow(TypeError);
 	});
 
 	it('start runs the handler for the initial hash (e.g. #/active)', () => {
@@ -72,6 +76,20 @@ describe('router.js (createRouter)', () => {
 			router.start();
 			router.stop();
 		}).not.toThrow();
+	});
+
+	it('warns in non-production when a route value is not a function', () => {
+		const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+		window.location.hash = '#/active';
+		const router = createRouter({
+			'/active': 'not-a-function',
+		});
+		router.start();
+		router.stop();
+		expect(warnSpy).toHaveBeenCalledTimes(1);
+		expect(String(warnSpy.mock.calls[0]?.[0])).toContain('/active');
+		expect(String(warnSpy.mock.calls[0]?.[0])).toContain('function');
+		warnSpy.mockRestore();
 	});
 
 	it('start is idempotent (only one hashchange handler runs per navigation)', () => {
