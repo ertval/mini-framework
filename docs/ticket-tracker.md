@@ -114,7 +114,7 @@ This repository does not implement any single downstream application as a requir
 | A06 | **State Store Wrapper**: Implement `createStore(initial)` as a centralized hub for multiple signals, providing a single object access pattern for application state. | S | ⬜ | A04 | RQ4 |
 | A07 | **Reactive DOM Bindings**: Extend `createElement` to detect if attribute values or children are functions. If so, wrap them in `createEffect` that surgicaly updates the specific DOM node. | L | ⬜ | A02, A05 | RQ2, RQ4 |
 | B01 | **Application `EventBus`**: Implement singleton `EventBus` class with `on(event, fn)`, `off(event, fn)`, and `emit(event, data)` methods. Use `Map<string, Set>` for handlers. | S | ✅ | A01 | RQ5 |
-| B02 | **Declarative Event Binding**: In `createElement`, detect `on*` attributes (e.g., `onClick`). Map them to real `addEventListener` calls on the created DOM element. | M | ⬜ | A02 | RQ5, RQ13 |
+| B02 | **Declarative Event Binding**: In `createElement`, detect `on*` attributes (e.g., `onClick`). Map them to real `addEventListener` calls on the created DOM element. | M | ✅  | A02 | RQ5, RQ13 |
 | B03 | **`createRouter` Core**: Implement hash router. Listen to `hashchange` event. Map hash fragments (e.g. `#/active`) to callback functions provided in configuration. | M | ⬜ | A01 | RQ3 |
 | B04 | **Router Signal Sync**: Add utility to automatically update a state signal based on route changes (e.g., updating a `filter` signal when URL changes). | S | ⬜ | B03, A06 | RQ3, RQ4 |
 | B05 | **Internal Route Fallbacks**: Ensure router handles unknown hashes by redirecting to a default path (typically `#/`). Normalize trailing slashes. | S | ⬜ | B03 | RQ3 |
