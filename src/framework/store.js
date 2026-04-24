@@ -73,6 +73,22 @@ export function createEffect(fn) {
 	};
 }
 
-export function createStore(_initial) {
-	throw new Error('createStore not yet implemented (A06)');
+export function createStore(initial) {
+	if (initial === null || typeof initial !== 'object') {
+		throw new TypeError('createStore: initial state must be a plain object');
+	}
+	const store = {};
+	for (const [key, value] of Object.entries(initial)) {
+		if (key.length === 0) {
+			throw new TypeError('createStore: keys must be non-empty strings');
+		}
+		const setterKey = `set${key[0].toUpperCase()}${key.slice(1)}`;
+		if (Object.hasOwn(store, key) || Object.hasOwn(store, setterKey)) {
+			throw new TypeError(`createStore: key "${key}" collides with an existing getter or setter`);
+		}
+		const [get, set] = createSignal(value);
+		store[key] = get;
+		store[setterKey] = set;
+	}
+	return store;
 }
