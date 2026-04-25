@@ -1,3 +1,5 @@
+import { createEffect } from './store.js';
+
 /**
  * Maps a declarative `on*` prop (e.g. `onClick`, `onkeydown`) to the DOM event type
  * used with `addEventListener` (e.g. `click`, `keydown`).
@@ -13,18 +15,60 @@ function eventTypeFromOnProperty(key) {
 
 function setNonEventAttribute(element, key, value) {
 	if (key === 'className') {
-		element.className = value;
+		element.className = value != null && value !== false ? String(value) : '';
 	} else if (key === 'style' && typeof value === 'object' && value !== null) {
+		element.style.cssText = '';
 		Object.assign(element.style, value);
+	} else if (value == null || value === false) {
+		element.removeAttribute(key);
 	} else {
-		element.setAttribute(key, value);
+		element.setAttribute(key, String(value));
 	}
+}
+
+/**
+ * Registry of reactive effect stop functions keyed by element.
+ * A08 component lifecycle calls these during teardown to prevent stale effects on detached nodes.
+ * @type {WeakMap<Element, Array<() => void>>}
+ */
+const _elementEffects = new WeakMap();
+
+function _registerElementEffect(element, stop) {
+	let stops = _elementEffects.get(element);
+	if (stops === undefined) {
+		stops = [];
+		_elementEffects.set(element, stops);
+	}
+	stops.push(stop);
+}
+
+/**
+ * Returns all reactive effect stop functions registered on `element`.
+ * Called by A08 lifecycle to stop effects when a component is unmounted.
+ * @param {Element} element
+ * @returns {Array<() => void>}
+ */
+export function getElementEffects(element) {
+	return _elementEffects.get(element) ?? [];
+}
+
+function applyReactiveChild(element, childFn) {
+	const textNode = document.createTextNode('');
+	const stop = createEffect(() => {
+		const result = childFn();
+		textNode.nodeValue =
+			result !== null && result !== false && result !== undefined ? String(result) : '';
+	});
+	_registerElementEffect(element, stop);
+	element.appendChild(textNode);
 }
 
 function processChildren(element, children) {
 	const flatChildren = children.flat(Infinity);
 	for (const child of flatChildren) {
-		if (child instanceof Node) {
+		if (typeof child === 'function') {
+			applyReactiveChild(element, child);
+		} else if (child instanceof Node) {
 			element.appendChild(child);
 		} else if (child !== null && child !== false && child !== undefined) {
 			element.appendChild(document.createTextNode(String(child)));
@@ -48,7 +92,12 @@ export function createElement(tag, attrs = {}, ...children) {
 			}
 			continue;
 		}
-		setNonEventAttribute(element, key, value);
+		if (typeof value === 'function') {
+			const stop = createEffect(() => setNonEventAttribute(element, key, value()));
+			_registerElementEffect(element, stop);
+		} else {
+			setNonEventAttribute(element, key, value);
+		}
 	}
 
 	processChildren(element, children);
