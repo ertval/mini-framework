@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createElement, mount } from '../src/framework/dom.js';
+import { createElement, getElementEffects, mount } from '../src/framework/dom.js';
 import { createSignal } from '../src/framework/store.js';
 
 describe('dom.js', () => {
@@ -261,6 +261,29 @@ describe('dom.js', () => {
 			setTheme({ color: 'blue' });
 			expect(el.style.color).toBe('blue');
 			expect(el.style.fontSize).toBe('');
+		});
+
+		it('reactive bindings register stop functions accessible via getElementEffects', () => {
+			const [count, _setCount] = createSignal(0);
+			const el = createElement('div', { className: () => (count() > 0 ? 'pos' : '') }, () =>
+				count(),
+			);
+
+			const stops = getElementEffects(el);
+			expect(stops).toHaveLength(2); // one for className attr, one for child
+			expect(stops.every((fn) => typeof fn === 'function')).toBe(true);
+		});
+
+		it('signal update after element removal does not throw', () => {
+			const [count, setCount] = createSignal(0);
+			const el = createElement('span', {}, () => `Count: ${count()}`);
+			container.appendChild(el);
+
+			expect(el.textContent).toBe('Count: 0');
+			container.removeChild(el);
+
+			// Effects still run until A08 wires teardown via getElementEffects — must not throw
+			expect(() => setCount(1)).not.toThrow();
 		});
 	});
 
