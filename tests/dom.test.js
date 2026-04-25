@@ -112,6 +112,11 @@ describe('dom.js', () => {
 			spy.mockRestore();
 		});
 
+		it('treats bare `on` as a normal attribute, not declarative event binding', () => {
+			const el = createElement('div', { on: 'value' });
+			expect(el.getAttribute('on')).toBe('value');
+		});
+
 		it('appends Node children', () => {
 			const child = document.createElement('span');
 			const parent = createElement('div', {}, child);
