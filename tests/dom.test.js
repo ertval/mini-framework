@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createElement, mount } from '../src/framework/dom.js';
+import { createElement, getElementEffects, mount } from '../src/framework/dom.js';
+import { createSignal } from '../src/framework/store.js';
 
 describe('dom.js', () => {
 	let container;
@@ -136,6 +137,158 @@ describe('dom.js', () => {
 		it('handles null, false, undefined children', () => {
 			const el = createElement('div', {}, null, false, undefined, 'text');
 			expect(el.textContent).toBe('text');
+		});
+	});
+
+	describe('reactive bindings (A07)', () => {
+		it('reactive child updates text content when signal changes', () => {
+			const [count, setCount] = createSignal(0);
+			const el = createElement('span', {}, () => `Count: ${count()}`);
+			container.appendChild(el);
+
+			expect(el.textContent).toBe('Count: 0');
+			setCount(1);
+			expect(el.textContent).toBe('Count: 1');
+		});
+
+		it('reactive child handles null/false/undefined as empty string', () => {
+			const [val, setVal] = createSignal(null);
+			const el = createElement('span', {}, () => val());
+			container.appendChild(el);
+
+			expect(el.textContent).toBe('');
+			setVal(false);
+			expect(el.textContent).toBe('');
+			setVal('hello');
+			expect(el.textContent).toBe('hello');
+		});
+
+		it('reactive attribute updates when signal changes', () => {
+			const [active, setActive] = createSignal(false);
+			const el = createElement('div', {
+				className: () => (active() ? 'active' : ''),
+			});
+			container.appendChild(el);
+
+			expect(el.className).toBe('');
+			setActive(true);
+			expect(el.className).toBe('active');
+		});
+
+		it('reactive attribute updates a plain attribute', () => {
+			const [label, setLabel] = createSignal('hello');
+			const el = createElement('input', { placeholder: () => label() });
+			container.appendChild(el);
+
+			expect(el.getAttribute('placeholder')).toBe('hello');
+			setLabel('world');
+			expect(el.getAttribute('placeholder')).toBe('world');
+		});
+
+		it('multiple reactive bindings on the same element are independent', () => {
+			const [text, setText] = createSignal('a');
+			const [cls, setCls] = createSignal('x');
+			const el = createElement('div', { className: () => cls() }, () => text());
+			container.appendChild(el);
+
+			expect(el.textContent).toBe('a');
+			expect(el.className).toBe('x');
+
+			setText('b');
+			expect(el.textContent).toBe('b');
+			expect(el.className).toBe('x');
+
+			setCls('y');
+			expect(el.className).toBe('y');
+			expect(el.textContent).toBe('b');
+		});
+
+		it('static attrs and children still work alongside reactive ones', () => {
+			const [count, setCount] = createSignal(0);
+			const el = createElement(
+				'div',
+				{ id: 'app', className: () => (count() > 0 ? 'positive' : '') },
+				'static',
+			);
+			container.appendChild(el);
+
+			expect(el.id).toBe('app');
+			expect(el.textContent).toBe('static');
+			expect(el.className).toBe('');
+			setCount(1);
+			expect(el.className).toBe('positive');
+			expect(el.id).toBe('app');
+		});
+
+		it('on* handlers are not treated as reactive attrs', () => {
+			const handler = vi.fn();
+			const el = createElement('button', { onClick: handler });
+			el.click();
+			expect(handler).toHaveBeenCalledTimes(1);
+		});
+
+		it('reactive className returning null/false/undefined renders as empty string', () => {
+			const [val, setVal] = createSignal(null);
+			const el = createElement('div', { className: () => val() });
+			container.appendChild(el);
+
+			expect(el.className).toBe('');
+			setVal(false);
+			expect(el.className).toBe('');
+			setVal('active');
+			expect(el.className).toBe('active');
+			setVal(undefined);
+			expect(el.className).toBe('');
+		});
+
+		it('reactive boolean attribute is removed when value is false/null', () => {
+			const [disabled, setDisabled] = createSignal(false);
+			const el = createElement('button', { disabled: () => disabled() });
+			container.appendChild(el);
+
+			expect(el.hasAttribute('disabled')).toBe(false);
+			setDisabled(true);
+			expect(el.hasAttribute('disabled')).toBe(true);
+			setDisabled(false);
+			expect(el.hasAttribute('disabled')).toBe(false);
+			setDisabled(null);
+			expect(el.hasAttribute('disabled')).toBe(false);
+		});
+
+		it('reactive style replaces all properties on each update — no accumulation', () => {
+			const [theme, setTheme] = createSignal({ color: 'red', fontSize: '12px' });
+			const el = createElement('div', { style: () => theme() });
+			container.appendChild(el);
+
+			expect(el.style.color).toBe('red');
+			expect(el.style.fontSize).toBe('12px');
+
+			setTheme({ color: 'blue' });
+			expect(el.style.color).toBe('blue');
+			expect(el.style.fontSize).toBe('');
+		});
+
+		it('reactive bindings register stop functions accessible via getElementEffects', () => {
+			const [count, _setCount] = createSignal(0);
+			const el = createElement('div', { className: () => (count() > 0 ? 'pos' : '') }, () =>
+				count(),
+			);
+
+			const stops = getElementEffects(el);
+			expect(stops).toHaveLength(2); // one for className attr, one for child
+			expect(stops.every((fn) => typeof fn === 'function')).toBe(true);
+		});
+
+		it('signal update after element removal does not throw', () => {
+			const [count, setCount] = createSignal(0);
+			const el = createElement('span', {}, () => `Count: ${count()}`);
+			container.appendChild(el);
+
+			expect(el.textContent).toBe('Count: 0');
+			container.removeChild(el);
+
+			// Effects still run until A08 wires teardown via getElementEffects — must not throw
+			expect(() => setCount(1)).not.toThrow();
 		});
 	});
 
