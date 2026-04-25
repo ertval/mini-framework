@@ -36,16 +36,22 @@ describe('router.js (createRouter)', () => {
 	});
 
 	it('maps empty hash and "#" to "/"', () => {
-		window.location.hash = '';
 		const calls = [];
 		const router = createRouter({
 			'/': () => {
 				calls.push('all');
 			},
 		});
+
+		window.location.hash = '';
 		router.start();
 		router.stop();
-		expect(calls).toEqual(['all']);
+
+		window.location.hash = '#';
+		router.start();
+		router.stop();
+
+		expect(calls).toEqual(['all', 'all']);
 	});
 
 	it('listens to hashchange and dispatches the matching callback', () => {
@@ -105,5 +111,31 @@ describe('router.js (createRouter)', () => {
 		assignHashAndEmitHashchange('#/active');
 		router.stop();
 		expect(n).toBe(1);
+	});
+
+	it('stop removes the hashchange listener (subsequent hashchange does not dispatch)', () => {
+		window.location.hash = '#/';
+		const calls = [];
+		const router = createRouter({
+			'/': () => calls.push('all'),
+			'/active': () => calls.push('active'),
+		});
+
+		router.start();
+		expect(calls).toEqual(['all']);
+
+		assignHashAndEmitHashchange('#/active');
+		expect(calls).toEqual(['all', 'active']);
+
+		router.stop();
+		assignHashAndEmitHashchange('#/');
+		assignHashAndEmitHashchange('#/active');
+
+		expect(calls).toEqual(['all', 'active']);
+	});
+
+	it('stop called before start does not throw', () => {
+		const router = createRouter({ '/': () => undefined });
+		expect(() => router.stop()).not.toThrow();
 	});
 });
