@@ -164,6 +164,27 @@ describe('router.js (createRouterSignalSync)', () => {
 		router.stop();
 	});
 
+	it('is a no-op when the current hash path is not present in map', () => {
+		const [filter, setFilter] = createSignal('all');
+		window.location.hash = '#/unknown';
+
+		const router = createRouterSignalSync({
+			set: setFilter,
+			map: { '/': 'all', '/active': 'active', '/completed': 'completed' },
+		});
+
+		router.start();
+		expect(filter()).toBe('all');
+
+		assignHashAndEmitHashchange('#/active');
+		expect(filter()).toBe('active');
+
+		assignHashAndEmitHashchange('#/unknown-again');
+		expect(filter()).toBe('active');
+
+		router.stop();
+	});
+
 	it('throws on invalid options', () => {
 		// @ts-expect-error - intentional
 		expect(() => createRouterSignalSync(null)).toThrow(TypeError);
