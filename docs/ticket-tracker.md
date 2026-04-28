@@ -118,7 +118,7 @@ This repository does not implement any single downstream application as a requir
 | B03 | **`createRouter` Core**: Implement hash router. Listen to `hashchange` event. Map hash fragments (e.g. `#/active`) to callback functions provided in configuration. | M | ✅ | A01 | RQ3 |
 | B04 | **Router Signal Sync**: Add utility to automatically update a state signal based on route changes (e.g., updating a `filter` signal when URL changes). | S | ⬜ | B03, A06 | RQ3, RQ4 |
 | B05 | **Internal Route Fallbacks**: Ensure router handles unknown hashes by redirecting to a default path (typically `#/`). Normalize trailing slashes. | S | ⬜ | B03 | RQ3 |
-| A08 | **Inversion of Control Contract**: Implement bootstrapper where framework owns the loop. User provides a 'setup' fn that returns components, framework manages the DOM lifecycle. | M | ⬜ | A02, A05 | RQ1 |
+| A08 | **Inversion of Control Contract**: Implement bootstrapper where framework owns the loop. User provides a `root` function that returns a DOM element, framework manages the DOM lifecycle. | M | ✅ | A02, A05 | RQ1 |
 | A10 | **Render Smoke Test**: Create a test proving that manual `innerHTML` manipulation is not used; all updates must flow through state signals and surgical DOM updates. | S | ⬜ | A08 | RQ1 |
 
 ## Sprint 2 — TodoMVC Structure and Core Behaviors
