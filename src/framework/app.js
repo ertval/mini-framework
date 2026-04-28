@@ -2,14 +2,20 @@ import { getElementEffects } from './dom.js';
 
 /**
  * Collects all reactive effect stop functions from `element` and its entire descendant subtree.
- * Uses recursive `children` traversal to remain compatible with detached DOM trees.
+ * Uses an explicit stack (iterative DFS) instead of recursion to avoid call-stack overflow
+ * on pathologically deep component trees.
  * @param {Element} element
  * @returns {Array<() => void>}
  */
 function collectSubtreeEffects(element) {
-	const stops = [...getElementEffects(element)];
-	for (const child of element.children) {
-		stops.push(...collectSubtreeEffects(child));
+	const stops = [];
+	const stack = [element];
+	while (stack.length > 0) {
+		const el = stack.pop();
+		stops.push(...getElementEffects(el));
+		for (const child of el.children) {
+			stack.push(child);
+		}
 	}
 	return stops;
 }

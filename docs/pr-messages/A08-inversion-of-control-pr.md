@@ -11,7 +11,7 @@ Implements `createApp({ root, container })` in `src/framework/app.js` — the fr
 ## 🛠️ Key Changes
 
 - **`src/framework/app.js`** _(new)_:
-  - `collectSubtreeEffects(element)` — recursively walks `element.children` to collect all `stop` functions registered via `getElementEffects` across the full component tree
+  - `collectSubtreeEffects(element)` — iterative depth-first traversal (explicit stack) collecting all `stop` functions registered via `getElementEffects` across the full component tree; avoids call-stack overflow on deep trees
   - `createApp({ root, container })` — validates inputs, calls `root()`, appends the result to `container`, returns `{ unmount() }` that stops all subtree effects and removes the root element; `unmount` is idempotent
 - **`src/framework/index.js`**: added `export { createApp } from './app.js'`
 - **`tests/app.test.js`** _(new)_: 14 tests across mounting, unmount, and input validation
@@ -20,7 +20,7 @@ Implements `createApp({ root, container })` in `src/framework/app.js` — the fr
 ## 💡 Technical Decisions
 
 - **`root` is a function, not a class instance**: Consistent with the functional style of the rest of the framework (`createSignal`, `createEffect`, `createStore`). The SDS §2.4 shows `root: TodoApp` but given the absence of a Component base class, accepting a plain function returning a DOM Element is the correct minimal contract for A08.
-- **Recursive `children` walk instead of `querySelectorAll('*')`**: `querySelectorAll` crashes on detached DOM trees in happy-dom (the test environment). Recursive `element.children` traversal is equivalent for collecting all descendant Elements and works correctly in both attached and detached trees.
+- **Iterative subtree traversal instead of `querySelectorAll('*')`**: `querySelectorAll` crashes on detached DOM trees in happy-dom (the test environment). An explicit stack-based DFS over `element.children` collects all descendant Elements correctly in both attached and detached trees, and avoids call-stack overflow on pathologically deep component trees.
 - **`mounted` boolean guard for idempotent unmount**: Prevents double-removal and double-stop if `unmount()` is called more than once. Effects and DOM removal are safe to call only once.
 - **Subtree effect collection uses `getElementEffects` from A07**: No new registry needed — A07 already stores `stop` functions per element in a `WeakMap`. `createApp` simply harvests them at unmount time, closing the lifecycle loop.
 - **No `store` parameter**: The SDS example includes `store: globalStore` but the ticket scope is the bootstrapper contract only. Application state is accessible via closures; store injection is deferred to a future DX ticket if needed.
@@ -68,7 +68,6 @@ Implements `createApp({ root, container })` in `src/framework/app.js` — the fr
 
 ### Known Limitations
 
-- **Recursive subtree traversal**: `collectSubtreeEffects` is recursive. For pathologically deep DOM trees it would stack overflow. TodoMVC depth (~6 levels) is well within safe bounds; an iterative approach can be substituted if needed for deeper component trees in future.
 - **Effects from a failed `root()` call are orphaned**: If `root()` creates elements with reactive effects internally but returns a non-Element, those effects are leaked (they remain subscribed to their signals). This only occurs when the caller has a bug in their `root` function; the TypeError thrown immediately surfaces the problem.
 
 ### 🚀 Next Steps
