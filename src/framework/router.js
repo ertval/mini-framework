@@ -61,3 +61,55 @@ export function createRouter(routes) {
 		},
 	};
 }
+
+function isPlainObject(value) {
+	return (
+		value !== null &&
+		typeof value === 'object' &&
+		!Array.isArray(value) &&
+		Object.getPrototypeOf(value) === Object.prototype
+	);
+}
+
+/**
+ * Utility: sync a signal setter with the current route.
+ *
+ * Creates a router instance that, on matching paths, sets the provided signal
+ * to the configured value for that path.
+ *
+ * @param {{
+ *   set: (value: any) => void,
+ *   map: Record<string, any>,
+ * }} options
+ * @returns {{ start: () => void, stop: () => void }}
+ *
+ * @example
+ * const [filter, setFilter] = createSignal('all');
+ * const router = createRouterSignalSync({
+ *   set: setFilter,
+ *   map: { '/': 'all', '/active': 'active', '/completed': 'completed' },
+ * });
+ * router.start();
+ */
+export function createRouterSignalSync(options) {
+	if (options === null || typeof options !== 'object') {
+		throw new TypeError('createRouterSignalSync: options must be a non-null object');
+	}
+	const { set, map } = options;
+	if (typeof set !== 'function') {
+		throw new TypeError('createRouterSignalSync: set must be a function');
+	}
+	if (!isPlainObject(map)) {
+		throw new TypeError('createRouterSignalSync: map must be a plain object');
+	}
+
+	/** @type {Record<string, () => void>} */
+	const routes = {};
+	for (const [path, value] of Object.entries(map)) {
+		routes[path] = () => {
+			set(value);
+		};
+	}
+
+	return createRouter(routes);
+}
