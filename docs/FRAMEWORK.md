@@ -137,6 +137,30 @@ router.start();
 
 Only **plain objects** are accepted for `routes` (not arrays). Each value must be a **function** if you want it to run when that path matches; other types are skipped. In non-production builds, a **warning** is logged when a path key exists but its value is not a function, which helps catch wiring mistakes early.
 
+### Router Signal Sync (`createRouterSignalSync`)
+
+When you want routing to directly drive a piece of reactive state (for example, a TodoMVC-style `filter`), use `createRouterSignalSync`. It maps hash paths to values and writes the matched value into your signal via the provided setter.
+
+```javascript
+import { createRouterSignalSync, createSignal } from './framework/index.js';
+
+const [filter, setFilter] = createSignal('all');
+
+const router = createRouterSignalSync({
+	set: setFilter,
+	map: {
+		'/': 'all',
+		'/active': 'active',
+		'/completed': 'completed',
+	},
+});
+
+router.start();
+```
+
+- **Input validation**: `set` must be a function, and `map` must be a plain object.
+- **Unknown hashes**: if the current hash path is not present in `map`, no update occurs (no-op).
+
 ## Messaging (EventBus)
 
 For communication between distant components or decoupling business logic from the UI, use the global `eventBus`:
