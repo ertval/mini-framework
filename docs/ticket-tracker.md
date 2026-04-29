@@ -127,7 +127,7 @@ This repository does not implement any single downstream application as a requir
 
 | ID | Ticket | Size | Status | Deps | Coverage |
 |----|--------|------|--------|------|----------|
-| C01 | **TodoMVC HTML Shell**: Construct the `.todoapp` section skeleton precisely as defined in `SDS.md §3`. Must include `.header`, `.main`, and `.footer` siblings. | M | ⬜ | A02, A03, D01 | RQ6, RQ14, AQ6, AQ7 |
+| C01 | **TodoMVC HTML Shell**: Construct the `.todoapp` section skeleton precisely as defined in `SDS.md §3`. Must include `.header`, `.main`, and `.footer` siblings. | M | ✅ | A02, A03, D01 | RQ6, RQ14, AQ6, AQ7 |
 | C12 | **CSS & Classes Audit**: Integrate `todomvc-app-css`. Verify that all structural classes (`.new-todo`, `.toggle-all`, `.todo-list`, `.todo-count`) are applied exactly. | S | ⬜ | C01 | RQ14, AQ7 |
 | C02 | **Store Definition**: Define global state: `todos` array and `filter` string. Implement actions: `addTodo`, `removeTodo`, `toggleTodo`, `toggleAll`, `clearCompleted`. | M | ⬜ | A04, A06 | RQ6 |
 | C03 | **Add Todo Flow**: Wire `.new-todo` input to `onKeyDown`. If key is 'Enter', trim value, call `addTodo`, and clear the input field. | M | ⬜ | C01, C02, B02 | AQ8 |
