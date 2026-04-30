@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createRouter } from '../src/framework/router.js';
+import { createRouter, createRouterSignalSync } from '../src/framework/router.js';
+import { createSignal } from '../src/framework/store.js';
 
 /** happy-dom may not emit `hashchange` when `location.hash` is assigned; real browsers do. */
 function assignHashAndEmitHashchange(fragment) {
@@ -137,5 +138,63 @@ describe('router.js (createRouter)', () => {
 	it('stop called before start does not throw', () => {
 		const router = createRouter({ '/': () => undefined });
 		expect(() => router.stop()).not.toThrow();
+	});
+});
+
+describe('router.js (createRouterSignalSync)', () => {
+	afterEach(() => {
+		window.location.hash = '';
+	});
+
+	it('syncs a signal setter to the active hash path', () => {
+		const [filter, setFilter] = createSignal('all');
+		window.location.hash = '#/active';
+
+		const router = createRouterSignalSync({
+			set: setFilter,
+			map: { '/': 'all', '/active': 'active', '/completed': 'completed' },
+		});
+
+		router.start();
+		expect(filter()).toBe('active');
+
+		assignHashAndEmitHashchange('#/completed');
+		expect(filter()).toBe('completed');
+
+		router.stop();
+	});
+
+	it('is a no-op when the current hash path is not present in map', () => {
+		const [filter, setFilter] = createSignal('all');
+		window.location.hash = '#/unknown';
+
+		const router = createRouterSignalSync({
+			set: setFilter,
+			map: { '/': 'all', '/active': 'active', '/completed': 'completed' },
+		});
+
+		router.start();
+		expect(filter()).toBe('all');
+
+		assignHashAndEmitHashchange('#/active');
+		expect(filter()).toBe('active');
+
+		assignHashAndEmitHashchange('#/unknown-again');
+		expect(filter()).toBe('active');
+
+		router.stop();
+	});
+
+	it('throws on invalid options', () => {
+		// @ts-expect-error - intentional
+		expect(() => createRouterSignalSync(null)).toThrow(TypeError);
+		// @ts-expect-error - intentional
+		expect(() => createRouterSignalSync(undefined)).toThrow(TypeError);
+		// @ts-expect-error - intentional
+		expect(() => createRouterSignalSync({ set: () => undefined, map: [] })).toThrow(TypeError);
+		// @ts-expect-error - intentional
+		expect(() => createRouterSignalSync({ set: () => undefined, map: null })).toThrow(TypeError);
+		// @ts-expect-error - intentional
+		expect(() => createRouterSignalSync({ set: 'nope', map: {} })).toThrow(TypeError);
 	});
 });
