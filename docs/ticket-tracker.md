@@ -148,7 +148,7 @@ This repository does not implement any single downstream application as a requir
 | C11 | **Edit Cancel**: On 'Escape' key while editing, revert to original text value and exit edit mode without triggering a state update for the description. | S | ⬜ | C09 | AQ18 |
 | A09 | **Core Unit Tests**: Write Vitest suites for `dom.js` (createElement/mount) and `store.js` (createSignal/createEffect/createStore) with 100% logic coverage. | M | ⬜ | A02..A08 | RQ2, RQ4, AQ19 |
 | B06 | **Router Unit Tests**: Create tests for `router.js` verifying hash-to-callback mappings, URL normalization, and programmatic navigation. | M | ⬜ | B03..B05 | RQ3, AQ16, AQ19 |
-| B07 | **Events Unit Tests**: Test `EventBus` pub/sub and verify declarative `on*` bindings correctly attach listeners and fire handlers with correct context. | M | ⬜ | B01, B02 | RQ5, RQ13, AQ19 |
+| B07 | **Events Unit Tests**: Test `EventBus` pub/sub and verify declarative `on*` bindings correctly attach listeners and fire handlers with correct context. | M | ✅ | B01, B02 | RQ5, RQ13, AQ19 |
 | C14 | **Integration Test Suite**: Vitest + JSDOM suite performing full user flows (Add -> Toggle -> Filter -> Clear). Verify all `AQ` audit IDs pass in emulation. | L | ⬜ | C01..C12 | AQ6..AQ18 |
 | C15 | **Audit Verification**: Final manual walkthrough of the TodoMVC app. Create a checklist entry confirming all IDs and classes match the spec exactly. | S | ⬜ | C14 | AQ6..AQ18 |
 | D07 | **CI Test Pipeline**: Configure `bun test` to run all unit and integration tests. Ensure the project fails build if any test fails or Biome checks fail. | S | ⬜ | A09, B06, B07, C14 | AQ19 |
