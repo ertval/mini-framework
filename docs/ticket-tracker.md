@@ -130,7 +130,7 @@ This repository does not implement any single downstream application as a requir
 | C01 | **TodoMVC HTML Shell**: Construct the `.todoapp` section skeleton precisely as defined in `SDS.md §3`. Must include `.header`, `.main`, and `.footer` siblings. | M | ✅ | A02, A03, D01 | RQ6, RQ14, AQ6, AQ7 |
 | C12 | **CSS & Classes Audit**: Integrate `todomvc-app-css`. Verify that all structural classes (`.new-todo`, `.toggle-all`, `.todo-list`, `.todo-count`) are applied exactly. | S | ⬜ | C01 | RQ14, AQ7 |
 | C02 | **Store Definition**: Define global state: `todos` array and `filter` string. Implement actions: `addTodo`, `removeTodo`, `toggleTodo`, `toggleAll`, `clearCompleted`. | M | ✅ | A04, A06 | RQ6 |
-| C03 | **Add Todo Flow**: Wire `.new-todo` input to `onKeyDown`. If key is 'Enter', trim value, call `addTodo`, and clear the input field. | M | ⬜ | C01, C02, B02 | AQ8 |
+| C03 | **Add Todo Flow**: Wire `.new-todo` input to `onKeyDown`. If key is 'Enter', trim value, call `addTodo`, and clear the input field. | M | ✅ | C01, C02, B02 | AQ8 |
 | C04 | **Toggle & Destroy**: Implement `.toggle` checkbox behavior (updates completion state) and `.destroy` button (removes todo item from signal array). | M | ⬜ | C01, C02, B02 | AQ10, AQ11 |
 | C05 | **Footer Logic**: Implement reactive visibility for `.footer` (only show if todos exist) and `.todo-count` (calculates active items dynamically). | M | ⬜ | C01, C02 | AQ9, AQ17 |
 
