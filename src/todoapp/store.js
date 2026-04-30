@@ -48,27 +48,45 @@ export function addTodo(text) {
  * Removes the todo with the matching ID from the shared TodoMVC state.
  *
  * @param {number} id - Stable todo ID.
+ * @returns {boolean} True when a todo was found and removed.
  */
 export function removeTodo(id) {
-	todoStore.setTodos((todos) => todos.filter((todo) => todo.id !== id));
+	let removed = false;
+
+	todoStore.setTodos((todos) => {
+		const nextTodos = todos.filter((todo) => todo.id !== id);
+		removed = nextTodos.length !== todos.length;
+		return nextTodos;
+	});
+
+	return removed;
 }
 
 /**
  * Flips one todo between active and completed.
  *
  * @param {number} id - Stable todo ID.
+ * @returns {boolean} True when a todo was found and toggled.
  */
 export function toggleTodo(id) {
+	let toggled = false;
+
 	todoStore.setTodos((todos) =>
-		todos.map((todo) =>
-			todo.id === id
-				? {
-						...todo,
-						completed: !todo.completed,
-					}
-				: todo,
-		),
+		todos.map((todo) => {
+			if (todo.id !== id) {
+				return todo;
+			}
+
+			toggled = true;
+
+			return {
+				...todo,
+				completed: !todo.completed,
+			};
+		}),
 	);
+
+	return toggled;
 }
 
 /**
@@ -90,4 +108,16 @@ export function toggleAll(completed) {
  */
 export function clearCompleted() {
 	todoStore.setTodos((todos) => todos.filter((todo) => !todo.completed));
+}
+
+/**
+ * Resets the module-level todo ID counter for deterministic tests.
+ *
+ * This is intentionally named as a test helper so application code does not treat
+ * ID rewinding as part of normal TodoMVC behavior.
+ *
+ * @param {number} nextId - The next ID that addTodo should assign.
+ */
+export function resetTodoIdsForTest(nextId = 1) {
+	nextTodoId = nextId;
 }

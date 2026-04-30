@@ -13,6 +13,8 @@ and `filter` state, plus the core todo mutation actions needed by later TodoMVC 
 - **src/todoapp/store.js**: Added `todoStore` with `todos: []` and `filter: FILTERS.ALL`.
 - **src/todoapp/store.js**: Added `FILTERS` constants for `all`, `active`, and `completed`.
 - **src/todoapp/store.js**: Implemented `addTodo`, `removeTodo`, `toggleTodo`, `toggleAll`, and `clearCompleted`.
+- **src/todoapp/store.js**: Made `removeTodo` and `toggleTodo` return booleans for found/updated outcomes.
+- **src/todoapp/store.js**: Added `resetTodoIdsForTest` to keep tests deterministic around module-level ID state.
 - **tests/todoStore.test.js**: Added focused C02 tests for initial state and every store action.
 
 ## 💡 Technical Decisions
@@ -20,6 +22,8 @@ and `filter` state, plus the core todo mutation actions needed by later TodoMVC 
 - **Immutable Todo Updates**: Actions return new arrays with `map`, `filter`, and spread syntax so signal subscribers receive fresh state values.
 - **Store-Level Input Guard**: `addTodo` trims text and ignores blank input so the state layer remains valid even if a future UI caller forgets to sanitize input.
 - **Stable Todo IDs**: Added a module-level numeric ID counter so later UI tickets can target todos consistently for toggle and remove behavior.
+- **Explicit Action Outcomes**: `removeTodo` and `toggleTodo` return booleans so future UI logic can distinguish successful updates from missing IDs.
+- **Test-Only ID Reset**: Exposed `resetTodoIdsForTest` with a deliberately narrow name to avoid making ID rewinding part of normal app behavior.
 
 ## 🧪 Verification Results
 
@@ -33,7 +37,7 @@ and `filter` state, plus the core todo mutation actions needed by later TodoMVC 
 - [x] AQ8-AQ17: Not directly applicable in C02; these require later UI wiring tickets to expose the store behavior in the browser.
 
 ## 📦 Artifacts
-- **Test Output**: `bun test` passed with 99 tests.
+- **Test Output**: `bun test` passed with 102 tests, including 10 focused C02 store tests.
 - **Lint Output**: `bun run lint` passed with Biome checking 20 files.
 
 ---

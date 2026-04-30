@@ -4,6 +4,7 @@ import {
 	clearCompleted,
 	FILTERS,
 	removeTodo,
+	resetTodoIdsForTest,
 	todoStore,
 	toggleAll,
 	toggleTodo,
@@ -13,6 +14,7 @@ describe('todoapp/store.js (C02)', () => {
 	beforeEach(() => {
 		todoStore.setTodos([]);
 		todoStore.setFilter(FILTERS.ALL);
+		resetTodoIdsForTest();
 	});
 
 	it('starts with an empty todo list and the all filter', () => {
@@ -24,10 +26,10 @@ describe('todoapp/store.js (C02)', () => {
 		const todo = addTodo('  Learn signals  ');
 
 		expect(todo).toMatchObject({
+			id: 1,
 			text: 'Learn signals',
 			completed: false,
 		});
-		expect(typeof todo.id).toBe('number');
 		expect(todoStore.todos()).toEqual([todo]);
 	});
 
@@ -42,17 +44,28 @@ describe('todoapp/store.js (C02)', () => {
 		const first = addTodo('First');
 		const second = addTodo('Second');
 
-		removeTodo(first.id);
+		const removed = removeTodo(first.id);
 
+		expect(removed).toBe(true);
 		expect(todoStore.todos()).toEqual([second]);
+	});
+
+	it('returns false when removing a missing todo ID', () => {
+		const todo = addTodo('Existing');
+
+		const removed = removeTodo(999);
+
+		expect(removed).toBe(false);
+		expect(todoStore.todos()).toEqual([todo]);
 	});
 
 	it('toggles one todo completion state by ID', () => {
 		const first = addTodo('First');
 		const second = addTodo('Second');
 
-		toggleTodo(first.id);
+		const toggled = toggleTodo(first.id);
 
+		expect(toggled).toBe(true);
 		expect(todoStore.todos()).toEqual([
 			{
 				...first,
@@ -60,6 +73,15 @@ describe('todoapp/store.js (C02)', () => {
 			},
 			second,
 		]);
+	});
+
+	it('returns false when toggling a missing todo ID', () => {
+		const todo = addTodo('Existing');
+
+		const toggled = toggleTodo(999);
+
+		expect(toggled).toBe(false);
+		expect(todoStore.todos()).toEqual([todo]);
 	});
 
 	it('toggles all todos to the requested completion state', () => {
@@ -92,5 +114,14 @@ describe('todoapp/store.js (C02)', () => {
 		clearCompleted();
 
 		expect(todoStore.todos()).toEqual([active]);
+	});
+
+	it('resets todo IDs for deterministic tests', () => {
+		const first = addTodo('First');
+		resetTodoIdsForTest(10);
+		const second = addTodo('Second');
+
+		expect(first.id).toBe(1);
+		expect(second.id).toBe(10);
 	});
 });
