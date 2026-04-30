@@ -16,25 +16,68 @@ export function createRouter(routes) {
 	let started = false;
 	/** @type {(() => void) | null} */
 	let onHashChange = null;
+	let suppressNextHashchange = false;
+	/** @type {string | null} */
+	let suppressedHash = null;
 
-	function pathFromLocationHash() {
+	function normalizePath(path) {
+		if (path === '' || path === '#') {
+			return '/';
+		}
+		let p = path.startsWith('/') ? path : `/${path}`;
+		while (p.length > 1 && p.endsWith('/')) {
+			p = p.slice(0, -1);
+		}
+		return p;
+	}
+
+	function canonicalHashForPath(path) {
+		const normalized = normalizePath(path);
+		return `#${normalized === '/' ? '/' : normalized}`;
+	}
+
+	function normalizedPathFromLocationHash() {
 		const { hash } = window.location;
 		if (hash === '' || hash === '#') {
 			return '/';
 		}
 		const raw = hash.startsWith('#') ? hash.slice(1) : hash;
-		return raw === '' ? '/' : raw;
+		return normalizePath(raw);
 	}
 
 	function dispatch() {
-		const path = pathFromLocationHash();
-		const handler = routes[path];
+		const path = normalizedPathFromLocationHash();
+
+		const canonicalHash = canonicalHashForPath(path);
+		if (window.location.hash !== canonicalHash) {
+			suppressNextHashchange = true;
+			suppressedHash = canonicalHash;
+			window.location.hash = canonicalHash;
+		}
+
+		let handler = routes[path];
+		let handlerPath = path;
+
+		if (handler === undefined && path !== '/' && typeof routes['/'] === 'function') {
+			handlerPath = '/';
+			handler = routes['/'];
+			if (window.location.hash !== '#/') {
+				suppressNextHashchange = true;
+				suppressedHash = '#/';
+				window.location.hash = '#/';
+			}
+		}
+
 		if (typeof handler === 'function') {
 			handler();
-		} else if (Object.hasOwn(routes, path) && handler !== undefined && !import.meta.env.PROD) {
+		} else if (
+			Object.hasOwn(routes, handlerPath) &&
+			handler !== undefined &&
+			!import.meta.env.PROD
+		) {
 			// biome-ignore lint/suspicious/noConsole: non-production diagnostic for invalid route handlers
 			console.warn(
-				`[mini-framework] createRouter: route "${path}" expects a function callback; received ${typeof handler}. No handler was run.`,
+				`[mini-framework] createRouter: route "${handlerPath}" expects a function callback; received ${typeof handler}. No handler was run.`,
 			);
 		}
 	}
@@ -46,6 +89,18 @@ export function createRouter(routes) {
 			}
 			started = true;
 			onHashChange = () => {
+				if (suppressNextHashchange) {
+					// Only suppress the hashchange corresponding to an internal correction.
+					// Some DOM test environments may not emit hashchange for `location.hash = ...`;
+					// in that case we must not suppress the next user-driven navigation.
+					if (suppressedHash !== null && window.location.hash === suppressedHash) {
+						suppressNextHashchange = false;
+						suppressedHash = null;
+						return;
+					}
+					suppressNextHashchange = false;
+					suppressedHash = null;
+				}
 				dispatch();
 			};
 			dispatch();
