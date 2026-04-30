@@ -87,13 +87,13 @@ const btn = createElement('button', { onClick: () => alert('Clicked!') }, 'Click
 For cross-component or non-DOM specific events, use the global `EventBus`.
 
 ```javascript
-import { eventBus } from '../framework/index.js';
+import { EventBus } from '../framework/index.js';
 
 // Subscribing to an event
-eventBus.on('todo:added', (todo) => console.log('Added:', todo));
+EventBus.on('todo:added', (todo) => console.log('Added:', todo));
 
 // Emitting an event
-eventBus.emit('todo:added', { id: 1, text: 'New task' });
+EventBus.emit('todo:added', { id: 1, text: 'New task' });
 ```
 
 ### 2.3 State Management (Signals)

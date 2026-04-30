@@ -163,18 +163,18 @@ router.start();
 
 ## Messaging (EventBus)
 
-For communication between distant components or decoupling business logic from the UI, use the global `eventBus`:
+For communication between distant components or decoupling business logic from the UI, use the global `EventBus`:
 
 ```javascript
-import { eventBus } from './framework/index.js';
+import { EventBus } from './framework/index.js';
 
 // Listen for custom events
-eventBus.on('todo:clear-completed', () => {
+EventBus.on('todo:clear-completed', () => {
 	// Logic to remove todos
 });
 
 // Emit events from anywhere
-eventBus.emit('todo:clear-completed');
+EventBus.emit('todo:clear-completed');
 ```
 
 ## Advanced: ECS and Game Design
@@ -202,5 +202,5 @@ For more details, see [HIGH-FREQUENCY-ARCHITECTURE.md](./HIGH-FREQUENCY-ARCHITEC
 | `createStore(initialState)` | Optional higher-level store built on top of signals. |
 | `createRouter(routes)` | Register hash routes and start route handling. |
 | `createApp(options)` | Bootstrap the root app into a container. |
-| `EventBus / eventBus` | App-level pub/sub event system. |
+| `EventBus` | App-level pub/sub event system. |
 | `ECSWorld / createLoop` | Optional performance helpers for fixed-step loops. |
