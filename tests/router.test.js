@@ -189,7 +189,11 @@ describe('router.js (createRouterSignalSync)', () => {
 		// @ts-expect-error - intentional
 		expect(() => createRouterSignalSync(null)).toThrow(TypeError);
 		// @ts-expect-error - intentional
+		expect(() => createRouterSignalSync(undefined)).toThrow(TypeError);
+		// @ts-expect-error - intentional
 		expect(() => createRouterSignalSync({ set: () => undefined, map: [] })).toThrow(TypeError);
+		// @ts-expect-error - intentional
+		expect(() => createRouterSignalSync({ set: () => undefined, map: null })).toThrow(TypeError);
 		// @ts-expect-error - intentional
 		expect(() => createRouterSignalSync({ set: 'nope', map: {} })).toThrow(TypeError);
 	});
