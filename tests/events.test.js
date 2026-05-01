@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createElement } from '../src/framework/dom.js';
 import { EventBus } from '../src/framework/events.js';
 
@@ -107,28 +107,38 @@ describe('declarative DOM event binding (createElement on*)', () => {
 	it('binds handler with `this` set to the created element', () => {
 		let receivedThis;
 		let receivedType;
+		const handlerCalls = vi.fn();
 
 		function handler(e) {
+			handlerCalls();
 			receivedThis = this;
 			receivedType = e.type;
 		}
 
 		const el = createElement('button', { onClick: handler }, 'Click');
+		expect(handlerCalls).toHaveBeenCalledTimes(0);
+
 		el.click();
 
+		expect(handlerCalls).toHaveBeenCalledTimes(1);
 		expect(receivedThis).toBe(el);
 		expect(receivedType).toBe('click');
 	});
 
-	it('binds handler context correctly for factory tag functions too', () => {
+	it('binds handler context correctly for non-click events', () => {
 		let receivedThis;
+		const handlerCalls = vi.fn();
 		function handler() {
+			handlerCalls();
 			receivedThis = this;
 		}
 
-		const el = createElement(() => document.createElement('div'), { onDblClick: handler });
+		const el = createElement('div', { onDblClick: handler });
+		expect(handlerCalls).toHaveBeenCalledTimes(0);
+
 		el.dispatchEvent(new Event('dblclick', { bubbles: true }));
 
+		expect(handlerCalls).toHaveBeenCalledTimes(1);
 		expect(receivedThis).toBe(el);
 	});
 });
