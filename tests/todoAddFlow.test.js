@@ -78,6 +78,7 @@ describe('TodoMVC add flow (C03)', () => {
 		]);
 		expect(input.value).toBe('');
 		expect(todoList.children).toHaveLength(1);
+		expect(todoList.children[0].hasAttribute('class')).toBe(false);
 		expect(todoList.children[0].getElementsByTagName('label')[0]?.textContent).toBe(
 			'Learn signals',
 		);
@@ -103,5 +104,19 @@ describe('TodoMVC add flow (C03)', () => {
 		expect(todoStore.todos()).toEqual([]);
 		expect(input.value).toBe('');
 		expect(todoList.children).toHaveLength(0);
+	});
+
+	it('reuses existing todo rows when a later todo is added', () => {
+		const { input, todoList } = renderTodoApp();
+		input.value = 'First';
+		pressKey(input, 'Enter');
+		const firstRow = todoList.children[0];
+
+		input.value = 'Second';
+		pressKey(input, 'Enter');
+
+		expect(todoList.children).toHaveLength(2);
+		expect(todoList.children[0]).toBe(firstRow);
+		expect(todoList.children[1].getElementsByTagName('label')[0]?.textContent).toBe('Second');
 	});
 });

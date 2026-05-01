@@ -2,6 +2,43 @@ import { createEffect, createElement } from '../../framework/index.js';
 import { todoStore } from '../store.js';
 
 /**
+ * Stores references to the dynamic parts inside each todo `<li>`.
+ *
+ * A WeakMap lets the browser collect a row after it is removed from the DOM and
+ * from the keyed list map.
+ *
+ * @type {WeakMap<HTMLLIElement, { toggle: HTMLInputElement, label: HTMLLabelElement, edit: HTMLInputElement }>}
+ */
+const todoItemParts = new WeakMap();
+
+/**
+ * Updates the DOM properties that can change for an existing todo row.
+ *
+ * Active todos intentionally remove the class attribute instead of leaving
+ * `class=""`, which keeps the generated markup closer to TodoMVC examples.
+ *
+ * @param {HTMLLIElement} todoItem - Existing keyed todo row.
+ * @param {{ id: number, text: string, completed: boolean }} todo - Latest todo state.
+ */
+function updateTodoItem(todoItem, todo) {
+	const parts = todoItemParts.get(todoItem);
+
+	if (todo.completed) {
+		todoItem.className = 'completed';
+		parts.toggle.checked = true;
+		parts.toggle.setAttribute('checked', 'true');
+	} else {
+		todoItem.removeAttribute('class');
+		parts.toggle.checked = false;
+		parts.toggle.removeAttribute('checked');
+	}
+
+	parts.label.textContent = todo.text;
+	parts.edit.value = todo.text;
+	parts.edit.setAttribute('value', todo.text);
+}
+
+/**
  * Builds one TodoMVC list item from a todo object.
  *
  * C03 only needs the added todo to become visible. The checkbox, destroy button,
@@ -12,25 +49,68 @@ import { todoStore } from '../store.js';
  * @returns {HTMLLIElement} The DOM node for one todo row.
  */
 function createTodoItem(todo) {
-	return createElement(
+	const toggle = createElement('input', {
+		class: 'toggle',
+		type: 'checkbox',
+	});
+	const label = createElement('label', {}, todo.text);
+	const edit = createElement('input', {
+		class: 'edit',
+		value: todo.text,
+	});
+
+	const todoItem = createElement(
 		'li',
-		{ class: todo.completed ? 'completed' : '' },
+		{},
 		createElement(
 			'div',
 			{ class: 'view' },
-			createElement('input', {
-				class: 'toggle',
-				type: 'checkbox',
-				checked: todo.completed,
-			}),
-			createElement('label', {}, todo.text),
+			toggle,
+			label,
 			createElement('button', { class: 'destroy' }),
 		),
-		createElement('input', {
-			class: 'edit',
-			value: todo.text,
-		}),
+		edit,
 	);
+
+	todoItemParts.set(todoItem, { toggle, label, edit });
+	updateTodoItem(todoItem, todo);
+
+	return todoItem;
+}
+
+/**
+ * Reconciles `.todo-list` children by stable todo ID.
+ *
+ * Existing rows are updated and moved only when needed, so adding one todo does
+ * not recreate every existing `<li>`.
+ *
+ * @param {HTMLUListElement} todoList - Stable list container.
+ * @param {Array<{ id: number, text: string, completed: boolean }>} todos - Latest todo state.
+ * @param {Map<number, HTMLLIElement>} nodesById - Existing keyed row nodes.
+ */
+function syncTodoList(todoList, todos, nodesById) {
+	const currentIds = new Set(todos.map(({ id }) => id));
+
+	for (const [id, node] of nodesById) {
+		if (!currentIds.has(id)) {
+			node.remove();
+			nodesById.delete(id);
+		}
+	}
+
+	for (const [index, todo] of todos.entries()) {
+		let node = nodesById.get(todo.id);
+		if (node === undefined) {
+			node = createTodoItem(todo);
+			nodesById.set(todo.id, node);
+		} else {
+			updateTodoItem(node, todo);
+		}
+
+		if (todoList.children[index] !== node) {
+			todoList.insertBefore(node, todoList.children[index] ?? null);
+		}
+	}
 }
 
 /**
@@ -42,11 +122,11 @@ function createTodoItem(todo) {
  * @param {HTMLUListElement} todoList - Stable `.todo-list` element to update.
  */
 function bindTodoList(todoList) {
-	createEffect(() => {
-		const items = todoStore.todos().map((todo) => createTodoItem(todo));
+	// The map lives beside the effect so repeated signal updates can reuse keyed rows.
+	const nodesById = new Map();
 
-		// replaceChildren updates only the list contents; it does not recreate the surrounding `.main` shell.
-		todoList.replaceChildren(...items);
+	createEffect(() => {
+		syncTodoList(todoList, todoStore.todos(), nodesById);
 	});
 }
 
