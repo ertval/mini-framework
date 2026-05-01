@@ -46,26 +46,20 @@ export function createRouter(routes) {
 	}
 
 	function dispatch() {
-		const path = normalizedPathFromLocationHash();
+		const incomingPath = normalizedPathFromLocationHash();
 
-		const canonicalHash = canonicalHashForPath(path);
+		let handlerPath = incomingPath;
+		let handler = routes[handlerPath];
+		if (handler === undefined && handlerPath !== '/' && typeof routes['/'] === 'function') {
+			handlerPath = '/';
+			handler = routes['/'];
+		}
+
+		const canonicalHash = canonicalHashForPath(handlerPath);
 		if (window.location.hash !== canonicalHash) {
 			suppressNextHashchange = true;
 			suppressedHash = canonicalHash;
 			window.location.hash = canonicalHash;
-		}
-
-		let handler = routes[path];
-		let handlerPath = path;
-
-		if (handler === undefined && path !== '/' && typeof routes['/'] === 'function') {
-			handlerPath = '/';
-			handler = routes['/'];
-			if (window.location.hash !== '#/') {
-				suppressNextHashchange = true;
-				suppressedHash = '#/';
-				window.location.hash = '#/';
-			}
 		}
 
 		if (typeof handler === 'function') {
