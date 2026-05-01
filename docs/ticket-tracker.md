@@ -117,7 +117,7 @@ This repository does not implement any single downstream application as a requir
 | B02 | **Declarative Event Binding**: In `createElement`, detect `on*` attributes (e.g., `onClick`). Map them to real `addEventListener` calls on the created DOM element. | M | ✅  | A02 | RQ5, RQ13 |
 | B03 | **`createRouter` Core**: Implement hash router. Listen to `hashchange` event. Map hash fragments (e.g. `#/active`) to callback functions provided in configuration. | M | ✅ | A01 | RQ3 |
 | B04 | **Router Signal Sync**: Add utility to automatically update a state signal based on route changes (e.g., updating a `filter` signal when URL changes). | S | ✅ | B03, A06 | RQ3, RQ4 |
-| B05 | **Internal Route Fallbacks**: Ensure router handles unknown hashes by redirecting to a default path (typically `#/`). Normalize trailing slashes. | S | ⬜ | B03 | RQ3 |
+| B05 | **Internal Route Fallbacks**: Ensure router handles unknown hashes by redirecting to a default path (typically `#/`). Normalize trailing slashes. | S | ✅ | B03 | RQ3 |
 | A08 | **Inversion of Control Contract**: Implement bootstrapper where framework owns the loop. User provides a `root` function that returns a DOM element, framework manages the DOM lifecycle. | M | ✅ | A02, A05 | RQ1 |
 | A10 | **Render Smoke Test**: Create a test proving that manual `innerHTML` manipulation is not used; all updates must flow through state signals and surgical DOM updates. | S | ⬜ | A08 | RQ1 |
 
@@ -130,7 +130,7 @@ This repository does not implement any single downstream application as a requir
 | C01 | **TodoMVC HTML Shell**: Construct the `.todoapp` section skeleton precisely as defined in `SDS.md §3`. Must include `.header`, `.main`, and `.footer` siblings. | M | ✅ | A02, A03, D01 | RQ6, RQ14, AQ6, AQ7 |
 | C12 | **CSS & Classes Audit**: Integrate `todomvc-app-css`. Verify that all structural classes (`.new-todo`, `.toggle-all`, `.todo-list`, `.todo-count`) are applied exactly. | S | ⬜ | C01 | RQ14, AQ7 |
 | C02 | **Store Definition**: Define global state: `todos` array and `filter` string. Implement actions: `addTodo`, `removeTodo`, `toggleTodo`, `toggleAll`, `clearCompleted`. | M | ✅ | A04, A06 | RQ6 |
-| C03 | **Add Todo Flow**: Wire `.new-todo` input to `onKeyDown`. If key is 'Enter', trim value, call `addTodo`, and clear the input field. | M | ⬜ | C01, C02, B02 | AQ8 |
+| C03 | **Add Todo Flow**: Wire `.new-todo` input to `onKeyDown`. If key is 'Enter', trim value, call `addTodo`, and clear the input field. | M | ✅ | C01, C02, B02 | AQ8 |
 | C04 | **Toggle & Destroy**: Implement `.toggle` checkbox behavior (updates completion state) and `.destroy` button (removes todo item from signal array). | M | ⬜ | C01, C02, B02 | AQ10, AQ11 |
 | C05 | **Footer Logic**: Implement reactive visibility for `.footer` (only show if todos exist) and `.todo-count` (calculates active items dynamically). | M | ⬜ | C01, C02 | AQ9, AQ17 |
 
