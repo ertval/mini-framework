@@ -160,6 +160,29 @@ describe('router.js (createRouter)', () => {
 		router.stop();
 	});
 
+	it('does not double-dispatch when normalizing and falling back together (e.g. "#/unknown/")', () => {
+		window.location.hash = '#/active';
+		const calls = [];
+		const router = createRouter({
+			'/': () => calls.push('all'),
+			'/active': () => calls.push('active'),
+		});
+
+		router.start();
+		expect(calls).toEqual(['active']);
+
+		calls.length = 0;
+		assignHashAndEmitHashchange('#/unknown/');
+		expect(calls).toEqual(['all']);
+		expect(window.location.hash).toBe('#/');
+
+		// Simulate the extra hashchange(s) a real browser would emit after internal corrections.
+		window.dispatchEvent(new Event('hashchange'));
+		expect(calls).toEqual(['all']);
+
+		router.stop();
+	});
+
 	it('warns in non-production when a route value is not a function', () => {
 		const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 		window.location.hash = '#/active';
