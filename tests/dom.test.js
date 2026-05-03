@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createElement, getElementEffects, mount } from '../src/framework/dom.js';
-import { createSignal } from '../src/framework/store.js';
+import { createApp } from '../src/framework/app.js';
+import { createElement, getElementEffects, mount, registerEffect } from '../src/framework/dom.js';
+import { createEffect, createSignal } from '../src/framework/store.js';
 
 describe('dom.js', () => {
 	let container;
@@ -289,6 +290,72 @@ describe('dom.js', () => {
 
 			// Effects still run until A08 wires teardown via getElementEffects — must not throw
 			expect(() => setCount(1)).not.toThrow();
+		});
+	});
+
+	describe('registerEffect', () => {
+		it('registered stop is returned by getElementEffects', () => {
+			const el = document.createElement('div');
+			const stop = vi.fn();
+			registerEffect(el, stop);
+			expect(getElementEffects(el)).toContain(stop);
+		});
+
+		it('multiple stops can be registered on the same element', () => {
+			const el = document.createElement('div');
+			const stop1 = vi.fn();
+			const stop2 = vi.fn();
+			registerEffect(el, stop1);
+			registerEffect(el, stop2);
+			const effects = getElementEffects(el);
+			expect(effects).toContain(stop1);
+			expect(effects).toContain(stop2);
+			expect(effects).toHaveLength(2);
+		});
+
+		it('does not interfere with effects registered by createElement on the same element', () => {
+			const [val, _setVal] = createSignal(0);
+			const el = createElement('div', { className: () => (val() ? 'on' : '') });
+			const stop = vi.fn();
+			registerEffect(el, stop);
+			const effects = getElementEffects(el);
+			expect(effects).toHaveLength(2); // one from reactive className, one manual
+			expect(effects).toContain(stop);
+		});
+
+		it('stop registered via registerEffect is called by createApp.unmount()', () => {
+			const [val, setVal] = createSignal(0);
+			const inner = document.createElement('div');
+			let effectRunCount = 0;
+			const stop = createEffect(() => {
+				val(); // subscribe
+				effectRunCount += 1;
+			});
+			registerEffect(inner, stop);
+
+			const container = document.createElement('div');
+			const app = createApp({ root: () => inner, container });
+
+			effectRunCount = 0; // reset after initial run
+			setVal(1);
+			expect(effectRunCount).toBe(1); // effect is still live
+
+			app.unmount();
+			effectRunCount = 0;
+			setVal(2);
+			expect(effectRunCount).toBe(0); // effect was stopped on unmount
+		});
+
+		it('throws TypeError if element is not a DOM Element', () => {
+			expect(() => registerEffect(null, () => undefined)).toThrow(TypeError);
+			expect(() => registerEffect('div', () => undefined)).toThrow(TypeError);
+			expect(() => registerEffect({}, () => undefined)).toThrow(TypeError);
+		});
+
+		it('throws TypeError if stop is not a function', () => {
+			const el = document.createElement('div');
+			expect(() => registerEffect(el, null)).toThrow(TypeError);
+			expect(() => registerEffect(el, 'stop')).toThrow(TypeError);
 		});
 	});
 
