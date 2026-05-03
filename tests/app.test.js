@@ -1,12 +1,42 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp, createElement } from '../src/framework/index.js';
 import { createSignal } from '../src/framework/store.js';
+import { MainSection } from '../src/todoapp/components/MainSection.js';
+import { FILTERS, resetTodoIdsForTest, todoStore } from '../src/todoapp/store.js';
+
+/**
+ * Finds the first descendant with the requested class without using CSS selectors.
+ *
+ * The Happy DOM version in this project has selector-parser issues for some
+ * dashed class names, so app-level tests use manual traversal.
+ *
+ * @param {Element} root - Element to search inside.
+ * @param {string} className - Class name to find.
+ * @returns {Element | null} First matching element, or null when no match exists.
+ */
+function findByClassName(root, className) {
+	if (root.classList?.contains(className)) {
+		return root;
+	}
+
+	for (const child of root.children) {
+		const match = findByClassName(child, className);
+		if (match !== null) {
+			return match;
+		}
+	}
+
+	return null;
+}
 
 describe('app.js (createApp)', () => {
 	let container;
 
 	beforeEach(() => {
 		container = document.createElement('div');
+		todoStore.setTodos([]);
+		todoStore.setFilter(FILTERS.ALL);
+		resetTodoIdsForTest();
 	});
 
 	describe('mounting', () => {
@@ -127,6 +157,31 @@ describe('app.js (createApp)', () => {
 			app.unmount();
 			expect(() => app.unmount()).not.toThrow();
 			expect(container.children).toHaveLength(0);
+		});
+
+		it('stops TodoMVC MainSection list effect after unmount', () => {
+			const app = createApp({ root: MainSection, container });
+			const todoList = findByClassName(container, 'todo-list');
+
+			todoStore.setTodos([{ id: 1, text: 'Before unmount', completed: false }]);
+
+			expect(todoList.children).toHaveLength(1);
+			expect(todoList.children[0].getElementsByTagName('label')[0]?.textContent).toBe(
+				'Before unmount',
+			);
+
+			app.unmount();
+			todoStore.setTodos([
+				{ id: 1, text: 'Changed after unmount', completed: true },
+				{ id: 2, text: 'Added after unmount', completed: false },
+			]);
+
+			// The detached list stays unchanged because MainSection registered its direct effect for cleanup.
+			expect(todoList.children).toHaveLength(1);
+			expect(todoList.children[0].getElementsByTagName('label')[0]?.textContent).toBe(
+				'Before unmount',
+			);
+			expect(todoList.children[0].hasAttribute('class')).toBe(false);
 		});
 	});
 

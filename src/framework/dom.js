@@ -33,7 +33,25 @@ function setNonEventAttribute(element, key, value) {
  */
 const _elementEffects = new WeakMap();
 
-function _registerElementEffect(element, stop) {
+/**
+ * Registers a reactive effect stop function against a DOM element so that
+ * `createApp.unmount()` can clean it up when the component is torn down.
+ *
+ * Use this when calling `createEffect` outside of `createElement` — for example,
+ * in a component setup function that creates a list-rendering or side-effect.
+ * Pass the element whose lifecycle the effect is tied to, and the stop function
+ * returned by `createEffect`.
+ *
+ * @param {Element} element
+ * @param {() => void} stop - Stop function returned by `createEffect`.
+ */
+export function registerEffect(element, stop) {
+	if (!(element instanceof Element)) {
+		throw new TypeError('registerEffect: element must be a DOM Element');
+	}
+	if (typeof stop !== 'function') {
+		throw new TypeError('registerEffect: stop must be a function');
+	}
 	let stops = _elementEffects.get(element);
 	if (stops === undefined) {
 		stops = [];
@@ -59,7 +77,7 @@ function applyReactiveChild(element, childFn) {
 		textNode.nodeValue =
 			result !== null && result !== false && result !== undefined ? String(result) : '';
 	});
-	_registerElementEffect(element, stop);
+	registerEffect(element, stop);
 	element.appendChild(textNode);
 }
 
@@ -94,7 +112,7 @@ export function createElement(tag, attrs = {}, ...children) {
 		}
 		if (typeof value === 'function') {
 			const stop = createEffect(() => setNonEventAttribute(element, key, value()));
-			_registerElementEffect(element, stop);
+			registerEffect(element, stop);
 		} else {
 			setNonEventAttribute(element, key, value);
 		}
