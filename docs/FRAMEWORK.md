@@ -159,7 +159,7 @@ router.start();
 ```
 
 - **Input validation**: `set` must be a function, and `map` must be a plain object.
-- **Unknown hashes**: if the current hash path is not present in `map`, no update occurs (no-op).
+- **Unknown hashes**: if the current hash path is not present in `map` and you provide a `'/': ...` entry, the router will **fall back** to `#/` and the `'/': ...` value will be written to your signal. If you do not provide `'/': ...`, unknown hashes remain a no-op.
 
 ## Messaging (EventBus)
 
