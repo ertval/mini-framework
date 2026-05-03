@@ -1,4 +1,4 @@
-import { createEffect, createElement } from '../../framework/index.js';
+import { createEffect, createElement, registerEffect } from '../../framework/index.js';
 import { todoStore } from '../store.js';
 import { TodoItem } from './TodoItem.js';
 
@@ -146,9 +146,10 @@ function bindTodoList(todoList) {
 	// The map lives beside the effect so repeated signal updates can reuse keyed rows.
 	const nodesById = new Map();
 
-	createEffect(() => {
+	const stop = createEffect(() => {
 		syncTodoList(todoList, todoStore.todos(), nodesById);
 	});
+	registerEffect(todoList, stop);
 }
 
 /**
