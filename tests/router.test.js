@@ -85,6 +85,104 @@ describe('router.js (createRouter)', () => {
 		}).not.toThrow();
 	});
 
+	it('normalizes trailing slashes by redirecting to the canonical hash', () => {
+		window.location.hash = '#/active/';
+		const calls = [];
+		const router = createRouter({
+			'/active': () => calls.push('active'),
+		});
+
+		router.start();
+		router.stop();
+
+		expect(calls).toEqual(['active']);
+		expect(window.location.hash).toBe('#/active');
+	});
+
+	it('redirects unknown hashes to "#/" when a default "/" handler exists', () => {
+		window.location.hash = '#/unknown';
+		const calls = [];
+		const router = createRouter({
+			'/': () => calls.push('all'),
+			'/active': () => calls.push('active'),
+		});
+
+		router.start();
+		router.stop();
+
+		expect(calls).toEqual(['all']);
+		expect(window.location.hash).toBe('#/');
+	});
+
+	it('does not double-dispatch when normalizing while already started', () => {
+		window.location.hash = '#/';
+		const calls = [];
+		const router = createRouter({
+			'/': () => calls.push('all'),
+			'/active': () => calls.push('active'),
+		});
+
+		router.start();
+		expect(calls).toEqual(['all']);
+
+		calls.length = 0;
+		assignHashAndEmitHashchange('#/active/');
+		expect(calls).toEqual(['active']);
+		expect(window.location.hash).toBe('#/active');
+
+		// Simulate the extra hashchange a real browser would emit after internal normalization.
+		window.dispatchEvent(new Event('hashchange'));
+		expect(calls).toEqual(['active']);
+
+		router.stop();
+	});
+
+	it('does not double-dispatch when falling back while already started', () => {
+		window.location.hash = '#/active';
+		const calls = [];
+		const router = createRouter({
+			'/': () => calls.push('all'),
+			'/active': () => calls.push('active'),
+		});
+
+		router.start();
+		expect(calls).toEqual(['active']);
+
+		calls.length = 0;
+		assignHashAndEmitHashchange('#/unknown');
+		expect(calls).toEqual(['all']);
+		expect(window.location.hash).toBe('#/');
+
+		// Simulate the extra hashchange a real browser would emit after internal fallback.
+		window.dispatchEvent(new Event('hashchange'));
+		expect(calls).toEqual(['all']);
+
+		router.stop();
+	});
+
+	it('does not double-dispatch when normalizing and falling back together (e.g. "#/unknown/")', () => {
+		window.location.hash = '#/active';
+		const calls = [];
+		const router = createRouter({
+			'/': () => calls.push('all'),
+			'/active': () => calls.push('active'),
+		});
+
+		router.start();
+		expect(calls).toEqual(['active']);
+
+		calls.length = 0;
+		assignHashAndEmitHashchange('#/unknown/');
+		expect(calls).toEqual(['all']);
+		expect(window.location.hash).toBe('#/');
+
+		// Simulate the extra hashchange(s) a real browser would emit after internal corrections.
+		window.dispatchEvent(new Event('hashchange'));
+		expect(calls).toEqual(['all']);
+
+		router.stop();
+	});
+
 	it('warns in non-production when a route value is not a function', () => {
 		const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 		window.location.hash = '#/active';
@@ -164,7 +262,7 @@ describe('router.js (createRouterSignalSync)', () => {
 		router.stop();
 	});
 
-	it('is a no-op when the current hash path is not present in map', () => {
+	it('falls back to "/" when the current hash path is not present in map (via router fallback)', () => {
 		const [filter, setFilter] = createSignal('all');
 		window.location.hash = '#/unknown';
 
@@ -180,7 +278,7 @@ describe('router.js (createRouterSignalSync)', () => {
 		expect(filter()).toBe('active');
 
 		assignHashAndEmitHashchange('#/unknown-again');
-		expect(filter()).toBe('active');
+		expect(filter()).toBe('all');
 
 		router.stop();
 	});
