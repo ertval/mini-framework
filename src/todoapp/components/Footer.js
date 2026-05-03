@@ -14,6 +14,30 @@ function hasTodos() {
 }
 
 /**
+ * Counts todos that are still active.
+ *
+ * TodoMVC's footer counter is not the total number of todos; it is the number
+ * that remain unchecked, so completed todos must not increase this count.
+ *
+ * @returns {number} Number of todos where `completed` is false.
+ */
+function countActiveTodos() {
+	return todoStore.todos().filter(({ completed }) => !completed).length;
+}
+
+/**
+ * Builds the text that follows the numeric active-todo count.
+ *
+ * The leading space is intentional because this text node appears directly
+ * after the `<strong>` number inside `.todo-count`.
+ *
+ * @returns {string} Singular or plural remaining-count label.
+ */
+function remainingCountLabel() {
+	return countActiveTodos() === 1 ? ' item left' : ' items left';
+}
+
+/**
  * Builds the inline style object that controls footer visibility.
  *
  * The footer node stays in the DOM for TodoMVC structure compliance; only its
@@ -40,7 +64,12 @@ export function Footer() {
 			class: 'footer',
 			style: footerVisibilityStyle,
 		},
-		createElement('span', { class: 'todo-count' }, createElement('strong', {}, '0'), ' items left'),
+		createElement(
+			'span',
+			{ class: 'todo-count' },
+			createElement('strong', {}, () => countActiveTodos()),
+			remainingCountLabel,
+		),
 		createElement(
 			'ul',
 			{ class: 'filters' },
