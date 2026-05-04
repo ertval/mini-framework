@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createRouterSignalSync } from '../src/framework/router.js';
 import { App } from '../src/todoapp/App.js';
 import { FILTERS, resetTodoIdsForTest, todoStore } from '../src/todoapp/store.js';
 
@@ -78,12 +79,17 @@ function visibleTodoLabels(todoList) {
 }
 
 /**
- * Clicks a filter link through the DOM event path used by declarative `onClick`.
+ * Simulates a user clicking a filter link by navigating to its href hash.
+ *
+ * Filter links no longer carry onClick handlers — they update state through
+ * the router via hashchange. happy-dom does not fire hashchange automatically
+ * when location.hash is assigned, so the event is dispatched manually here.
  *
  * @param {HTMLAnchorElement} link - Footer filter link to activate.
  */
 function clickFilter(link) {
-	link.click();
+	window.location.hash = link.getAttribute('href');
+	window.dispatchEvent(new Event('hashchange'));
 }
 
 /**
@@ -99,11 +105,25 @@ function expectSelectedFilter(links, selected) {
 }
 
 describe('TodoMVC filter routing (C06)', () => {
+	/** Router instance kept per-test so hashchange updates reach the filter signal. */
+	let router;
+
 	beforeEach(() => {
 		window.location.hash = '#/';
 		todoStore.setTodos([]);
 		todoStore.setFilter(FILTERS.ALL);
 		resetTodoIdsForTest();
+
+		// Start the same router config used by main.js so clickFilter (hash nav) works.
+		router = createRouterSignalSync({
+			set: todoStore.setFilter,
+			map: { '/': FILTERS.ALL, '/active': FILTERS.ACTIVE, '/completed': FILTERS.COMPLETED },
+		});
+		router.start();
+	});
+
+	afterEach(() => {
+		router.stop();
 	});
 
 	it('shows all todos and selects All by default', () => {

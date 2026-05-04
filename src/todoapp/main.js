@@ -1,6 +1,6 @@
 import { createRouterSignalSync, mount } from '../framework/index.js';
-import { FILTERS, todoStore } from './store.js';
 import { App } from './App.js';
+import { FILTERS, todoStore } from './store.js';
 
 /**
  * Syncs URL hash to the shared filter signal so the visible list always reflects
