@@ -10,7 +10,7 @@ import { FILTERS, todoStore } from '../store.js';
  * @param {string} filter - Filter represented by one footer link.
  * @returns {'selected' | null} Link class for the current filter state.
  */
-export function selectedFilterClass(filter) {
+function selectedFilterClass(filter) {
 	return todoStore.filter() === filter ? 'selected' : null;
 }
 
@@ -22,7 +22,7 @@ export function selectedFilterClass(filter) {
  *
  * @param {string} filter - Next filter value to store.
  */
-export function handleFilterClick(filter) {
+function handleFilterClick(filter) {
 	todoStore.setFilter(filter);
 }
 

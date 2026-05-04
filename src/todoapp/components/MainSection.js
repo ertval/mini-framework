@@ -64,9 +64,8 @@ function updateTodoItem(todoItem, todo) {
 /**
  * Builds one TodoMVC list item from a todo object.
  *
- * The checkbox, destroy button, and edit input are part of the required
- * TodoMVC row structure. Their handlers live near the row controls that use
- * the current todo ID.
+ * The checkbox, label, and edit input are cached so reactive updates can change
+ * row state without searching the DOM each time the todo changes.
  *
  * @param {{ id: number, text: string, completed: boolean }} todo - Todo state to display.
  * @returns {HTMLLIElement} The DOM node for one todo row.

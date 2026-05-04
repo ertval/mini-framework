@@ -86,6 +86,18 @@ function clickFilter(link) {
 	link.click();
 }
 
+/**
+ * Verifies that exactly one footer filter link has the TodoMVC selected class.
+ *
+ * @param {{ all: HTMLAnchorElement, active: HTMLAnchorElement, completed: HTMLAnchorElement }} links - Filter links from the footer.
+ * @param {'all' | 'active' | 'completed'} selected - Link expected to be selected.
+ */
+function expectSelectedFilter(links, selected) {
+	expect(links.all.classList.contains('selected')).toBe(selected === 'all');
+	expect(links.active.classList.contains('selected')).toBe(selected === 'active');
+	expect(links.completed.classList.contains('selected')).toBe(selected === 'completed');
+}
+
 describe('TodoMVC filter routing (C06)', () => {
 	beforeEach(() => {
 		window.location.hash = '#/';
@@ -104,9 +116,7 @@ describe('TodoMVC filter routing (C06)', () => {
 			'Completed middle',
 			'Active last',
 		]);
-		expect(links.all.classList.contains('selected')).toBe(true);
-		expect(links.active.classList.contains('selected')).toBe(false);
-		expect(links.completed.classList.contains('selected')).toBe(false);
+		expectSelectedFilter(links, FILTERS.ALL);
 	});
 
 	it('shows only active todos and selects Active when the active filter is set', () => {
@@ -116,9 +126,7 @@ describe('TodoMVC filter routing (C06)', () => {
 		const { links, todoList } = renderFilteredApp();
 
 		expect(visibleTodoLabels(todoList)).toEqual(['Active first', 'Active last']);
-		expect(links.all.classList.contains('selected')).toBe(false);
-		expect(links.active.classList.contains('selected')).toBe(true);
-		expect(links.completed.classList.contains('selected')).toBe(false);
+		expectSelectedFilter(links, FILTERS.ACTIVE);
 	});
 
 	it('shows only completed todos and selects Completed when the completed filter is set', () => {
@@ -128,9 +136,7 @@ describe('TodoMVC filter routing (C06)', () => {
 		const { links, todoList } = renderFilteredApp();
 
 		expect(visibleTodoLabels(todoList)).toEqual(['Completed middle']);
-		expect(links.all.classList.contains('selected')).toBe(false);
-		expect(links.active.classList.contains('selected')).toBe(false);
-		expect(links.completed.classList.contains('selected')).toBe(true);
+		expectSelectedFilter(links, FILTERS.COMPLETED);
 	});
 
 	it('updates the filter signal, selected link, and visible rows when filter links are clicked', () => {
@@ -141,13 +147,13 @@ describe('TodoMVC filter routing (C06)', () => {
 
 		expect(todoStore.filter()).toBe(FILTERS.ACTIVE);
 		expect(visibleTodoLabels(todoList)).toEqual(['Active first', 'Active last']);
-		expect(links.active.classList.contains('selected')).toBe(true);
+		expectSelectedFilter(links, FILTERS.ACTIVE);
 
 		clickFilter(links.completed);
 
 		expect(todoStore.filter()).toBe(FILTERS.COMPLETED);
 		expect(visibleTodoLabels(todoList)).toEqual(['Completed middle']);
-		expect(links.completed.classList.contains('selected')).toBe(true);
+		expectSelectedFilter(links, FILTERS.COMPLETED);
 
 		clickFilter(links.all);
 
@@ -157,6 +163,6 @@ describe('TodoMVC filter routing (C06)', () => {
 			'Completed middle',
 			'Active last',
 		]);
-		expect(links.all.classList.contains('selected')).toBe(true);
+		expectSelectedFilter(links, FILTERS.ALL);
 	});
 });
