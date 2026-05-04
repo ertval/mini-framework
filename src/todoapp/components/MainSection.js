@@ -1,5 +1,5 @@
 import { createEffect, createElement, registerEffect } from '../../framework/index.js';
-import { todoStore } from '../store.js';
+import { FILTERS, todoStore } from '../store.js';
 
 /**
  * Stores references to the dynamic parts inside each todo `<li>`.
@@ -10,6 +10,29 @@ import { todoStore } from '../store.js';
  * @type {WeakMap<HTMLLIElement, { toggle: HTMLInputElement, label: HTMLLabelElement, edit: HTMLInputElement }>}
  */
 const todoItemParts = new WeakMap();
+
+/**
+ * Returns the todos that should be rendered for the current TodoMVC filter.
+ *
+ * The store always keeps the full todo array. Filtering happens only at render
+ * time so switching back to "All" can show the same todo objects again.
+ *
+ * @returns {Array<{ id: number, text: string, completed: boolean }>} Todos visible under the active filter.
+ */
+function visibleTodos() {
+	const filter = todoStore.filter();
+	const todos = todoStore.todos();
+
+	if (filter === FILTERS.ACTIVE) {
+		return todos.filter(({ completed }) => !completed);
+	}
+
+	if (filter === FILTERS.COMPLETED) {
+		return todos.filter(({ completed }) => completed);
+	}
+
+	return todos;
+}
 
 /**
  * Updates the DOM properties that can change for an existing todo row.
@@ -126,7 +149,7 @@ function bindTodoList(todoList) {
 	const nodesById = new Map();
 
 	const stop = createEffect(() => {
-		syncTodoList(todoList, todoStore.todos(), nodesById);
+		syncTodoList(todoList, visibleTodos(), nodesById);
 	});
 	registerEffect(todoList, stop);
 }
@@ -134,8 +157,8 @@ function bindTodoList(todoList) {
 /**
  * Builds the main TodoMVC list area.
  *
- * The list is now bound to todo state for C03 so newly added todos become
- * visible. Later tickets will add item interactions and filtering.
+ * The list is bound to todo state and filter state. C06 filters which todos are
+ * rendered, but it does not change the underlying todo array.
  */
 export function MainSection() {
 	const todoList = createElement('ul', { class: 'todo-list' });

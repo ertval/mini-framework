@@ -1,4 +1,30 @@
 import { createElement } from '../../framework/index.js';
+import { todoStore } from '../store.js';
+
+/**
+ * Returns the TodoMVC selected class for the matching filter link.
+ *
+ * TodoMVC expects only the active filter link to have `.selected`; returning
+ * null lets `createElement` omit the class attribute for inactive links.
+ *
+ * @param {string} filter - Filter represented by one footer link.
+ * @returns {'selected' | null} Link class for the current filter state.
+ */
+export function selectedFilterClass(filter) {
+	return todoStore.filter() === filter ? 'selected' : null;
+}
+
+/**
+ * Updates the shared filter signal when a footer filter is chosen.
+ *
+ * C06 uses this state change to filter visible rows. Full browser hash
+ * synchronization is intentionally left for C07.
+ *
+ * @param {string} filter - Next filter value to store.
+ */
+export function handleFilterClick(filter) {
+	todoStore.setFilter(filter);
+}
 
 /**
  * Builds the TodoMVC footer shell.
