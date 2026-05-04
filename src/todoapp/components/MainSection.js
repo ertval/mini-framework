@@ -64,9 +64,9 @@ function updateTodoItem(todoItem, todo) {
 /**
  * Builds one TodoMVC list item from a todo object.
  *
- * C03 only needs the added todo to become visible. The checkbox, destroy button,
- * and edit input are rendered with the required TodoMVC structure, but their
- * behavior is intentionally left for later tickets.
+ * The checkbox, destroy button, and edit input are part of the required
+ * TodoMVC row structure. Their handlers live near the row controls that use
+ * the current todo ID.
  *
  * @param {{ id: number, text: string, completed: boolean }} todo - Todo state to display.
  * @returns {HTMLLIElement} The DOM node for one todo row.
@@ -139,8 +139,8 @@ function syncTodoList(todoList, todos, nodesById) {
 /**
  * Keeps the visible list aligned with the current todo signal.
  *
- * The `<ul>` stays in place so later tickets can add behavior around it without
- * replacing the list container itself.
+ * The `<ul>` stays in place so list item controls and reactive effects remain
+ * attached while only child rows are added, removed, or moved.
  *
  * @param {HTMLUListElement} todoList - Stable `.todo-list` element to update.
  */
@@ -157,8 +157,8 @@ function bindTodoList(todoList) {
 /**
  * Builds the main TodoMVC list area.
  *
- * The list is bound to todo state and filter state. C06 filters which todos are
- * rendered, but it does not change the underlying todo array.
+ * The list is bound to todo state and filter state. Filtering chooses which
+ * todos are rendered without changing the underlying todo array.
  */
 export function MainSection() {
 	const todoList = createElement('ul', { class: 'todo-list' });

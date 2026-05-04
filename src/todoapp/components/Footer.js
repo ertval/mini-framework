@@ -1,5 +1,5 @@
 import { createElement } from '../../framework/index.js';
-import { todoStore } from '../store.js';
+import { FILTERS, todoStore } from '../store.js';
 
 /**
  * Returns the TodoMVC selected class for the matching filter link.
@@ -17,8 +17,8 @@ export function selectedFilterClass(filter) {
 /**
  * Updates the shared filter signal when a footer filter is chosen.
  *
- * C06 uses this state change to filter visible rows. Full browser hash
- * synchronization is intentionally left for C07.
+ * The visible list reacts to this state change. Browser history handling is
+ * kept separate so this helper only describes the app-level filter choice.
  *
  * @param {string} filter - Next filter value to store.
  */
@@ -29,8 +29,8 @@ export function handleFilterClick(filter) {
 /**
  * Builds the TodoMVC footer shell.
  *
- * The count and selected filter are static placeholders in C01. Later tickets
- * will make them update from todo state and the URL filter.
+ * The filter links update the shared filter signal and keep the `.selected`
+ * class aligned with the current visible-list mode.
  */
 export function Footer() {
 	return createElement(
@@ -40,9 +40,45 @@ export function Footer() {
 		createElement(
 			'ul',
 			{ class: 'filters' },
-			createElement('li', {}, createElement('a', { class: 'selected', href: '#/' }, 'All')),
-			createElement('li', {}, createElement('a', { href: '#/active' }, 'Active')),
-			createElement('li', {}, createElement('a', { href: '#/completed' }, 'Completed')),
+			createElement(
+				'li',
+				{},
+				createElement(
+					'a',
+					{
+						class: () => selectedFilterClass(FILTERS.ALL),
+						href: '#/',
+						onClick: () => handleFilterClick(FILTERS.ALL),
+					},
+					'All',
+				),
+			),
+			createElement(
+				'li',
+				{},
+				createElement(
+					'a',
+					{
+						class: () => selectedFilterClass(FILTERS.ACTIVE),
+						href: '#/active',
+						onClick: () => handleFilterClick(FILTERS.ACTIVE),
+					},
+					'Active',
+				),
+			),
+			createElement(
+				'li',
+				{},
+				createElement(
+					'a',
+					{
+						class: () => selectedFilterClass(FILTERS.COMPLETED),
+						href: '#/completed',
+						onClick: () => handleFilterClick(FILTERS.COMPLETED),
+					},
+					'Completed',
+				),
+			),
 		),
 		createElement('button', { class: 'clear-completed' }, 'Clear completed'),
 	);
