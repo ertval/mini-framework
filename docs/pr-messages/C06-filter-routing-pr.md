@@ -29,7 +29,6 @@ Implemented TodoMVC filter rendering for All, Active, and Completed modes. The a
 ### Manual Audit (against `docs/audit.md`)
 - [x] AQ12: Pass — Active filter shows only unchecked todos.
 - [x] AQ13: Pass — Completed filter shows only checked todos.
-- [ ] AQ16: Not applicable here — browser back/forward hash synchronization is a separate routing behavior.
 
 ## 📦 Artifacts
 - **Test Output**: `bun test` passed with 127 tests and 0 failures.

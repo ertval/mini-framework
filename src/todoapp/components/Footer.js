@@ -15,22 +15,11 @@ function selectedFilterClass(filter) {
 }
 
 /**
- * Updates the shared filter signal when a footer filter is chosen.
- *
- * The visible list reacts to this state change. Browser history handling is
- * kept separate so this helper only describes the app-level filter choice.
- *
- * @param {string} filter - Next filter value to store.
- */
-function handleFilterClick(filter) {
-	todoStore.setFilter(filter);
-}
-
-/**
  * Builds the TodoMVC footer shell.
  *
- * The filter links update the shared filter signal and keep the `.selected`
- * class aligned with the current visible-list mode.
+ * Clicking a filter link updates location.hash via the href attribute. The router
+ * started in main.js listens for hashchange and updates the shared filter signal,
+ * making the router the single source of truth for all filter state changes.
  */
 export function Footer() {
 	return createElement(
@@ -48,7 +37,6 @@ export function Footer() {
 					{
 						class: () => selectedFilterClass(FILTERS.ALL),
 						href: '#/',
-						onClick: () => handleFilterClick(FILTERS.ALL),
 					},
 					'All',
 				),
@@ -61,7 +49,6 @@ export function Footer() {
 					{
 						class: () => selectedFilterClass(FILTERS.ACTIVE),
 						href: '#/active',
-						onClick: () => handleFilterClick(FILTERS.ACTIVE),
 					},
 					'Active',
 				),
@@ -74,7 +61,6 @@ export function Footer() {
 					{
 						class: () => selectedFilterClass(FILTERS.COMPLETED),
 						href: '#/completed',
-						onClick: () => handleFilterClick(FILTERS.COMPLETED),
 					},
 					'Completed',
 				),
