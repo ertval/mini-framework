@@ -135,20 +135,46 @@ const router = createRouter({
 router.start();
 ```
 
-## Messaging (EventBus)
+Only **plain objects** are accepted for `routes` (not arrays). Each value must be a **function** if you want it to run when that path matches; other types are skipped. In non-production builds, a **warning** is logged when a path key exists but its value is not a function, which helps catch wiring mistakes early.
 
-For communication between distant components or decoupling business logic from the UI, use the global `eventBus`:
+### Router Signal Sync (`createRouterSignalSync`)
+
+When you want routing to directly drive a piece of reactive state (for example, a TodoMVC-style `filter`), use `createRouterSignalSync`. It maps hash paths to values and writes the matched value into your signal via the provided setter.
 
 ```javascript
-import { eventBus } from './framework/index.js';
+import { createRouterSignalSync, createSignal } from './framework/index.js';
+
+const [filter, setFilter] = createSignal('all');
+
+const router = createRouterSignalSync({
+	set: setFilter,
+	map: {
+		'/': 'all',
+		'/active': 'active',
+		'/completed': 'completed',
+	},
+});
+
+router.start();
+```
+
+- **Input validation**: `set` must be a function, and `map` must be a plain object.
+- **Unknown hashes**: if the current hash path is not present in `map` and you provide a `'/': ...` entry, the router will **fall back** to `#/` and the `'/': ...` value will be written to your signal. If you do not provide `'/': ...`, unknown hashes remain a no-op.
+
+## Messaging (EventBus)
+
+For communication between distant components or decoupling business logic from the UI, use the global `EventBus`:
+
+```javascript
+import { EventBus } from './framework/index.js';
 
 // Listen for custom events
-eventBus.on('todo:clear-completed', () => {
+EventBus.on('todo:clear-completed', () => {
 	// Logic to remove todos
 });
 
 // Emit events from anywhere
-eventBus.emit('todo:clear-completed');
+EventBus.emit('todo:clear-completed');
 ```
 
 ## Advanced: ECS and Game Design
@@ -176,5 +202,5 @@ For more details, see [HIGH-FREQUENCY-ARCHITECTURE.md](./HIGH-FREQUENCY-ARCHITEC
 | `createStore(initialState)` | Optional higher-level store built on top of signals. |
 | `createRouter(routes)` | Register hash routes and start route handling. |
 | `createApp(options)` | Bootstrap the root app into a container. |
-| `EventBus / eventBus` | App-level pub/sub event system. |
+| `EventBus` | App-level pub/sub event system. |
 | `ECSWorld / createLoop` | Optional performance helpers for fixed-step loops. |

@@ -8,7 +8,9 @@
 
 # mini-framework Ticket Tracker
 
-Last refreshed: 2026-04-16
+Last refreshed: 2026-04-23
+
+> **Note — A03 ticket management**: `mount` was implemented inside the A02 PR (`medvall/A02`) without a dedicated A03 branch or PR. The implementation and tests are correct, but the ticket was never formally closed. A dedicated `medvall/A03` PR was raised retroactively to acknowledge this and update the tracker.
 
 ## 1) Scope Contract
 
@@ -104,20 +106,20 @@ This repository does not implement any single downstream application as a requir
 
 | ID | Status | Ticket | Size | Deps | Coverage |
 |----|--------|--------|------|------|----------|
-| A01 | ⬜ | **Barrel Export Skeleton**: Create `src/framework/index.js` to re-export all future framework APIs. Setup empty modules for `dom.js`, `store.js`, `router.js`, `events.js`. | S | D01 | RQ11 |
-| A02 | ⬜ | **`createElement` Core**: Function returns real DOM nodes. Implementation must handle `tag`, `attrs` (object), and `...children` (mixed strings/nodes). Support nested array flattening for children. | M | A01 | RQ2, AQ6, AQ7 |
-| A03 | ⬜ | **`mount` Helper**: Utility `mount(element, container)` that uses `container.appendChild(element)`. Verify it handles mounting the root component node. | S | A02 | RQ2 |
-| A04 | ⬜ | **`createSignal`**: Implement fine-grained signal. Return `[getter, setter]`. Getter must register current active effect into a subscriber `Set`. Setter must notify all subscribers. | M | A01 | RQ4 |
-| A05 | ⬜ | **`createEffect`**: Implement dependency tracker. Effect executes immediately and pushes itself onto a global 'current effect' stack so signals can discover it during read. | M | A04 | RQ4 |
-| A06 | ⬜ | **State Store Wrapper**: Implement `createStore(initial)` as a centralized hub for multiple signals, providing a single object access pattern for application state. | S | A04 | RQ4 |
-| A07 | ⬜ | **Reactive DOM Bindings**: Extend `createElement` to detect if attribute values or children are functions. If so, wrap them in `createEffect` that surgicaly updates the specific DOM node. | L | A02, A05 | RQ2, RQ4 |
-| B01 | ⬜ | **Application `EventBus`**: Implement singleton `EventBus` class with `on(event, fn)`, `off(event, fn)`, and `emit(event, data)` methods. Use `Map<string, Set>` for handlers. | S | A01 | RQ5 |
-| B02 | ⬜ | **Declarative Event Binding**: In `createElement`, detect `on*` attributes (e.g., `onClick`). Map them to real `addEventListener` calls on the created DOM element. | M | A02 | RQ5, RQ13 |
-| B03 | ⬜ | **`createRouter` Core**: Implement hash router. Listen to `hashchange` event. Map hash fragments (e.g. `#/active`) to callback functions provided in configuration. | M | A01 | RQ3 |
-| B04 | ⬜ | **Router Signal Sync**: Add utility to automatically update a state signal based on route changes (e.g., updating a `filter` signal when URL changes). | S | B03, A06 | RQ3, RQ4 |
-| B05 | ⬜ | **Internal Route Fallbacks**: Ensure router handles unknown hashes by redirecting to a default path (typically `#/`). Normalize trailing slashes. | S | B03 | RQ3 |
+| A01 | ✅ | **Barrel Export Skeleton**: Create `src/framework/index.js` to re-export all future framework APIs. Setup empty modules for `dom.js`, `store.js`, `router.js`, `events.js`. | S | D01 | RQ11 |
+| A02 | ✅ | **`createElement` Core**: Function returns real DOM nodes. Implementation must handle `tag`, `attrs` (object), and `...children` (mixed strings/nodes). Support nested array flattening for children. | M | A01 | RQ2, AQ6, AQ7 |
+| A03 | ✅ | **`mount` Helper**: Utility `mount(element, container)` that uses `container.appendChild(element)`. Verify it handles mounting the root component node. | S | A02 | RQ2 |
+| A04 | ✅ | **`createSignal`**: Implement fine-grained signal. Return `[getter, setter]`. Getter must register current active effect into a subscriber `Set`. Setter must notify all subscribers. | M | A01 | RQ4 |
+| A05 | ✅ | **`createEffect`**: Implement dependency tracker. Effect executes immediately and pushes itself onto a global 'current effect' stack so signals can discover it during read. | M | A04 | RQ4 |
+| A06 | ✅ | **State Store Wrapper**: Implement `createStore(initial)` as a centralized hub for multiple signals, providing a single object access pattern for application state. | S | A04 | RQ4 |
+| A07 | ✅ | **Reactive DOM Bindings**: Extend `createElement` to detect if attribute values or children are functions. If so, wrap them in `createEffect` that surgicaly updates the specific DOM node. | L | A02, A05 | RQ2, RQ4 |
+| B01 | ✅ | **Application `EventBus`**: Implement singleton `EventBus` class with `on(event, fn)`, `off(event, fn)`, and `emit(event, data)` methods. Use `Map<string, Set>` for handlers. | S | A01 | RQ5 |
+| B02 | ✅ | **Declarative Event Binding**: In `createElement`, detect `on*` attributes (e.g., `onClick`). Map them to real `addEventListener` calls on the created DOM element. | M | A02 | RQ5, RQ13 |
+| B03 | ✅ | **`createRouter` Core**: Implement hash router. Listen to `hashchange` event. Map hash fragments (e.g. `#/active`) to callback functions provided in configuration. | M | A01 | RQ3 |
+| B04 | ✅ | **Router Signal Sync**: Add utility to automatically update a state signal based on route changes (e.g., updating a `filter` signal when URL changes). | S | B03, A06 | RQ3, RQ4 |
+| B05 | ✅ | **Internal Route Fallbacks**: Ensure router handles unknown hashes by redirecting to a default path (typically `#/`). Normalize trailing slashes. | S | B03 | RQ3 |
 | A08 | ⬜ | **Inversion of Control Contract**: Implement bootstrapper where framework owns the loop. User provides a 'setup' fn that returns components, framework manages the DOM lifecycle. | M | A02, A05 | RQ1 |
-| A10 | ⬜ | **Render Smoke Test**: Create a test proving that manual `innerHTML` manipulation is not used; all updates must flow through state signals and surgical DOM updates. | S | A08 | RQ1 |
+| A10 | ⬜| **Render Smoke Test**: Create a test proving that manual `innerHTML` manipulation is not used; all updates must flow through state signals and surgical DOM updates. | S | A08 | RQ1 |
 
 ## Sprint 2 — TodoMVC Structure and Core Behaviors
 
