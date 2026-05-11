@@ -159,9 +159,9 @@ This repository does not implement any single downstream application as a requir
 
 | ID | Status | Ticket | Size | Deps | Coverage |
 |----|--------|--------|------|------|----------|
-| D03 | ⬜ | **Feature Overview**: Document all core framework features in `docs/FRAMEWORK.md`. Use high-level descriptions as required by RQ8/AQ3. | S | - | RQ7, RQ8, AQ2, AQ3 |
-| D04 | ⬜ | **Interactive Examples**: Add copy-pasteable snippets for `createElement`, signal usage, and router setup to `docs/FRAMEWORK.md`. (RQ9/AQ4 compliant). | M | D03 | RQ9, AQ4 |
-| D05 | ⬜ | **Internal Mechanics Guide**: Write a 'How it Works' section in the docs explaining fine-grained reactivity and the 'no VDOM' surgical update approach. | M | D03 | RQ10, AQ5 |
+| D03 | ✅ | **Feature Overview**: Document all core framework features in `docs/FRAMEWORK.md`. Use high-level descriptions as required by RQ8/AQ3. | S | - | RQ7, RQ8, AQ2, AQ3 |
+| D04 | ✅ | **Interactive Examples**: Add copy-pasteable snippets for `createElement`, signal usage, and router setup to `docs/FRAMEWORK.md`. (RQ9/AQ4 compliant). | M | D03 | RQ9, AQ4 |
+| D05 | ✅ | **Internal Mechanics Guide**: Write a 'How it Works' section in the docs explaining fine-grained reactivity and the 'no VDOM' surgical update approach. | M | D03 | RQ10, AQ5 |
 | D09 | ⬜ | **Traceability Matrix**: Complete the Requirements Coverage Matrix in this tracker. Link every RQ/AQ ID to a specific implemented ticket. | S | - | RQ1..RQ14 |
 | D10 | ⬜ | **Gate G1 Execution**: Formal sign-off for Framework Core. Run all core tests and verify exported API signatures. | S | Phase 1 complete | RQ1..RQ5 |
 | D11 | ⬜ | **Gate G2 Execution**: Formal sign-off for Documentation. Verify all markdown files exist and contain required sections/examples. | S | D03..D06 | RQ7..RQ10, AQ2..AQ5 |
