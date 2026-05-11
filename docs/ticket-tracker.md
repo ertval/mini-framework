@@ -118,8 +118,8 @@ This repository does not implement any single downstream application as a requir
 | B03 | ✅ | **`createRouter` Core**: Implement hash router. Listen to `hashchange` event. Map hash fragments (e.g. `#/active`) to callback functions provided in configuration. | M | A01 | RQ3 |
 | B04 | ✅ | **Router Signal Sync**: Add utility to automatically update a state signal based on route changes (e.g., updating a `filter` signal when URL changes). | S | B03, A06 | RQ3, RQ4 |
 | B05 | ✅ | **Internal Route Fallbacks**: Ensure router handles unknown hashes by redirecting to a default path (typically `#/`). Normalize trailing slashes. | S | B03 | RQ3 |
-| A08 | ⬜ | **Inversion of Control Contract**: Implement bootstrapper where framework owns the loop. User provides a 'setup' fn that returns components, framework manages the DOM lifecycle. | M | A02, A05 | RQ1 |
-| A10 | ⬜| **Render Smoke Test**: Create a test proving that manual `innerHTML` manipulation is not used; all updates must flow through state signals and surgical DOM updates. | S | A08 | RQ1 |
+| A08 | ✅ | **Inversion of Control Contract**: Implement bootstrapper where framework owns the loop. User provides a 'setup' fn that returns components, framework manages the DOM lifecycle. | M | A02, A05 | RQ1 |
+| A10 | ⬜ | **Render Smoke Test**: Create a test proving that manual `innerHTML` manipulation is not used; all updates must flow through state signals and surgical DOM updates. | S | A08 | RQ1 |
 
 ## Sprint 2 — TodoMVC Structure and Core Behaviors
 
@@ -127,10 +127,10 @@ This repository does not implement any single downstream application as a requir
 
 | ID | Status | Ticket | Size | Deps | Coverage |
 |----|--------|--------|------|------|----------|
-| C01 | ⬜ | **TodoMVC HTML Shell**: Construct the `.todoapp` section skeleton precisely as defined in `SDS.md §3`. Must include `.header`, `.main`, and `.footer` siblings. | M | A02, A03, D01 | RQ6, RQ14, AQ6, AQ7 |
+| C01 | ✅ | **TodoMVC HTML Shell**: Construct the `.todoapp` section skeleton precisely as defined in `SDS.md §3`. Must include `.header`, `.main`, and `.footer` siblings. | M | A02, A03, D01 | RQ6, RQ14, AQ6, AQ7 |
 | C12 | ⬜ | **CSS & Classes Audit**: Integrate `todomvc-app-css`. Verify that all structural classes (`.new-todo`, `.toggle-all`, `.todo-list`, `.todo-count`) are applied exactly. | S | C01 | RQ14, AQ7 |
-| C02 | ⬜ | **Store Definition**: Define global state: `todos` array and `filter` string. Implement actions: `addTodo`, `removeTodo`, `toggleTodo`, `toggleAll`, `clearCompleted`. | M | A04, A06 | RQ6 |
-| C03 | ⬜ | **Add Todo Flow**: Wire `.new-todo` input to `onKeyDown`. If key is 'Enter', trim value, call `addTodo`, and clear the input field. | M | C01, C02, B02 | AQ8 |
+| C02 | ✅ | **Store Definition**: Define global state: `todos` array and `filter` string. Implement actions: `addTodo`, `removeTodo`, `toggleTodo`, `toggleAll`, `clearCompleted`. | M | A04, A06 | RQ6 |
+| C03 | ✅ | **Add Todo Flow**: Wire `.new-todo` input to `onKeyDown`. If key is 'Enter', trim value, call `addTodo`, and clear the input field. | M | C01, C02, B02 | AQ8 |
 | C04 | ⬜ | **Toggle & Destroy**: Implement `.toggle` checkbox behavior (updates completion state) and `.destroy` button (removes todo item from signal array). | M | C01, C02, B02 | AQ10, AQ11 |
 | C05 | ⬜ | **Footer Logic**: Implement reactive visibility for `.footer` (only show if todos exist) and `.todo-count` (calculates active items dynamically). | M | C01, C02 | AQ9, AQ17 |
 
@@ -148,7 +148,7 @@ This repository does not implement any single downstream application as a requir
 | C11 | ⬜ | **Edit Cancel**: On 'Escape' key while editing, revert to original text value and exit edit mode without triggering a state update for the description. | S | C09 | AQ18 |
 | A09 | ⬜ | **Core Unit Tests**: Write Vitest suites for `dom.js` (createElement/mount) and `store.js` (createSignal/createEffect/createStore) with 100% logic coverage. | M | A02..A08 | RQ2, RQ4, AQ19 |
 | B06 | ⬜ | **Router Unit Tests**: Create tests for `router.js` verifying hash-to-callback mappings, URL normalization, and programmatic navigation. | M | B03..B05 | RQ3, AQ16, AQ19 |
-| B07 | ⬜ | **Events Unit Tests**: Test `EventBus` pub/sub and verify declarative `on*` bindings correctly attach listeners and fire handlers with correct context. | M | B01, B02 | RQ5, RQ13, AQ19 |
+| B07 | ✅ | **Events Unit Tests**: Test `EventBus` pub/sub and verify declarative `on*` bindings correctly attach listeners and fire handlers with correct context. | M | B01, B02 | RQ5, RQ13, AQ19 |
 | C14 | ⬜ | **Integration Test Suite**: Vitest + JSDOM suite performing full user flows (Add -> Toggle -> Filter -> Clear). Verify all `AQ` audit IDs pass in emulation. | L | C01..C12 | AQ6..AQ18 |
 | C15 | ⬜ | **Audit Verification**: Final manual walkthrough of the TodoMVC app. Create a checklist entry confirming all IDs and classes match the spec exactly. | S | C14 | AQ6..AQ18 |
 | D07 | ⬜ | **CI Test Pipeline**: Configure `bun test` to run all unit and integration tests. Ensure the project fails build if any test fails or Biome checks fail. | S | A09, B06, B07, C14 | AQ19 |
