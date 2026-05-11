@@ -162,7 +162,7 @@ This repository does not implement any single downstream application as a requir
 | D03 | ✅ | **Feature Overview**: Document all core framework features in `docs/FRAMEWORK.md`. Use high-level descriptions as required by RQ8/AQ3. | S | - | RQ7, RQ8, AQ2, AQ3 |
 | D04 | ✅ | **Interactive Examples**: Add copy-pasteable snippets for `createElement`, signal usage, and router setup to `docs/FRAMEWORK.md`. (RQ9/AQ4 compliant). | M | D03 | RQ9, AQ4 |
 | D05 | ✅ | **Internal Mechanics Guide**: Write a 'How it Works' section in the docs explaining fine-grained reactivity and the 'no VDOM' surgical update approach. | M | D03 | RQ10, AQ5 |
-| D09 | ⬜ | **Traceability Matrix**: Complete the Requirements Coverage Matrix in this tracker. Link every RQ/AQ ID to a specific implemented ticket. | S | - | RQ1..RQ14 |
+| D09 | ✅ | **Traceability Matrix**: Complete the Requirements Coverage Matrix in this tracker. Link every RQ/AQ ID to a specific implemented ticket. | S | - | RQ1..RQ14 |
 | D10 | ⬜ | **Gate G1 Execution**: Formal sign-off for Framework Core. Run all core tests and verify exported API signatures. | S | Phase 1 complete | RQ1..RQ5 |
 | D11 | ⬜ | **Gate G2 Execution**: Formal sign-off for Documentation. Verify all markdown files exist and contain required sections/examples. | S | D03..D06 | RQ7..RQ10, AQ2..AQ5 |
 | D12 | ⬜ | **Gate G3 Execution**: Formal sign-off for TodoMVC. Pass all AQ IDs and verify pixel-perfect class/ID structure. | S | Phase 2 + Phase 3 complete | RQ6, RQ14, AQ6..AQ18 |
@@ -240,19 +240,19 @@ Evidence:
 | Requirement ID | Requirement | Tickets | Gate |
 |---|---|---|---|
 | RQ1 | Framework inversion-of-control intent | A08, A10, D09 | G1 |
-| RQ2 | DOM abstraction | A02, A03, A07, A09 | G1 |
+| RQ2 | DOM abstraction | A02, A03, A07, A09, A10 | G1 |
 | RQ3 | Routing system | B03, B04, B05, B06 | G1 |
-| RQ4 | State management | A04, A05, A06, A07, C02 | G1 |
+| RQ4 | State management | A04, A05, A06, A07, A09, A10, C02 | G1 |
 | RQ5 | Event handling | B01, B02, B07 | G1 |
-| RQ6 | TodoMVC project | C01..C11, C14, C15 | G3 |
+| RQ6 | TodoMVC project | C01..C12, C14, C15 | G3 |
 | RQ7 | Docs in markdown | D03 | G2 |
 | RQ8 | Feature explanation in docs | D03 | G2 |
 | RQ9 | Required code examples in docs | D04 | G2 |
 | RQ10 | Explain why framework works | D05 | G2 |
 | RQ11 | Runnable root structure | D01, D06 | G4 |
 | RQ12 | No forbidden frameworks | D02 | G4 |
-| RQ13 | Event handling differs from direct app-level addEventListener usage | B02, B07 | G1 |
-| RQ14 | TodoMVC classes/IDs/hidden structure correctness | C01, C12, C14 | G3 |
+| RQ13 | Event handling differs from direct addEventListener usage | B02, B07 | G1 |
+| RQ14 | TodoMVC classes/IDs/hidden structure correctness | C01, C12, C14, C15 | G3 |
 
 ---
 
@@ -278,11 +278,11 @@ Evidence:
 | AQ16 | URL changes on Active/Completed | C07, C14 | G3 |
 | AQ17 | Counter updates correctly | C05, C14 | G3 |
 | AQ18 | Double click edit works | C09, C10, C11, C14 | G3 |
-| AQ19 | Good practices | A09, B06, B07, D07, D08 | G4 |
-| AQ20 | Bonus performance similarity | A11, B09, B10 | G5 |
+| AQ19 | Good practices | A01, A09, B06, B07, C14, C15, D07, D08 | G4 |
+| AQ20 | Bonus performance similarity | A11, B08, B09, B10 | G5 |
 | AQ21 | Bonus better DOM handling ergonomics | A02, A07, D04 | G5 |
 | AQ22 | Bonus better routing ergonomics | B03, B04, B06 | G5 |
-| AQ23 | Bonus efficient runtime behavior | A11, B08, B09 | G5 |
+| AQ23 | Bonus efficient runtime behavior | A11, B08, B09, B10 | G5 |
 | AQ24 | Bonus asynchronicity usage | B08 | G5 |
 | AQ25 | Bonus overall quality perception | C13, D14 | G5 |
 | AQ26 | Social learning reflection | D14 | G5 |
