@@ -1,5 +1,6 @@
 import { createEffect, createElement, registerEffect } from '../../framework/index.js';
 import { FILTERS, todoStore } from '../store.js';
+import { TodoItem } from './TodoItem.js';
 
 /**
  * Stores references to the dynamic parts inside each todo `<li>`.
@@ -35,6 +36,66 @@ function visibleTodos() {
 }
 
 /**
+ * Finds the first descendant with a specific class using manual traversal.
+ *
+ * The test DOM used by this project has known selector issues, so this avoids
+ * selector-backed helpers while still keeping the production logic simple.
+ *
+ * @param {Element} root - Element to search inside.
+ * @param {string} className - Class name to find.
+ * @returns {Element | null} First matching descendant, or null when absent.
+ */
+function findByClassName(root, className) {
+	if (root.classList?.contains(className)) {
+		return root;
+	}
+
+	for (const child of root.children) {
+		const match = findByClassName(child, className);
+		if (match !== null) {
+			return match;
+		}
+	}
+
+	return null;
+}
+
+/**
+ * Finds and caches the DOM parts that need updates inside an existing todo row.
+ *
+ * `TodoItem` creates the official row structure and event handlers. This helper
+ * only reads that structure so keyed updates can avoid recreating unchanged rows.
+ *
+ * @param {HTMLLIElement} todoItem - Existing todo row created by `TodoItem`.
+ * @returns {{ toggle: HTMLInputElement, label: HTMLLabelElement, edit: HTMLInputElement }} Cached row parts.
+ */
+function getTodoItemParts(todoItem) {
+	const cachedParts = todoItemParts.get(todoItem);
+
+	if (cachedParts !== undefined) {
+		return cachedParts;
+	}
+
+	const toggle = findByClassName(todoItem, 'toggle');
+	const label = todoItem.getElementsByTagName('label')[0];
+	const edit = findByClassName(todoItem, 'edit');
+
+	if (toggle === null || label === undefined || edit === null) {
+		throw new Error('MainSection: TodoItem row is missing required TodoMVC parts');
+	}
+
+	const parts = {
+		toggle,
+		label,
+		edit,
+	};
+
+	todoItemParts.set(todoItem, parts);
+
+	return parts;
+}
+
+/**
  * Updates the DOM properties that can change for an existing todo row.
  *
  * Active todos intentionally remove the class attribute instead of leaving
@@ -44,7 +105,7 @@ function visibleTodos() {
  * @param {{ id: number, text: string, completed: boolean }} todo - Latest todo state.
  */
 function updateTodoItem(todoItem, todo) {
-	const parts = todoItemParts.get(todoItem);
+	const parts = getTodoItemParts(todoItem);
 
 	if (todo.completed) {
 		todoItem.className = 'completed';
@@ -62,49 +123,10 @@ function updateTodoItem(todoItem, todo) {
 }
 
 /**
- * Builds one TodoMVC list item from a todo object.
- *
- * The checkbox, label, and edit input are cached so reactive updates can change
- * row state without searching the DOM each time the todo changes.
- *
- * @param {{ id: number, text: string, completed: boolean }} todo - Todo state to display.
- * @returns {HTMLLIElement} The DOM node for one todo row.
- */
-function createTodoItem(todo) {
-	const toggle = createElement('input', {
-		class: 'toggle',
-		type: 'checkbox',
-	});
-	const label = createElement('label', {}, todo.text);
-	const edit = createElement('input', {
-		class: 'edit',
-		value: todo.text,
-	});
-
-	const todoItem = createElement(
-		'li',
-		{},
-		createElement(
-			'div',
-			{ class: 'view' },
-			toggle,
-			label,
-			createElement('button', { class: 'destroy' }),
-		),
-		edit,
-	);
-
-	todoItemParts.set(todoItem, { toggle, label, edit });
-	updateTodoItem(todoItem, todo);
-
-	return todoItem;
-}
-
-/**
  * Reconciles `.todo-list` children by stable todo ID.
  *
- * Existing rows are updated and moved only when needed, so adding one todo does
- * not recreate every existing `<li>`.
+ * Existing rows are updated and moved only when needed, so adding or toggling
+ * one todo does not recreate every existing `<li>`.
  *
  * @param {HTMLUListElement} todoList - Stable list container.
  * @param {Array<{ id: number, text: string, completed: boolean }>} todos - Latest todo state.
@@ -123,7 +145,7 @@ function syncTodoList(todoList, todos, nodesById) {
 	for (const [index, todo] of todos.entries()) {
 		let node = nodesById.get(todo.id);
 		if (node === undefined) {
-			node = createTodoItem(todo);
+			node = TodoItem(todo);
 			nodesById.set(todo.id, node);
 		} else {
 			updateTodoItem(node, todo);
