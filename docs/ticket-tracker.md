@@ -12,6 +12,8 @@ Last refreshed: 2026-04-23
 
 > **Note — A03 ticket management**: `mount` was implemented inside the A02 PR (`medvall/A02`) without a dedicated A03 branch or PR. The implementation and tests are correct, but the ticket was never formally closed. A dedicated `medvall/A03` PR was raised retroactively to acknowledge this and update the tracker.
 
+> **Note — B06 ticket management**: Initial router test coverage was added incrementally across `B03`, `B04`, and `B05` (see `tests/router.test.js` history). The `sbusho/B06` PR closes the gap by adding explicit, criterion-grouped tests for **hash-to-callback mappings**, **URL normalization** (leading slash, multiple trailing slashes, bare `#//`), and **programmatic navigation** (sequenced `location.hash` writes, stop/restart, idempotent `stop()`), and formally closes the ticket.
+
 ## 1) Scope Contract
 
 This tracker is requirements-first and audit-first.
@@ -147,7 +149,7 @@ This repository does not implement any single downstream application as a requir
 | C10 | **Edit Commitment**: On 'Enter' or 'Blur' in edit mode, save trimmed value. If empty after trimming, remove the todo entirely. Remove `.editing` class. | M | ⬜ | C09 | AQ18 |
 | C11 | **Edit Cancel**: On 'Escape' key while editing, revert to original text value and exit edit mode without triggering a state update for the description. | S | ⬜ | C09 | AQ18 |
 | A09 | **Core Unit Tests**: Write Vitest suites for `dom.js` (createElement/mount) and `store.js` (createSignal/createEffect/createStore) with 100% logic coverage. | M | ⬜ | A02..A08 | RQ2, RQ4, AQ19 |
-| B06 | **Router Unit Tests**: Create tests for `router.js` verifying hash-to-callback mappings, URL normalization, and programmatic navigation. | M | ⬜ | B03..B05 | RQ3, AQ16, AQ19 |
+| B06 | **Router Unit Tests**: Create tests for `router.js` verifying hash-to-callback mappings, URL normalization, and programmatic navigation. | M | ✅ | B03..B05 | RQ3, AQ16, AQ19 |
 | B07 | **Events Unit Tests**: Test `EventBus` pub/sub and verify declarative `on*` bindings correctly attach listeners and fire handlers with correct context. | M | ✅ | B01, B02 | RQ5, RQ13, AQ19 |
 | C14 | **Integration Test Suite**: Vitest + JSDOM suite performing full user flows (Add -> Toggle -> Filter -> Clear). Verify all `AQ` audit IDs pass in emulation. | L | ⬜ | C01..C12 | AQ6..AQ18 |
 | C15 | **Audit Verification**: Final manual walkthrough of the TodoMVC app. Create a checklist entry confirming all IDs and classes match the spec exactly. | S | ⬜ | C14 | AQ6..AQ18 |
