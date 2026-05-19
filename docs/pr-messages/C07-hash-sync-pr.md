@@ -1,4 +1,4 @@
-are---
+---
 title: "feat(C): implement hash synchronization for TodoMVC filter"
 ---
 
