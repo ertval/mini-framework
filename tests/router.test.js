@@ -2,7 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRouter, createRouterSignalSync } from '../src/framework/router.js';
 import { createSignal } from '../src/framework/store.js';
 
-/** happy-dom may not emit `hashchange` when `location.hash` is assigned; real browsers do. */
+/**
+ * Some DOM test environments may not emit `hashchange` when `location.hash` is
+ * assigned; real browsers do. This helper assigns the fragment and dispatches
+ * the event manually so tests are robust to the underlying jsdom/happy-dom
+ * implementation choice.
+ */
 function assignHashAndEmitHashchange(fragment) {
 	window.location.hash = fragment;
 	window.dispatchEvent(new Event('hashchange'));
@@ -295,21 +300,6 @@ describe('router.js (createRouterSignalSync)', () => {
 		// @ts-expect-error - intentional
 		expect(() => createRouterSignalSync({ set: 'nope', map: {} })).toThrow(TypeError);
 	});
-
-	it('starts without throwing when map omits the "/" fallback', () => {
-		const [filter, setFilter] = createSignal('all');
-		window.location.hash = '#/active';
-
-		const router = createRouterSignalSync({
-			set: setFilter,
-			map: { '/active': 'active', '/completed': 'completed' },
-		});
-
-		expect(() => router.start()).not.toThrow();
-		expect(filter()).toBe('active');
-
-		router.stop();
-	});
 });
 
 /**
@@ -377,6 +367,21 @@ describe('router.js (B06: hash-to-callback mappings)', () => {
 
 		expect(handler).toHaveBeenCalledTimes(1);
 		expect(handler.mock.calls[0]).toEqual([]);
+	});
+
+	it('resolves a registered path even when the route map omits the "/" fallback', () => {
+		const [filter, setFilter] = createSignal('all');
+		window.location.hash = '#/active';
+
+		const router = createRouterSignalSync({
+			set: setFilter,
+			map: { '/active': 'active', '/completed': 'completed' },
+		});
+
+		expect(() => router.start()).not.toThrow();
+		expect(filter()).toBe('active');
+
+		router.stop();
 	});
 });
 
@@ -470,24 +475,6 @@ describe('router.js (B06: programmatic navigation)', () => {
 		router.stop();
 
 		expect(calls).toEqual(['active', 'completed', 'all']);
-	});
-
-	it('ignores programmatic navigation after stop() (no dispatch)', () => {
-		window.location.hash = '#/';
-		const calls = [];
-		const router = createRouter({
-			'/': () => calls.push('all'),
-			'/active': () => calls.push('active'),
-		});
-
-		router.start();
-		router.stop();
-
-		calls.length = 0;
-		assignHashAndEmitHashchange('#/active');
-		assignHashAndEmitHashchange('#/');
-
-		expect(calls).toEqual([]);
 	});
 
 	it('can be re-started after stop and resumes dispatching', () => {

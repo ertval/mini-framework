@@ -12,8 +12,8 @@ Note: initial router tests were added incrementally across `B03`, `B04`, and `B0
 
 ## 🛠️ Key Changes
 
-- **`tests/router.test.js`**: Added three new `describe` blocks — `router.js (B06: hash-to-callback mappings)`, `router.js (B06: URL normalization)`, and `router.js (B06: programmatic navigation)` — totaling 12 new tests with explicit assertions per acceptance criterion.
-- **`tests/router.test.js`**: Added a `createRouterSignalSync` test confirming `router.start()` does not throw when the `map` omits the `/` fallback (defensive coverage for downstream consumers).
+- **`tests/router.test.js`**: Added three new `describe` blocks — `router.js (B06: hash-to-callback mappings)`, `router.js (B06: URL normalization)`, and `router.js (B06: programmatic navigation)` — totaling 11 new tests with explicit assertions per acceptance criterion. Every B06 test lives under a B06-named block.
+- **`src/framework/router.js`**: Strengthened the `createRouter` JSDoc to explicitly state the nullary callback contract (`route handlers are invoked with no arguments`); the test asserting this behavior now points at a documented invariant.
 - **`docs/ticket-tracker.md`**: Flipped **B06** status to ✅ and added a retroactive-closure note explaining that initial test coverage was added across B03/B04/B05 and that this PR adds the final B06-specific gaps and formally closes the ticket.
 
 ## 💡 Technical Decisions
@@ -22,15 +22,24 @@ Note: initial router tests were added incrementally across `B03`, `B04`, and `B0
 - **Drive navigation through `assignHashAndEmitHashchange`**: `happy-dom` does not always emit `hashchange` for `location.hash = ...`. Reusing the file-local `assignHashAndEmitHashchange` helper keeps the new tests consistent with the existing suite and exercises the public hashchange listener path rather than reaching into the router's internals.
 - **Programmatic navigation = `location.hash` writes**: The router intentionally has no `navigate(path)` API — the hash router model is "set the URL, react to the event". The B06 *programmatic navigation* tests therefore drive `location.hash` directly and assert (a) sequenced transitions dispatch the right handlers, (b) `stop()` halts dispatch, (c) `start()` after `stop()` resumes, and (d) `stop()` is idempotent.
 - **Cover hash variants that exercise `normalizePath` branches**: New normalization tests cover `#active` (missing leading `/`), `#/active///` (multiple trailing slashes), and `#//` (bare double slash → `/`). Combined with existing trailing-slash tests, every branch of `normalizePath` and `normalizedPathFromLocationHash` is now hit by an explicit B06 test.
-- **No source changes**: The ticket is test-only by design. `src/framework/router.js` already implements the required behavior (delivered in B03–B05); this PR only adds tests and the tracker update.
+- **Minimal source change to document a contract under test**: One non-test edit — a JSDoc clarification on `createRouter` stating that route handlers are invoked with no arguments. Added so the *callbacks are nullary* B06 test asserts a documented invariant rather than an undocumented one. No runtime behavior changes.
+
+## 🔁 Review Round 1 (applied)
+
+Addressed the four review nits before merge:
+
+- **Duplication**: Removed the B06 test `ignores programmatic navigation after stop() (no dispatch)` — it was strictly weaker than the pre-existing `stop removes the hashchange listener (subsequent hashchange does not dispatch)` test. The other flagged pairs were intentionally retained: `dispatches each registered path to its own callback` exercises a 4-step sequence across three routes (the pre-existing test exercises a 2-step root→active flow), and `strips multiple trailing slashes` extends the existing trailing-slash test with the `///` case rather than duplicating it. The remaining overlap is intentional for audit traceability and is now smaller.
+- **Misplaced test**: Moved `starts without throwing when map omits the "/" fallback` out of the `createRouterSignalSync` block and into `router.js (B06: hash-to-callback mappings)`, reframed as `resolves a registered path even when the route map omits the "/" fallback`. Every B06 test now lives under a B06-named describe block.
+- **Stale helper comment**: Generalized the `assignHashAndEmitHashchange` helper's comment to "Some DOM test environments may not emit `hashchange` when `location.hash` is assigned; real browsers do." — no longer mentions a specific implementation, robust to jsdom/happy-dom swaps.
+- **Undocumented nullary contract**: Added an explicit JSDoc note to `createRouter` in `src/framework/router.js` documenting that handlers are invoked with no arguments. The B06 `callbacks are nullary` test now backs a public, documented invariant.
 
 ## 🧪 Verification Results
 
 ### Automated Tests
 
-- [x] `bun test` passes — **150 / 150** tests pass (was 137; +13 new tests in `tests/router.test.js`).
-- [x] `bun run lint` (Biome) passes — `Checked 32 files in 62ms. No fixes applied.`
-- [x] Every B06 acceptance criterion is covered by an explicit, named test in `tests/router.test.js`.
+- [x] `bun test` passes — **149 / 149** tests pass (was 137; +12 net new tests in `tests/router.test.js` after consolidating one duplicate per review).
+- [x] `bun run lint` (Biome) passes — `Checked 32 files in 104ms. No fixes applied.`
+- [x] Every B06 acceptance criterion is covered by an explicit, named test in `tests/router.test.js`, and every B06-added test lives under a `router.js (B06: …)` describe block.
 
 ### Manual Audit (against `docs/audit.md`)
 
@@ -40,8 +49,8 @@ Note: initial router tests were added incrementally across `B03`, `B04`, and `B0
 
 ## 📦 Artifacts
 
-- **Test Output**: `bun test` → `150 pass, 0 fail` (router file: `31 pass, 0 fail, 67 expect() calls`).
-- **Lint Output**: `bun run lint` → `Checked 32 files in 62ms. No fixes applied.`
+- **Test Output**: `bun test` → `149 pass, 0 fail` (router file: `30 pass, 0 fail, 66 expect() calls`).
+- **Lint Output**: `bun run lint` → `Checked 32 files in 104ms. No fixes applied.`
 
 ---
 
