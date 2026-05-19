@@ -3,6 +3,7 @@ import { App } from '../src/todoapp/App.js';
 import {
 	addTodo,
 	FILTERS,
+	removeTodo,
 	resetTodoIdsForTest,
 	todoStore,
 	toggleAll,
@@ -108,5 +109,42 @@ describe('TodoMVC footer logic (C05)', () => {
 		expect(footer.style.display).toBe('');
 		expect(countNumber.textContent).toBe('0');
 		expect(todoCount.textContent).toBe('0 items left');
+	});
+
+	it('hides the footer again once every todo has been removed', () => {
+		const { footer } = renderFooter();
+		const first = addTodo('First');
+		const second = addTodo('Second');
+
+		expect(footer.style.display).toBe('');
+
+		removeTodo(first.id);
+		removeTodo(second.id);
+
+		expect(footer.style.display).toBe('none');
+	});
+
+	it('restores the singular label when the active count drops back to one', () => {
+		const { countNumber, todoCount } = renderFooter();
+		const first = addTodo('First');
+		addTodo('Second');
+
+		expect(todoCount.textContent).toBe('2 items left');
+
+		toggleTodo(first.id);
+
+		expect(countNumber.textContent).toBe('1');
+		expect(todoCount.textContent).toBe('1 item left');
+	});
+
+	it('reflects pre-existing todos on the first render (seed-then-mount)', () => {
+		addTodo('Seeded first');
+		addTodo('Seeded second');
+
+		const { footer, countNumber, todoCount } = renderFooter();
+
+		expect(footer.style.display).toBe('');
+		expect(countNumber.textContent).toBe('2');
+		expect(todoCount.textContent).toBe('2 items left');
 	});
 });
