@@ -140,7 +140,7 @@ This repository does not implement any single downstream application as a requir
 
 | ID | Ticket | Size | Status | Deps | Coverage |
 |----|--------|------|--------|------|----------|
-| C06 | **Filter Routing**: Implement logic that filters the visible todo list based on state signal: 'All', 'Active' (uncompleted), or 'Completed'. Apply `.selected` class to links. | M | ⬜ | C01, C02, B03 | AQ12, AQ13 |
+| C06 | **Filter Routing**: Implement logic that filters the visible todo list based on state signal: 'All', 'Active' (uncompleted), or 'Completed'. Apply `.selected` class to links. | M | ✅ | C01, C02, B03 | AQ12, AQ13 |
 | C07 | **Hash Synchronization**: Ensure clicking filter links updates `location.hash` and that browser back/forward buttons correctly update the UI filter state. | S | ⬜ | C06, B04 | AQ16 |
 | C08 | **Clear Completed**: Implement '.clear-completed' button. Hidden if no completed items. Removes all items with `completed: true` from the state. | M | ⬜ | C02, C06 | AQ14, AQ15 |
 | C09 | **Double-Click Edit**: Double-clicking a task label must add `.editing` class to the `li`. Focus the `.edit` input immediately. UI must reflect pending changes. | L | ⬜ | C01, C02, B02 | AQ18 |

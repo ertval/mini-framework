@@ -25,8 +25,8 @@ function handleNewTodoKeyDown(event) {
 /**
  * Builds the TodoMVC header.
  *
- * The `.new-todo` input owns only the C03 add flow. Rendering the new item in
- * `.todo-list` belongs to the next UI wiring step, so this function only creates state.
+ * The `.new-todo` input owns text submission. Rendering the new item in
+ * `.todo-list` is handled by the reactive list binding.
  */
 export function Header() {
 	return createElement(
