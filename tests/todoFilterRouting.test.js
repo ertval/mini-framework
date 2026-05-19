@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createRouterSignalSync } from '../src/framework/router.js';
+import { createRouterSignalSync } from '../src/framework/index.js';
 import { App } from '../src/todoapp/App.js';
 import { FILTERS, resetTodoIdsForTest, todoStore } from '../src/todoapp/store.js';
 
