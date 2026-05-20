@@ -64,22 +64,24 @@ The framework uses `createElement` to build DOM structures. It returns a standar
 Elements can be nested to form complex trees. `createElement` accepts a tag name, an attributes object, and any number of children (strings, numbers, or other elements).
 
 ```javascript
-import { createElement } from './framework/index.js';
+import { createElement, mount } from './framework/index.js';
 
 const header = createElement(
   'header',
-  { class: 'header' },
+  { className: 'header' },
   createElement('h1', {}, 'todos'),
-  createElement('input', { 
-    class: 'new-todo', 
+  createElement('input', {
+    className: 'new-todo',
     placeholder: 'What needs to be done?',
-    autofocus: true 
+    autofocus: true
   })
 );
+
+mount(header, document.querySelector('#app'));
 ```
 
 ### Attributes and Styles
-Standard HTML attributes, IDs, and classes are passed through the options object. Boolean attributes (like `checked` or `disabled`) are handled automatically.
+Standard HTML attributes, IDs, and classes (`className`) are passed through the options object. Falsy values remove the attribute, otherwise the value is stringified (so boolean attributes like `checked` or `disabled` work by presence).
 
 ### Declarative Event Binding
 Events are bound using the `on*` convention. These are converted to real `addEventListener` calls on the element.
@@ -121,6 +123,8 @@ createEffect(() => {
   console.log(`Current count is: ${count()}`);
 });
 ```
+
+When creating effects outside `createElement`, register them for cleanup: `registerEffect(listEl, createEffect(() => console.log(count())));`
 
 ### Surgical DOM Updates
 Passing a function (or a signal getter) as an attribute or child to `createElement` creates a reactive binding. Only that specific attribute or text node will update when the signal changes.
@@ -193,12 +197,17 @@ For application-level events that don't bubble through the DOM (like clearing to
 import { EventBus } from './framework/index.js';
 
 // Subscribe
-EventBus.on('app:clear', () => {
+const onClear = () => {
   console.log('Clearing all data...');
-});
+};
+
+EventBus.on('app:clear', onClear);
 
 // Emit
 EventBus.emit('app:clear');
+
+// Unsubscribe
+EventBus.off('app:clear', onClear);
 ```
 
 ---
@@ -264,7 +273,8 @@ Filter links inside the app only need their `href` attribute set (`#/`, `#/activ
 | `createElement(tag, attrs, ...children)` | Creates a real DOM element with reactive bindings. |
 | `mount(element, container)` | Appends an element to a container. |
 | `createSignal(initial)` | Returns a reactive getter/setter pair. |
-| `createEffect(fn)` | Runs a function and reruns it when its signal dependencies change. |
+| `createEffect(fn)` | Runs a function and reruns it when its signal dependencies change. Example: `registerEffect(el, createEffect(() => update(el)));` |
+| `registerEffect(element, stop)` | Registers an effect stop function for cleanup during unmount. |
 | `createStore(initial)` | Creates a signal-based store from a plain object. |
 | `createRouter(routes)` | Simple hash router with manual callbacks. |
 | `createRouterSignalSync(options)` | Syncs hash routes directly to a signal. |
