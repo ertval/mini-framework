@@ -8,7 +8,7 @@
 
 # mini-framework Ticket Tracker
 
-Last refreshed: 2026-04-23
+Last refreshed: 2026-05-20
 
 > **Note — A03 ticket management**: `mount` was implemented inside the A02 PR (`medvall/A02`) without a dedicated A03 branch or PR. The implementation and tests are correct, but the ticket was never formally closed. A dedicated `medvall/A03` PR was raised retroactively to acknowledge this and update the tracker.
 
@@ -165,7 +165,7 @@ This repository does not implement any single downstream application as a requir
 | D04 | ✅ | **Interactive Examples**: Add copy-pasteable snippets for `createElement`, signal usage, and router setup to `docs/FRAMEWORK.md`. (RQ9/AQ4 compliant). | M | D03 | RQ9, AQ4 |
 | D05 | ✅ | **Internal Mechanics Guide**: Write a 'How it Works' section in the docs explaining fine-grained reactivity and the 'no VDOM' surgical update approach. | M | D03 | RQ10, AQ5 |
 | D09 | ✅ | **Traceability Matrix**: Keep Requirements Coverage Matrix accurate as tickets land. Do not mark incomplete coverage as implemented. | S | - | RQ1..RQ14 |
-| D10 | ⬜ | **Gate G1 Execution**: Formal sign-off for Framework Core. Run all core tests and verify exported API signatures. | S | Phase 1 complete | RQ1..RQ5 |
+| D10 | ✅ | **Gate G1 Execution**: Formal sign-off for Framework Core. Run all core tests and verify exported API signatures. | S | Phase 1 complete | RQ1..RQ5 |
 | D11 | ⬜ | **Gate G2 Execution**: Formal sign-off for Documentation. Verify all markdown files exist and contain required sections/examples. | S | D03..D06 | RQ7..RQ10, AQ2..AQ5 |
 | D12 | ⬜ | **Gate G3 Execution**: Formal sign-off for TodoMVC. Pass all AQ IDs and verify pixel-perfect class/ID structure. | S | Phase 2 + Phase 3 complete | RQ6, RQ14, AQ6..AQ18 |
 | D13 | ⬜ | **Gate G4 Execution**: Final zero-dependency check. verify `bun run test` and `bun run lint` pass in a clean environment. | S | D02, D07, D08 | AQ1, AQ19 |
@@ -196,6 +196,7 @@ Pass criteria:
 Evidence:
 - `bun test` output includes passing framework suites.
 - `src/framework/` exports align with documentation.
+- Sign-off report: `docs/pr-messages/D10-GateG1Execution-pr.md`.
 
 ### Gate G2 - Documentation Gate (Required)
 
