@@ -177,6 +177,18 @@ describe('ecs.js (B09: ECSWorld)', () => {
 			expect(() => world.query('Position')).toThrow(TypeError);
 			expect(() => world.query([''])).toThrow(TypeError);
 		});
+
+		it('deduplicates duplicate names in the signature (first occurrence wins)', () => {
+			const world = new ECSWorld();
+			const e = world.createEntity();
+			const position = { x: 1, y: 2 };
+			world.addComponent(e, 'Position', position);
+
+			const [match] = world.query(['Position', 'Position']);
+			expect(match.entity).toBe(e);
+			expect(match.components).toEqual({ Position: position });
+			expect(Object.keys(match.components)).toEqual(['Position']);
+		});
 	});
 
 	describe('systems', () => {
@@ -335,6 +347,34 @@ describe('ecs.js (B09: ECSWorld)', () => {
 			expect(() => world.addSystem({ components: ['', 'Y'], update: () => undefined })).toThrow(
 				TypeError,
 			);
+		});
+
+		it('assigns anonymous when name is omitted', () => {
+			const world = new ECSWorld();
+			const handle = world.addSystem({ components: ['Tag'], update: () => undefined });
+			expect(handle.name).toBe('anonymous');
+		});
+
+		it('rejects invalid system.name (empty or non-string)', () => {
+			const world = new ECSWorld();
+			const base = { components: ['Tag'], update: () => undefined };
+			expect(() => world.addSystem({ ...base, name: '' })).toThrow(TypeError);
+			expect(() => world.addSystem({ ...base, name: 42 })).toThrow(TypeError);
+		});
+
+		it('deduplicates duplicate component names in the system signature', () => {
+			const world = new ECSWorld();
+			const e = world.createEntity();
+			world.addComponent(e, 'Position', { x: 0, y: 0 });
+
+			const update = vi.fn((_dt, entities) => {
+				expect(entities).toHaveLength(1);
+				expect(Object.keys(entities[0].components)).toEqual(['Position']);
+			});
+
+			world.addSystem({ components: ['Position', 'Position'], update });
+			world.runSystems(1);
+			expect(update).toHaveBeenCalledTimes(1);
 		});
 	});
 });
