@@ -59,6 +59,19 @@ function assertComponentList(value, label) {
 	}
 }
 
+/** Preserves first-occurrence order; drops duplicate component names in a signature. */
+function dedupeComponentNames(names) {
+	const seen = new Set();
+	const unique = [];
+	for (const name of names) {
+		if (!seen.has(name)) {
+			seen.add(name);
+			unique.push(name);
+		}
+	}
+	return unique;
+}
+
 export class ECSWorld {
 	constructor() {
 		/** Monotonic id counter — never reused so stale references can't alias a new entity. */
@@ -140,11 +153,13 @@ export class ECSWorld {
 	 * minimise wasted comparisons.
 	 *
 	 * @param {string[]} names - One or more component names forming the signature.
+	 *   Duplicate names are deduplicated (first occurrence wins) before matching.
 	 * @returns {Array<{ entity: number, components: Record<string, object> }>}
 	 */
 	query(names) {
 		assertComponentList(names, 'ECSWorld.query: names');
-		const stores = names.map((name) => this._components.get(name));
+		const signature = dedupeComponentNames(names);
+		const stores = signature.map((name) => this._components.get(name));
 		if (stores.some((store) => store === undefined || store.size === 0)) {
 			return [];
 		}
@@ -154,7 +169,7 @@ export class ECSWorld {
 		}
 		const results = [];
 		for (const [entity, firstData] of stores[smallestIdx]) {
-			const components = { [names[smallestIdx]]: firstData };
+			const components = { [signature[smallestIdx]]: firstData };
 			let matched = true;
 			for (let i = 0; i < stores.length; i++) {
 				if (i === smallestIdx) continue;
@@ -163,7 +178,7 @@ export class ECSWorld {
 					matched = false;
 					break;
 				}
-				components[names[i]] = data;
+				components[signature[i]] = data;
 			}
 			if (matched) results.push({ entity, components });
 		}
@@ -171,9 +186,20 @@ export class ECSWorld {
 	}
 
 	/**
-	 * Register a system. The system's `update(dt, entities)` is invoked from
-	 * `runSystems(dt)`, receiving an array of `{ entity, components }` pre-filtered
-	 * to the system's component signature.
+	 * Register a system. On each `runSystems(dt)` tick the system's
+	 * `update(dt, entities)` is called with:
+	 *   - `dt` — elapsed time since the previous step (unit agreed by callers).
+	 *   - `entities` — a **snapshot** array of `{ entity, components }` for every
+	 *     entity matching the system's component signature at query time.
+	 *
+	 * **Mid-update safety:** `update` may call `createEntity`, `destroyEntity`,
+	 * `addComponent`, and `removeComponent` without invalidating the `entities`
+	 * array passed to that invocation — it is materialised before `update` runs.
+	 * Structural changes take effect on the next `runSystems` tick.
+	 *
+	 * `name` is optional; omit it to register as `'anonymous'`. If provided,
+	 * it must be a non-empty string (invalid values throw `TypeError`).
+	 * Duplicate entries in `components` are deduplicated (first occurrence wins).
 	 *
 	 * @param {{ name?: string, components: string[], update: (dt: number, entities: Array<{ entity: number, components: Record<string, object> }>) => void }} system
 	 * @returns {object} The normalised system handle (use for `removeSystem`).
@@ -186,9 +212,14 @@ export class ECSWorld {
 		if (typeof system.update !== 'function') {
 			throw new TypeError('ECSWorld.addSystem: system.update must be a function');
 		}
+		let name = 'anonymous';
+		if (system.name !== undefined) {
+			assertNonEmptyString(system.name, 'ECSWorld.addSystem: system.name');
+			name = system.name;
+		}
 		const handle = {
-			name: typeof system.name === 'string' && system.name.length > 0 ? system.name : 'anonymous',
-			components: [...system.components],
+			name,
+			components: dedupeComponentNames(system.components),
 			update: system.update,
 		};
 		this._systems.push(handle);
