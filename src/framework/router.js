@@ -2,6 +2,11 @@
  * Hash router: maps the path segment of `location.hash` (after `#`) to callbacks.
  * Keys must match the path string, e.g. `'/'`, `'/active'`, `'/completed'` for `#/`, `#/active`, `#/completed`.
  *
+ * Callback contract: route handlers are invoked with **no arguments** (`() => void`).
+ * The router exposes the current path implicitly via `window.location.hash` —
+ * handlers that need the path should read it from there. This keeps handlers
+ * trivially composable with state setters (e.g. `() => setFilter('active')`).
+ *
  * @param {Record<string, () => void>} routes
  * @returns {{ start: () => void, stop: () => void }}
  */

@@ -12,6 +12,8 @@ Last refreshed: 2026-04-23
 
 > **Note — A03 ticket management**: `mount` was implemented inside the A02 PR (`medvall/A02`) without a dedicated A03 branch or PR. The implementation and tests are correct, but the ticket was never formally closed. A dedicated `medvall/A03` PR was raised retroactively to acknowledge this and update the tracker.
 
+> **Note — B06 ticket management**: Initial router test coverage was added incrementally across `B03`, `B04`, and `B05` (see `tests/router.test.js` history). The `sbusho/B06` PR closes the gap by adding explicit, criterion-grouped tests for **hash-to-callback mappings**, **URL normalization** (leading slash, multiple trailing slashes, bare `#//`), and **programmatic navigation** (sequenced `location.hash` writes, stop/restart, idempotent `stop()`), and formally closes the ticket.
+
 ## 1) Scope Contract
 
 This tracker is requirements-first and audit-first.
@@ -131,8 +133,8 @@ This repository does not implement any single downstream application as a requir
 | C12 | ⬜ | **CSS & Classes Audit**: Integrate `todomvc-app-css`. Verify that all structural classes (`.new-todo`, `.toggle-all`, `.todo-list`, `.todo-count`) are applied exactly. | S | C01 | RQ14, AQ7 |
 | C02 | ✅ | **Store Definition**: Define global state: `todos` array and `filter` string. Implement actions: `addTodo`, `removeTodo`, `toggleTodo`, `toggleAll`, `clearCompleted`. | M | A04, A06 | RQ6 |
 | C03 | ✅ | **Add Todo Flow**: Wire `.new-todo` input to `onKeyDown`. If key is 'Enter', trim value, call `addTodo`, and clear the input field. | M | C01, C02, B02 | AQ8 |
-| C04 | ⬜ | **Toggle & Destroy**: Implement `.toggle` checkbox behavior (updates completion state) and `.destroy` button (removes todo item from signal array). | M | C01, C02, B02 | AQ10, AQ11 |
-| C05 | ⬜ | **Footer Logic**: Implement reactive visibility for `.footer` (only show if todos exist) and `.todo-count` (calculates active items dynamically). | M | C01, C02 | AQ9, AQ17 |
+| C04 | ✅ | **Toggle & Destroy**: Implement `.toggle` checkbox behavior (updates completion state) and `.destroy` button (removes todo item from signal array). | M | C01, C02, B02 | AQ10, AQ11 |
+| C05 | ✅ | **Footer Logic**: Implement reactive visibility for `.footer` (only show if todos exist) and `.todo-count` (calculates active items dynamically). | M | C01, C02 | AQ9, AQ17 |
 
 ## Sprint 3 — TodoMVC Filters, Editing, URL, and Tests
 
@@ -141,13 +143,13 @@ This repository does not implement any single downstream application as a requir
 | ID | Status | Ticket | Size | Deps | Coverage |
 |----|--------|--------|------|------|----------|
 | C06 | ⬜ | **Filter Routing**: Implement logic that filters the visible todo list based on state signal: 'All', 'Active' (uncompleted), or 'Completed'. Apply `.selected` class to links. | M | C01, C02, B03 | AQ12, AQ13 |
-| C07 | ⬜ | **Hash Synchronization**: Ensure clicking filter links updates `location.hash` and that browser back/forward buttons correctly update the UI filter state. | S | C06, B04 | AQ16 |
-| C08 | ⬜ | **Clear Completed**: Implement '.clear-completed' button. Hidden if no completed items. Removes all items with `completed: true` from the state. | M | C02, C06 | AQ14, AQ15 |
+| C07 | ✅ | **Hash Synchronization**: Ensure clicking filter links updates `location.hash` and that browser back/forward buttons correctly update the UI filter state. | S | C06, B04 | AQ16 |
+| C08 | ✅ | **Clear Completed**: Implement '.clear-completed' button. Hidden if no completed items. Removes all items with `completed: true` from the state. | M | C02, C06 | AQ14, AQ15 |
 | C09 | ⬜ | **Double-Click Edit**: Double-clicking a task label must add `.editing` class to the `li`. Focus the `.edit` input immediately. UI must reflect pending changes. | L | C01, C02, B02 | AQ18 |
 | C10 | ⬜ | **Edit Commitment**: On 'Enter' or 'Blur' in edit mode, save trimmed value. If empty after trimming, remove the todo entirely. Remove `.editing` class. | M | C09 | AQ18 |
 | C11 | ⬜ | **Edit Cancel**: On 'Escape' key while editing, revert to original text value and exit edit mode without triggering a state update for the description. | S | C09 | AQ18 |
 | A09 | ⬜ | **Core Unit Tests**: Write Vitest suites for `dom.js` (createElement/mount) and `store.js` (createSignal/createEffect/createStore) with 100% logic coverage. | M | A02..A08 | RQ2, RQ4, AQ19 |
-| B06 | ⬜ | **Router Unit Tests**: Create tests for `router.js` verifying hash-to-callback mappings, URL normalization, and programmatic navigation. | M | B03..B05 | RQ3, AQ16, AQ19 |
+| B06 | ✅ | **Router Unit Tests**: Create tests for `router.js` verifying hash-to-callback mappings, URL normalization, and programmatic navigation. | M | B03..B05 | RQ3, AQ16, AQ19 |
 | B07 | ✅ | **Events Unit Tests**: Test `EventBus` pub/sub and verify declarative `on*` bindings correctly attach listeners and fire handlers with correct context. | M | B01, B02 | RQ5, RQ13, AQ19 |
 | C14 | ⬜ | **Integration Test Suite**: Vitest + JSDOM suite performing full user flows (Add -> Toggle -> Filter -> Clear). Verify all `AQ` audit IDs pass in emulation. | L | C01..C12 | AQ6..AQ18 |
 | C15 | ⬜ | **Audit Verification**: Final manual walkthrough of the TodoMVC app. Create a checklist entry confirming all IDs and classes match the spec exactly. | S | C14 | AQ6..AQ18 |
