@@ -142,7 +142,7 @@ This repository does not implement any single downstream application as a requir
 
 | ID | Status | Ticket | Size | Deps | Coverage |
 |----|--------|--------|------|------|----------|
-| C06 | ⬜ | **Filter Routing**: Implement logic that filters the visible todo list based on state signal: 'All', 'Active' (uncompleted), or 'Completed'. Apply `.selected` class to links. | M | C01, C02, B03 | AQ12, AQ13 |
+| C06 | ✅ | **Filter Routing**: Implement logic that filters the visible todo list based on state signal: 'All', 'Active' (uncompleted), or 'Completed'. Apply `.selected` class to links. | M | C01, C02, B03 | AQ12, AQ13 |
 | C07 | ✅ | **Hash Synchronization**: Ensure clicking filter links updates `location.hash` and that browser back/forward buttons correctly update the UI filter state. | S | C06, B04 | AQ16 |
 | C08 | ✅ | **Clear Completed**: Implement '.clear-completed' button. Hidden if no completed items. Removes all items with `completed: true` from the state. | M | C02, C06 | AQ14, AQ15 |
 | C09 | ⬜ | **Double-Click Edit**: Double-clicking a task label must add `.editing` class to the `li`. Focus the `.edit` input immediately. UI must reflect pending changes. | L | C01, C02, B02 | AQ18 |
@@ -239,14 +239,16 @@ Evidence:
 
 ## 6) Requirements Coverage Matrix
 
+> **Source-verified** against `src/todoapp/` and `src/framework/` — last checked 2026-05-20.
+
 | Requirement ID | Requirement | Tickets | Gate |
 |---|---|---|---|
 | RQ1 | Framework inversion-of-control intent | A08 | G1 |
-| RQ2 | DOM abstraction | A02, A03, A07, A09 | G1 |
+| RQ2 | DOM abstraction | A02, A03, A07 | G1 |
 | RQ3 | Routing system | B03, B04, B05 | G1 |
-| RQ4 | State management | A04, A05, A06, A07, A09, C02 | G1 |
+| RQ4 | State management | A04, A05, A06, A07, C02 | G1 |
 | RQ5 | Event handling | B01, B02, B07 | G1 |
-| RQ6 | TodoMVC project | C01, C02, C03 | G3 |
+| RQ6 | TodoMVC project (full parity) | C01, C02, C03, C04, C05, C06, C07, C08, C09, C10, C11 | G3 |
 | RQ7 | Docs in markdown | D03 | G2 |
 | RQ8 | Feature explanation in docs | D03 | G2 |
 | RQ9 | Required code examples in docs | D04 | G2 |
@@ -254,11 +256,14 @@ Evidence:
 | RQ11 | Runnable root structure | D01, D06 | G4 |
 | RQ12 | No forbidden frameworks | D02 | G4 |
 | RQ13 | Event handling differs from direct addEventListener usage | B02, B07 | G1 |
-| RQ14 | TodoMVC classes/IDs/hidden structure correctness | C01 | G3 |
+| RQ14 | TodoMVC classes/IDs/hidden structure correctness | C01, C04, C05, C08, C12 | G3 |
 
 ---
 
 ## 7) Audit Coverage Matrix
+
+> **Source-verified** against `src/todoapp/` and `src/framework/` — last checked 2026-05-20.
+> ⚠️ = action exists in store but UI wiring incomplete. ❌ = not implemented.
 
 | Audit ID | Audit Check | Tickets | Gate |
 |---|---|---|---|
@@ -268,19 +273,19 @@ Evidence:
 | AQ4 | Required examples present | D04 | G2 |
 | AQ5 | Docs explain how framework works | D05 | G2 |
 | AQ6 | TodoMVC contains expected elements | C01 | G3 |
-| AQ7 | Classes/IDs correspond to examples | C01 | G3 |
+| AQ7 | Classes/IDs correspond to examples | C01, C12 (⬜ C12 pending) | G3 |
 | AQ8 | Add todo works | C03 | G3 |
-| AQ9 | Footer appears when adding todo | C01, C03 | G3 |
-| AQ10 | Check/uncheck works | C02 | G3 |
-| AQ11 | Remove todo works | C02 | G3 |
-| AQ12 | Active filter works | C02 | G3 |
-| AQ13 | Completed filter works | C02 | G3 |
-| AQ14 | Clear completed appears | C02 | G3 |
-| AQ15 | Clear completed removes checked only | C02 | G3 |
-| AQ16 | URL changes on Active/Completed | B03, B04 | G3 |
-| AQ17 | Counter updates correctly | C02 | G3 |
-| AQ18 | Double click edit works | C02 | G3 |
-| AQ19 | Good practices | A01, A09, B07, D02, D08 | G4 |
+| AQ9 | Footer appears when adding todo | C01, C03, C05 | G3 |
+| AQ10 | Check/uncheck works | C04 | G3 |
+| AQ11 | Remove todo works | C04 | G3 |
+| AQ12 | Active filter works | C06, C07 | G3 |
+| AQ13 | Completed filter works | C06, C07 | G3 |
+| AQ14 | Clear completed appears | C08 (⚠️ UI not wired) | G3 |
+| AQ15 | Clear completed removes checked only | C08 (⚠️ UI not wired) | G3 |
+| AQ16 | URL changes on Active/Completed | B03, B04, C07 | G3 |
+| AQ17 | Counter updates correctly | C05 | G3 |
+| AQ18 | Double click edit works | C09, C10, C11 (❌ not implemented) | G3 |
+| AQ19 | Good practices | A01, B07, D02, D08 | G4 |
 | AQ20 | Bonus performance similarity | A11 | G5 |
 | AQ21 | Bonus better DOM handling ergonomics | A02, A07, D04 | G5 |
 | AQ22 | Bonus better routing ergonomics | B03, B04 | G5 |
