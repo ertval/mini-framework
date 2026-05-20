@@ -218,6 +218,42 @@ const app = createApp({
 // To stop the app and cleanup all reactive effects:
 app.unmount();
 ```
+---
+
+## 6. Router Signal Sync: A Closer Look
+
+The `createRouterSignalSync` utility is a convenient way to bind URL hash paths directly to a signal. It abstracts away the manual callback management of `createRouter` and ensures that your signal always reflects the current route.
+- **Input validation**: `set` must be a function, and `map` must be a plain object.
+- **Unknown hashes**: if the current hash path is not present in `map` and you provide a `'/': ...` entry, the router will **fall back** to `#/` and the `'/': ...` value will be written to your signal. If you do not provide `'/': ...`, unknown hashes remain a no-op.
+
+#### Example: routing the TodoMVC filter
+
+The TodoMVC demo wires its `filter` slice of a `createStore` directly to the URL hash. Calling `router.start()` before mounting guarantees the correct filter is selected on the very first render, even when the page is opened on `#/active` or `#/completed`. Browser back/forward navigation reuses the same hashchange path:
+
+```javascript
+import { createRouterSignalSync, createStore, mount } from './framework/index.js';
+import { App } from './App.js';
+
+const store = createStore({
+	todos: [],
+	filter: 'all', // 'all' | 'active' | 'completed'
+});
+
+const router = createRouterSignalSync({
+	set: store.setFilter,
+	map: {
+		'/': 'all',
+		'/active': 'active',
+		'/completed': 'completed',
+	},
+});
+
+// Start before mount so the filter signal is correct before the first render.
+router.start();
+mount(App(), document.querySelector('#app'));
+```
+
+Filter links inside the app only need their `href` attribute set (`#/`, `#/active`, `#/completed`); the router handles the rest, keeping URL hash as the single source of truth for filter state.
 
 ---
 
