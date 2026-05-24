@@ -6,7 +6,7 @@ import { FILTERS, resetTodoIdsForTest, todoStore } from '../src/todoapp/store.js
  * Finds the first descendant with the requested class without using CSS selectors.
  *
  * The current Happy DOM version in this project has a selector-parser issue for
- * dashed class names, so this helper keeps C03 tests focused on app behavior.
+ * dashed class names, so this helper keeps these tests focused on app behavior.
  *
  * @param {Element} root - Element to search inside.
  * @param {string} className - Class name to find.
@@ -31,7 +31,7 @@ function findByClassName(root, className) {
  * Mounts the TodoMVC app into an isolated test container.
  *
  * Each test gets a fresh DOM tree so input values and rendered list items do
- * not leak between C03 add-flow cases.
+ * not leak between add-flow cases.
  *
  * @returns {{ container: HTMLDivElement, input: HTMLInputElement, todoList: HTMLUListElement }}
  */

@@ -2,152 +2,254 @@
 title: Overview
 ---
 
-# Overview
+# mini-framework Overview
 
-`mini-framework` is a zero-dependency JavaScript micro-framework for building reactive user interfaces on the web. It uses fine-grained reactivity and direct DOM composition to turn declarative structures...
+`mini-framework` is a zero-dependency JavaScript micro-framework designed for building high-performance, reactive user interfaces. It prioritizes **Fine-Grained Reactivity** over Virtual DOM (VDOM) diffing, resulting in surgical, tightly optimized DOM updates.
 
-```javascript
-import { createApp, createSignal } from './framework/index.js';
-import { TodoApp } from './components/TodoApp.js';
+## Core Philosophy: No Virtual DOM
 
-const [todos, setTodos] = createSignal([]);
+Unlike popular frameworks that use a Virtual DOM to compare and patch trees, `mini-framework` creates real DOM nodes immediately. By binding **Signals** directly to specific DOM properties or text nodes, the framework ensures that when state changes, **only** the affected node is touched. 
 
-createApp({
-	root: TodoApp,
-	container: document.querySelector('.todoapp'),
-	store: { todos, setTodos }
-});
-```
+### Why this matters:
+- **Zero Reconciliation Overhead**: No heavy tree-walking or object-comparison logic runs during updates.
+- **O(1) Update Complexity**: The cost of updating a piece of data is proportional to the number of its direct subscribers, not the size of the component tree.
+- **Predictable Performance**: Updates are synchronous and surgical, making the framework ideal for both high-frequency workloads (like games) and complex business logic.
 
-...into surgical, tightly optimized, VDOM-free DOM updates.
+## Key Features
 
-You can use it to build anything on the web, from standalone components to complete applications like the TodoMVC reference app, and everything in between.
+- **Direct DOM Abstraction**: A declarative `createElement` API that returns standard `HTMLElement` objects, allowing seamless integration with any native browser API.
+- **Fine-Grained Reactivity**: State management via Signals (`createSignal`) and Effects (`createEffect`) that automatically track dependencies without manual subscription management.
+- **Surgical Updates**: Reactive bindings for attributes and text nodes ensure that only the minimum necessary part of the DOM is updated on state change.
+- **Inversion of Control**: A centralized bootstrapper (`createApp`) that manages the root application lifecycle and automatic resource cleanup.
+- **Declarative Events**: Template-level event binding with `on*` attributes, providing a clean separation between UI structure and logic.
+- **Hash Routing**: A built-in router that synchronizes URL fragments with reactive state, enabling robust SPA navigation.
+- **Decoupled Messaging**: A lightweight `EventBus` for cross-component communication without prop-drilling or complex context trees.
 
-These pages serve as reference documentation. If you're new to `mini-framework`, we recommend starting with the overview provided here and returning as you have questions or implementation needs.
+---
 
-## How it works (The Lifecycle)
+## Internal Mechanics: How it Works
 
-Unlike frameworks that use a Virtual DOM (VDOM) and diffing algorithms, `mini-framework` operates on the **Fine-Grained Reactivity** principle. Here is the typical workflow:
+The magic of `mini-framework` lies in its **Fine-Grained Dependency Tracking**.
 
-1.  **Instantiation**: `createElement` builds real DOM nodes immediately. 
-2.  **State Definition**: `createSignal` creates reactive getters and setters.
-3.  **Dependency Tracking**: When a Signal is used inside a `createEffect` (or a DOM attribute/text node), the framework automatically registers a dependency.
-4.  **Surgical Updates**: When a Signal's value changes, **only** the specific functions or DOM properties that depend on it are re-executed. 
-5.  **Inversion of Control**: `createApp` orchestrates the mount point, bridging your reactive state and components to the document.
+### 1. Dependency Discovery
+When a `createEffect` block is executed, it pushes itself onto a global "current effect" stack. If any **Signal** is "read" (by calling its getter) during this execution, the Signal detects the active effect and adds it to its internal subscriber list.
 
-The result is extreme performance: the framework never re-renders your entire application. It only touches the exact node that needs to change.
+### 2. Automatic Cleanup
+Effects automatically track their own dependencies. Before an effect reruns, it clears its previous subscriptions to ensure that if a branch in your logic changes (e.g., a conditional `if`), old dependencies don't cause unnecessary updates.
 
-## Getting started
+### 3. Surgical DOM Binding
+When you pass a signal or a reactive function to `createElement`, the framework internally wraps that binding in a specialized effect. This effect is uniquely tied to that specific DOM attribute or text node. When the underlying signal changes, the effect fires and performs a direct, targeted update to the DOM property.
 
-Add the required tooling and start your application dev server using Bun:
+### 4. Application Lifecycle
+The `createApp` bootstrapper manages the "Inversion of Control" loop. It instantiates the root component, mounts it, and returns an `unmount` method. This method is critical for performance as it automatically stops all reactive effects in the entire application subtree, preventing memory leaks.
+
+---
+
+## Getting Started
+
+Initialize your project and start the development server using Bun:
 
 ```bash
 bun install
 bun run dev
 ```
 
-## Template syntax
+---
 
-In `mini-framework`, your "templates" are pure JavaScript functions using `createElement`. 
+## 1. Abstracting the DOM
 
-### Basic Elements
+The framework uses `createElement` to build DOM structures. It returns a standard `HTMLElement`.
+
+### Creating Elements and Nesting
+Elements can be nested to form complex trees. `createElement` accepts a tag name, an attributes object, and any number of children (strings, numbers, or other elements).
+
 ```javascript
-import { createElement } from './framework/index.js';
+import { createElement, mount } from './framework/index.js';
 
-// Simple text content
-const title = createElement('h1', {}, 'todos');
+const header = createElement(
+  'header',
+  { className: 'header' },
+  createElement('h1', {}, 'todos'),
+  createElement('input', {
+    className: 'new-todo',
+    placeholder: 'What needs to be done?',
+    autofocus: true
+  })
+);
+
+mount(header, document.querySelector('#app'));
 ```
 
 ### Attributes and Styles
-Attach regular HTML attributes, IDs, and classes through the options object:
-```javascript
-const input = createElement('input', {
-	class: 'new-todo',
-	id: 'todo-input',
-	placeholder: 'What needs to be done?',
-	autofocus: true
-});
-```
+Standard HTML attributes, IDs, and classes (`className`) are passed through the options object. Falsy values remove the attribute, otherwise the value is stringified (so boolean attributes like `checked` or `disabled` work by presence).
 
-### Event Handling
-Events are bound using the `on*` convention (e.g., `onClick`, `onInput`, `onKeydown`):
+### Declarative Event Binding
+Events are bound using the `on*` convention. These are converted to real `addEventListener` calls on the element.
+
 ```javascript
 const button = createElement(
-	'button',
-	{ onClick: () => console.log('Action triggered!') },
-	'Add Todo'
+  'button',
+  { onClick: () => console.log('Button clicked!') },
+  'Submit'
 );
 ```
 
-### Nesting Elements
-Elements can be nested to form complex trees. `createElement` accepts a variable number of children:
+---
+
+## 2. State Management (Signals)
+
+Reactivity is powered by Signals. A Signal is a wrapper around a value that tracks who is reading it.
+
+### `createSignal`
+Returns a `[getter, setter]` pair. 
+
 ```javascript
-const header = createElement(
-	'header',
-	{ class: 'header' },
-	createElement('h1', {}, 'todos'),
-	createElement('input', { class: 'new-todo', placeholder: 'New task' })
-);
-```
-
-## Reactivity (Signals and Effects)
-
-Signals are the source of truth in your application. They represent values that can change over time.
-
-### Using Signals
-```javascript
-import { createSignal, createEffect } from './framework/index.js';
+import { createSignal } from './framework/index.js';
 
 const [count, setCount] = createSignal(0);
 
-// createEffect runs immediately and whenever 'count' changes
-createEffect(() => {
-	console.log(`The count is now: ${count()}`);
-});
-
-// Update the state
+// Update state
 setCount(count() + 1);
 setCount(prev => prev + 1);
 ```
 
-### Reactive DOM
-The power of `mini-framework` comes from passing Signals directly to `createElement`. The DOM will update automatically without manual intervention:
-```javascript
-const [label, setLabel] = createSignal('Initial Text');
+### `createEffect`
+Automatically tracks dependencies. If a signal is read inside an effect, the effect will rerun whenever that signal changes.
 
-const el = createElement('div', {}, label); // Text node is now reactive
-setLabel('New Content'); // The DOM updates instantly
+```javascript
+import { createEffect } from './framework/index.js';
+
+createEffect(() => {
+  console.log(`Current count is: ${count()}`);
+});
 ```
 
-## Routing
+When creating effects outside `createElement`, register them for cleanup: `registerEffect(listEl, createEffect(() => console.log(count())));`
 
-The built-in router parses the hash portion of the URL and fires callbacks, allowing you to synchronize your UI with the browser's history:
+### Surgical DOM Updates
+Passing a function (or a signal getter) as an attribute or child to `createElement` creates a reactive binding. Only that specific attribute or text node will update when the signal changes.
+
+```javascript
+const [label, setLabel] = createSignal('Hello');
+
+// The text node inside <span> is reactive
+const el = createElement('span', {}, label); 
+
+setLabel('World'); // Only the text node changes; <span> is preserved.
+```
+
+### `createStore`
+A helper to manage multiple signals as a single object. It maps keys to getters and generates `setKey` setters.
+
+```javascript
+import { createStore } from './framework/index.js';
+
+const store = createStore({ todos: [], filter: 'all' });
+
+console.log(store.todos()); // Getter
+store.setTodos([{ id: 1, text: 'Task' }]); // Setter
+```
+
+---
+
+## 3. Routing
+
+The router synchronizes the URL hash with application state.
+
+### `createRouter`
+Maps hash fragments to callback functions.
 
 ```javascript
 import { createRouter } from './framework/index.js';
 
 const router = createRouter({
-	'/': () => setFilter('all'),
-	'/active': () => setFilter('active'),
-	'/completed': () => setFilter('completed')
+  '/': () => setFilter('all'),
+  '/active': () => setFilter('active'),
+  '/completed': () => setFilter('completed')
 });
 
 router.start();
 ```
 
-Only **plain objects** are accepted for `routes` (not arrays). Each value must be a **function** if you want it to run when that path matches; other types are skipped. In non-production builds, a **warning** is logged when a path key exists but its value is not a function, which helps catch wiring mistakes early.
-
-### Router Signal Sync (`createRouterSignalSync`)
-
-When you want routing to directly drive a piece of reactive state (for example, a TodoMVC-style `filter`), use `createRouterSignalSync`. It maps hash paths to values and writes the matched value into your signal via the provided setter.
+### `createRouterSignalSync`
+A specialized utility that directly updates a signal based on the current route.
 
 ```javascript
-import { createRouterSignalSync, createSignal } from './framework/index.js';
-
-const [filter, setFilter] = createSignal('all');
+import { createRouterSignalSync } from './framework/index.js';
 
 const router = createRouterSignalSync({
-	set: setFilter,
+  set: setFilter,
+  map: {
+    '/': 'all',
+    '/active': 'active',
+    '/completed': 'completed',
+  },
+});
+```
+
+---
+
+## 4. Event Handling (EventBus)
+
+For application-level events that don't bubble through the DOM (like clearing todos), use the `EventBus`.
+
+```javascript
+import { EventBus } from './framework/index.js';
+
+// Subscribe
+const onClear = () => {
+  console.log('Clearing all data...');
+};
+
+EventBus.on('app:clear', onClear);
+
+// Emit
+EventBus.emit('app:clear');
+
+// Unsubscribe
+EventBus.off('app:clear', onClear);
+```
+
+---
+
+## 5. Application Lifecycle (`createApp`)
+
+`createApp` is the entry point for your application. It implements **Inversion of Control**: you provide the root component and container, and the framework manages the mounting and cleanup.
+
+```javascript
+import { createApp } from './framework/index.js';
+
+const app = createApp({
+  root: () => createElement('div', {}, 'Root Component'),
+  container: document.querySelector('#app')
+});
+
+// To stop the app and cleanup all reactive effects:
+app.unmount();
+```
+---
+
+## 6. Router Signal Sync: A Closer Look
+
+The `createRouterSignalSync` utility is a convenient way to bind URL hash paths directly to a signal. It abstracts away the manual callback management of `createRouter` and ensures that your signal always reflects the current route.
+- **Input validation**: `set` must be a function, and `map` must be a plain object.
+- **Unknown hashes**: if the current hash path is not present in `map` and you provide a `'/': ...` entry, the router will **fall back** to `#/` and the `'/': ...` value will be written to your signal. If you do not provide `'/': ...`, unknown hashes remain a no-op.
+
+#### Example: routing the TodoMVC filter
+
+The TodoMVC demo wires its `filter` slice of a `createStore` directly to the URL hash. Calling `router.start()` before mounting guarantees the correct filter is selected on the very first render, even when the page is opened on `#/active` or `#/completed`. Browser back/forward navigation reuses the same hashchange path:
+
+```javascript
+import { createRouterSignalSync, createStore, mount } from './framework/index.js';
+import { App } from './App.js';
+
+const store = createStore({
+	todos: [],
+	filter: 'all', // 'all' | 'active' | 'completed'
+});
+
+const router = createRouterSignalSync({
+	set: store.setFilter,
 	map: {
 		'/': 'all',
 		'/active': 'active',
@@ -155,52 +257,26 @@ const router = createRouterSignalSync({
 	},
 });
 
+// Start before mount so the filter signal is correct before the first render.
 router.start();
+mount(App(), document.querySelector('#app'));
 ```
 
-- **Input validation**: `set` must be a function, and `map` must be a plain object.
-- **Unknown hashes**: if the current hash path is not present in `map` and you provide a `'/': ...` entry, the router will **fall back** to `#/` and the `'/': ...` value will be written to your signal. If you do not provide `'/': ...`, unknown hashes remain a no-op.
+Filter links inside the app only need their `href` attribute set (`#/`, `#/active`, `#/completed`); the router handles the rest, keeping URL hash as the single source of truth for filter state.
 
-## Messaging (EventBus)
-
-For communication between distant components or decoupling business logic from the UI, use the global `EventBus`:
-
-```javascript
-import { EventBus } from './framework/index.js';
-
-// Listen for custom events
-EventBus.on('todo:clear-completed', () => {
-	// Logic to remove todos
-});
-
-// Emit events from anywhere
-EventBus.emit('todo:clear-completed');
-```
-
-## Advanced: ECS and Game Design
-
-For high-frequency workloads (like games) where reactive DOM updates might be too frequent, `mini-framework` provides an optional ECS (Entity-Component-System) extension.
-
-### Performance Philosophy
-- **Mutable Hot-Paths**: For simulation logic (physics, movement), use in-place mutation to avoid Garbage Collection (GC) pauses.
-- **Batched Rendering**: Sync state to the DOM once per frame within the `render` callback.
-- **Hybrid Reactivity**: Use Signals for the static UI (Menus, Scoreboards) and direct DOM references for high-motion entities.
-
-- **`fixedUpdate`**: Deterministic simulation loop.
-- **`render`**: Batched commit of entity states to the DOM.
-- **Reactive UI**: Stays responsible for static shell and HUD elements.
-
-For more details, see [HIGH-FREQUENCY-ARCHITECTURE.md](./HIGH-FREQUENCY-ARCHITECTURE.md).
+---
 
 ## Reference API
 
 | API | Description |
 |-----|-------------|
-| `createElement(tag, attrs, ...children)` | Create and return a DOM element with nested children. |
-| `createSignal(initialValue)` | Create a reactive getter/setter pair. |
-| `createEffect(fn)` | Run `fn` and rerun it when tracked signals change. |
-| `createStore(initialState)` | Optional higher-level store built on top of signals. |
-| `createRouter(routes)` | Register hash routes and start route handling. |
-| `createApp(options)` | Bootstrap the root app into a container. |
-| `EventBus` | App-level pub/sub event system. |
-| `ECSWorld / createLoop` | Optional performance helpers for fixed-step loops. |
+| `createElement(tag, attrs, ...children)` | Creates a real DOM element with reactive bindings. |
+| `mount(element, container)` | Appends an element to a container. |
+| `createSignal(initial)` | Returns a reactive getter/setter pair. |
+| `createEffect(fn)` | Runs a function and reruns it when its signal dependencies change. Example: `registerEffect(el, createEffect(() => update(el)));` |
+| `registerEffect(element, stop)` | Registers an effect stop function for cleanup during unmount. |
+| `createStore(initial)` | Creates a signal-based store from a plain object. |
+| `createRouter(routes)` | Simple hash router with manual callbacks. |
+| `createRouterSignalSync(options)` | Syncs hash routes directly to a signal. |
+| `EventBus` | Global pub/sub for decoupled messaging. |
+| `createApp(options)` | Bootstraps and manages the application lifecycle. |
