@@ -1,40 +1,72 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createElement } from '../src/framework/dom.js';
 import { createSignal } from '../src/framework/store.js';
 
 /**
  * Recursively collects all `.js` file paths under a directory.
+ *
  * @param {string} dir - Absolute directory path.
  * @returns {string[]}
  */
 function collectJsFiles(dir) {
 	return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-		const fullPath = `${dir}/${entry.name}`;
+		const fullPath = join(dir, entry.name);
 		if (entry.isDirectory()) return collectJsFiles(fullPath);
 		return entry.name.endsWith('.js') ? [fullPath] : [];
 	});
 }
 
-/**
- * DOM-string manipulation patterns that bypass surgical reactive updates.
- * All three parse or replace HTML in bulk, which is exactly what RQ1 forbids.
- */
-const DANGEROUS_DOM_STRING_PATTERNS = ['innerHTML', 'outerHTML', 'insertAdjacentHTML'];
+// Resolve through `process.cwd()` rather than `import.meta.url` because
+// happy-dom (the Vitest environment) intercepts `URL` such that
+// `new URL(..., import.meta.url).pathname` returns the URL path, not the
+// filesystem path — `readdirSync` would then throw `ENOENT`. Vitest runs from
+// the project root, so `process.cwd()` resolves correctly. This mirrors the
+// convention already in `tests/compliance.test.js`.
+const FRAMEWORK_DIR = join(process.cwd(), 'src/framework');
+const TODOAPP_DIR = join(process.cwd(), 'src/todoapp');
 
 /**
- * Asserts that no file in `files` contains any of the dangerous patterns.
- * Naïve `includes` check — this codebase contains no legitimate doc-comments
- * mentioning these properties, so false positives are not a concern.
+ * DOM-string manipulation patterns that bypass surgical reactive updates.
+ * Each parses or replaces HTML in bulk, which is exactly what RQ1 forbids.
+ */
+const DANGEROUS_DOM_STRING_PATTERNS = [
+	'innerHTML',
+	'outerHTML',
+	'insertAdjacentHTML',
+	'document.write',
+	'DOMParser',
+	'createContextualFragment',
+];
+
+/**
+ * Strips `// line` and `/* block *\/` comments from a JS source string.
+ *
+ * Naïve regex — does not understand string-literal context, so a string that
+ * happens to contain `//` or `/*` will be partly elided. Acceptable for this
+ * codebase (no such strings exist) and prevents false positives from
+ * documentation comments that legitimately mention `innerHTML` etc.
+ *
+ * @param {string} src
+ * @returns {string}
+ */
+function stripComments(src) {
+	return src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+}
+
+/**
+ * Asserts that no file in `files` contains any of the dangerous patterns
+ * outside of comments.
  *
  * @param {string[]} files
  */
 function assertNoDangerousDomStrings(files) {
 	expect(files.length).toBeGreaterThan(0);
 	for (const file of files) {
-		const src = readFileSync(file, 'utf-8');
+		const codeOnly = stripComments(readFileSync(file, 'utf-8'));
 		for (const pattern of DANGEROUS_DOM_STRING_PATTERNS) {
-			expect(src, `${file} must not reference ${pattern}`).not.toContain(pattern);
+			expect(codeOnly, `${file} must not reference ${pattern}`).not.toContain(pattern);
 		}
 	}
 }
@@ -42,15 +74,11 @@ function assertNoDangerousDomStrings(files) {
 describe('A10 — render smoke test (no innerHTML / outerHTML / insertAdjacentHTML)', () => {
 	describe('static: source files do not use bulk DOM-string mutation', () => {
 		it('no framework file uses dangerous DOM-string patterns', () => {
-			assertNoDangerousDomStrings(
-				collectJsFiles(new URL('../src/framework', import.meta.url).pathname),
-			);
+			assertNoDangerousDomStrings(collectJsFiles(FRAMEWORK_DIR));
 		});
 
 		it('no todoapp file uses dangerous DOM-string patterns', () => {
-			assertNoDangerousDomStrings(
-				collectJsFiles(new URL('../src/todoapp', import.meta.url).pathname),
-			);
+			assertNoDangerousDomStrings(collectJsFiles(TODOAPP_DIR));
 		});
 	});
 

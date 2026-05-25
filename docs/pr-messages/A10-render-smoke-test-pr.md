@@ -16,7 +16,9 @@ Implements the A10 render smoke test proving that bulk DOM-string mutation APIs 
 ## 💡 Technical Decisions
 
 - **Static scan over runtime innerHTML spy**: `vi.spyOn(Element.prototype, 'innerHTML', 'set')` is not supported for accessor properties in the test environment. The static scan (`readFileSync` + `String.prototype.includes`) is simpler and stronger — it proves the property is never *referenced* in source, not just that it wasn't called in one test run.
-- **Cover all bulk-string mutation paths, not just `innerHTML`**: The spirit of RQ1 ("surgical DOM updates, no VDOM") extends to `outerHTML` (replaces the whole element) and `insertAdjacentHTML` (bulk HTML parsing). The scan checks all three patterns.
+- **`process.cwd()` for path resolution, not `import.meta.url`**: Vitest runs tests under happy-dom, where `URL` is intercepted such that `new URL('../src/framework', import.meta.url).pathname` returns the URL path (e.g. `/src/framework`) rather than the filesystem path — `readdirSync` then throws `ENOENT`. `fileURLToPath` fails for the same reason (the URL is not `file:`-scheme under happy-dom). `process.cwd()` resolves correctly in this environment and mirrors the convention already used in `tests/compliance.test.js`.
+- **Comment-stripping before substring scan**: Raw `String.prototype.includes` would false-positive on doc-comments like `// surgical updates only — never assign to innerHTML` (very plausible in a framework that intentionally avoids these APIs). The scan strips `//` line and `/* */` block comments before matching. The strip regex doesn't understand string-literal context, but no source file in this project contains string literals with `//` or `/*`, so it's a safe shortcut here.
+- **Cover all bulk-string mutation paths**: The spirit of RQ1 extends beyond `innerHTML` — `outerHTML`, `insertAdjacentHTML`, `document.write`, `DOMParser`, and `Range.createContextualFragment` all bypass surgical reactive updates. The scan blocks all six.
 - **Node identity as the runtime proof**: If `innerHTML` were used for reactive text updates, the text node would be destroyed and replaced by a brand-new one. Asserting `el.childNodes[0] === originalTextNode` (same object reference before and after a signal update) makes this provable without any mocking infrastructure — and it generalises to attribute updates too: an existing child element placed inside before the update must still be the same reference after.
 - **Repeated-update test**: A single update could happen to leave the node alone by coincidence; updating the signal five times in a row and asserting the same text node survives each is stronger evidence of stable surgical mutation.
 - **Cover every attribute path**: `className`, `style`, and boolean attributes (`disabled`) each go through different branches in `setNonEventAttribute`. All three are exercised under reactive bindings to prove every branch preserves children.
@@ -27,16 +29,18 @@ Implements the A10 render smoke test proving that bulk DOM-string mutation APIs 
 
 ### Automated Tests
 
-- [x] `bun test` passes — 138/138 tests across 11 files. Zero regressions.
-- [x] `bun run lint` (Biome) passes — 31 files checked, no fixes applied.
-- [x] 12 new tests in `tests/renderSmoke.test.js`.
+- [x] `bun run test` (Vitest) passes — **198/198 tests across 15 files**. Zero regressions.
+- [x] `bun run lint` (Biome) passes — 37 files checked, no fixes applied.
+- [x] **12 new tests** in `tests/renderSmoke.test.js`, all passing under Vitest/happy-dom.
+
+> Note on test runner: this project's `test` script is `bunx vitest run`, which runs under happy-dom. An earlier revision of this PR used `URL.pathname` for path resolution, which works under bun's native test runner but throws `ENOENT` under happy-dom — fixed in this revision by using `path.join(process.cwd(), ...)`.
 
 ### Test Scenarios
 
 | Scenario | Result |
 |---|---:|
-| No `innerHTML` / `outerHTML` / `insertAdjacentHTML` in `src/framework/**/*.js` | ✅ |
-| No `innerHTML` / `outerHTML` / `insertAdjacentHTML` in `src/todoapp/**/*.js` | ✅ |
+| No `innerHTML` / `outerHTML` / `insertAdjacentHTML` / `document.write` / `DOMParser` / `createContextualFragment` in `src/framework/**/*.js` | ✅ |
+| No `innerHTML` / `outerHTML` / `insertAdjacentHTML` / `document.write` / `DOMParser` / `createContextualFragment` in `src/todoapp/**/*.js` | ✅ |
 | Reactive text update mutates the existing text node in place (same object reference) | ✅ |
 | Repeated reactive text updates keep reusing the same text node across 5 successive setter calls | ✅ |
 | Reactive text update does not alter child node count | ✅ |
@@ -50,12 +54,12 @@ Implements the A10 render smoke test proving that bulk DOM-string mutation APIs 
 
 ### Manual Audit (against `docs/audit.md`)
 
-- [x] RQ1 (Inversion of control): Framework owns the update loop — no `innerHTML`, `outerHTML`, or `insertAdjacentHTML` escape hatch exists in the codebase, and every reactive-update branch (text, className, style, boolean attribute) is proven surgical.
+- [x] RQ1 (Inversion of control): Framework owns the update loop — no bulk DOM-string mutation API (`innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `DOMParser`, `createContextualFragment`) appears in source, and every reactive-update branch (text, className, style, boolean attribute) is proven surgical via node-identity assertions.
 - [x] AQ19 (Good practices): Zero runtime deps, lint clean, zero regressions.
 
 ## 📦 Artifacts
 
-- **Test output**: 138 pass, 0 fail
+- **Test output**: 198 pass, 0 fail (12 new in `renderSmoke.test.js`)
 - **Lint output**: No fixes applied
 - **Tests**: [`tests/renderSmoke.test.js`](../../tests/renderSmoke.test.js)
 
