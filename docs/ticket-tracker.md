@@ -145,7 +145,7 @@ This repository does not implement any single downstream application as a requir
 | C06 | ⬜ | **Filter Routing**: Implement logic that filters the visible todo list based on state signal: 'All', 'Active' (uncompleted), or 'Completed'. Apply `.selected` class to links. | M | C01, C02, B03 | AQ12, AQ13 |
 | C07 | ✅ | **Hash Synchronization**: Ensure clicking filter links updates `location.hash` and that browser back/forward buttons correctly update the UI filter state. | S | C06, B04 | AQ16 |
 | C08 | ✅ | **Clear Completed**: Implement '.clear-completed' button. Hidden if no completed items. Removes all items with `completed: true` from the state. | M | C02, C06 | AQ14, AQ15 |
-| C09 | ⬜ | **Double-Click Edit**: Double-clicking a task label must add `.editing` class to the `li`. Focus the `.edit` input immediately. UI must reflect pending changes. | L | C01, C02, B02 | AQ18 |
+| C09 | ✅ | **Double-Click Edit**: Double-clicking a task label must add `.editing` class to the `li`. Focus the `.edit` input immediately. UI must reflect pending changes. | L | C01, C02, B02 | AQ18 |
 | C10 | ⬜ | **Edit Commitment**: On 'Enter' or 'Blur' in edit mode, save trimmed value. If empty after trimming, remove the todo entirely. Remove `.editing` class. | M | C09 | AQ18 |
 | C11 | ⬜ | **Edit Cancel**: On 'Escape' key while editing, revert to original text value and exit edit mode without triggering a state update for the description. | S | C09 | AQ18 |
 | A09 | ⬜ | **Core Unit Tests**: Write Vitest suites for `dom.js` (createElement/mount) and `store.js` (createSignal/createEffect/createStore) with 100% logic coverage. | M | A02..A08 | RQ2, RQ4, AQ19 |
