@@ -9,14 +9,16 @@ title: "feat(C): Double-Click Edit Entry"
 Implemented the C09 double-click edit entry for TodoMVC. Double-clicking a todo
 `<label>` now flips the row into edit mode: the `<li>` gains the `.editing`
 class, the `.edit` input is seeded with the current todo text and immediately
-focused, and subsequent unrelated store updates no longer clobber the user's
-pending input. Commit (C10) and cancel (C11) remain out of scope for this PR.
+focused, and unrelated store updates no longer clobber the user's pending input.
+Commit (C10) and cancel (C11) behavior remain out of scope and are deferred to
+their own tickets.
 
 ## 🛠️ Key Changes
-- **src/todoapp/store.js**: Added an `editingId` signal plus `setEditingId` setter — UI-only state kept outside `todoStore` since it is not persisted TodoMVC data.
+- **src/todoapp/store.js**: Added an `editingId` signal plus `setEditingId` setter — UI-only state kept outside `todoStore` since edit mode is transient.
 - **src/todoapp/components/TodoItem.js**: Wired the `<label>` through declarative `onDblClick` so double-click sets `editingId` to the row's stable ID.
-- **src/todoapp/components/MainSection.js**: Read `editingId()` inside the list effect; the keyed list sync now applies both `completed` and `editing` classes, leaves `.edit.value` untouched while a row is in edit mode, and focuses `.edit` on the transition into edit mode.
+- **src/todoapp/components/MainSection.js**: Read `editingId()` inside the list effect; keyed list sync now applies both `completed` and `editing` classes, leaves `.edit.value` untouched while a row is in edit mode, focuses `.edit` on the transition into edit mode, and scopes the cached `<label>` lookup under `.view` for structural consistency.
 - **tests/todoDoubleClickEdit.test.js**: New focused C09 test file covering class application, focus delivery, value seeding, completed+editing co-existence, pending-edit preservation, and edit-target migration between rows.
+- **docs/ticket-tracker.md**: Flipped C09 status from ⬜ to ✅.
 
 ## 💡 Technical Decisions
 - **Edit State Outside `todoStore`**: `editingId` is a free-standing signal because edit mode is transient UI state. Putting it in `todoStore` would have polluted the persistable data shape and forced extra resets in every flow test.
@@ -34,7 +36,7 @@ pending input. Commit (C10) and cancel (C11) remain out of scope for this PR.
 
 ### Manual Audit (against `docs/audit.md`)
 - [x] AQ18 (entry path): Double-click on a `<label>` enters edit mode; `.editing` class lands on the `<li>`, `.edit` is focused, and the input value reflects the committed todo text.
-- [x] AQ18 (commit/cancel): Out of scope for C09 — covered by C10 / C11.
+- [ ] AQ18 (commit/cancel): Not Applicable — covered by C10 (`Enter`/blur commit) and C11 (`Escape` cancel).
 
 ## 📦 Artifacts
 - **Test Output**: `bun run test` → `Test Files 15 passed (15)`, `Tests 192 passed (192)`.
@@ -43,5 +45,6 @@ pending input. Commit (C10) and cancel (C11) remain out of scope for this PR.
 ---
 
 ### 🚀 Next Steps
-C10 wires `Enter` / blur to commit the trimmed value (deleting on empty) and clear
-the `.editing` class. C11 follows with `Escape` to cancel without writing back.
+C10 wires `Enter` / blur to commit the trimmed value (deleting the todo on empty)
+and clear the `.editing` class. C11 follows with `Escape` to cancel without
+writing the edited text back to the store.
