@@ -1,5 +1,5 @@
 import { createElement } from '../../framework/index.js';
-import { FILTERS, todoStore } from '../store.js';
+import { clearCompleted, FILTERS, todoStore } from '../store.js';
 
 /**
  * Checks whether the app has any todos.
@@ -23,6 +23,42 @@ function hasTodos() {
  */
 function countActiveTodos() {
 	return todoStore.todos().filter(({ completed }) => !completed).length;
+}
+
+/**
+ * Counts todos that have been marked complete.
+ *
+ * Reading `todoStore.todos()` inside a reactive binding subscribes the binding
+ * to future todo changes so `.clear-completed` visibility updates automatically.
+ *
+ * @returns {number} Number of todos where `completed` is true.
+ */
+function countCompletedTodos() {
+	return todoStore.todos().filter(({ completed }) => completed).length;
+}
+
+/**
+ * Builds the inline style object that controls `.clear-completed` visibility.
+ *
+ * TodoMVC hides the button when there are no completed todos. The button stays
+ * in the DOM for structure compliance; only its display style changes.
+ *
+ * @returns {{ display: string }} Style object consumed by `createElement`.
+ */
+function clearCompletedVisibilityStyle() {
+	return {
+		display: countCompletedTodos() > 0 ? '' : 'none',
+	};
+}
+
+/**
+ * Handles the `.clear-completed` button click.
+ *
+ * The store owns the removal logic, so the component only delegates without
+ * touching the todos array directly.
+ */
+function handleClearCompleted() {
+	clearCompleted();
 }
 
 /**
@@ -124,6 +160,14 @@ export function Footer() {
 				),
 			),
 		),
-		createElement('button', { class: 'clear-completed' }, 'Clear completed'),
+		createElement(
+			'button',
+			{
+				class: 'clear-completed',
+				style: clearCompletedVisibilityStyle,
+				onClick: handleClearCompleted,
+			},
+			'Clear completed',
+		),
 	);
 }
