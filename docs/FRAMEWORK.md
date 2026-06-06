@@ -4,7 +4,7 @@ title: Overview
 
 # mini-framework Overview
 
-`mini-framework` is a zero-dependency JavaScript micro-framework designed for building high-performance, reactive user interfaces. It prioritizes **Fine-Grained Reactivity** over Virtual DOM (VDOM) diffing, resulting in surgical, tightly optimized DOM updates.
+`mini-framework` is a zero-dependency JavaScript micro-framework designed for building high-performance, reactive user interfaces. It prioritizes **Fine-Grained Reactivity** over Virtual DOM (VDOM) diffing, resulting in surgical DOM updates scoped to direct subscribers.
 
 ## Core Philosophy: No Virtual DOM
 
@@ -12,7 +12,7 @@ Unlike popular frameworks that use a Virtual DOM to compare and patch trees, `mi
 
 ### Why this matters:
 - **Zero Reconciliation Overhead**: No heavy tree-walking or object-comparison logic runs during updates.
-- **O(1) Update Complexity**: The cost of updating a piece of data is proportional to the number of its direct subscribers, not the size of the component tree.
+- **Direct-Subscriber Updates**: Update cost scales with the number of direct subscribers, not the size of the component tree.
 - **Predictable Performance**: Updates are synchronous and surgical, making the framework ideal for both high-frequency workloads (like games) and complex business logic.
 
 ## Key Features
@@ -64,7 +64,7 @@ The framework uses `createElement` to build DOM structures. It returns a standar
 Elements can be nested to form complex trees. `createElement` accepts a tag name, an attributes object, and any number of children (strings, numbers, or other elements).
 
 ```javascript
-import { createElement, mount } from './framework/index.js';
+import { createElement } from '../src/framework/index.js';
 
 const header = createElement(
   'header',
@@ -87,6 +87,8 @@ Standard HTML attributes, IDs, and classes (`className`) are passed through the 
 Events are bound using the `on*` convention. These are converted to real `addEventListener` calls on the element.
 
 ```javascript
+import { createElement } from '../src/framework/index.js';
+
 const button = createElement(
   'button',
   { onClick: () => console.log('Button clicked!') },
@@ -104,7 +106,7 @@ Reactivity is powered by Signals. A Signal is a wrapper around a value that trac
 Returns a `[getter, setter]` pair. 
 
 ```javascript
-import { createSignal } from './framework/index.js';
+import { createSignal } from '../src/framework/index.js';
 
 const [count, setCount] = createSignal(0);
 
@@ -117,7 +119,9 @@ setCount(prev => prev + 1);
 Automatically tracks dependencies. If a signal is read inside an effect, the effect will rerun whenever that signal changes.
 
 ```javascript
-import { createEffect } from './framework/index.js';
+import { createEffect } from '../src/framework/index.js';
+
+const [count, setCount] = createSignal(0);
 
 createEffect(() => {
   console.log(`Current count is: ${count()}`);
@@ -130,6 +134,8 @@ When creating effects outside `createElement`, register them for cleanup: `regis
 Passing a function (or a signal getter) as an attribute or child to `createElement` creates a reactive binding. Only that specific attribute or text node will update when the signal changes.
 
 ```javascript
+import { createSignal, createElement } from '../src/framework/index.js';
+
 const [label, setLabel] = createSignal('Hello');
 
 // The text node inside <span> is reactive
@@ -142,7 +148,7 @@ setLabel('World'); // Only the text node changes; <span> is preserved.
 A helper to manage multiple signals as a single object. It maps keys to getters and generates `setKey` setters.
 
 ```javascript
-import { createStore } from './framework/index.js';
+import { createStore } from '../src/framework/index.js';
 
 const store = createStore({ todos: [], filter: 'all' });
 
@@ -160,7 +166,9 @@ The router synchronizes the URL hash with application state.
 Maps hash fragments to callback functions.
 
 ```javascript
-import { createRouter } from './framework/index.js';
+import { createRouter } from '../src/framework/index.js';
+
+const [filter, setFilter] = createSignal('all');
 
 const router = createRouter({
   '/': () => setFilter('all'),
@@ -175,7 +183,7 @@ router.start();
 A specialized utility that directly updates a signal based on the current route.
 
 ```javascript
-import { createRouterSignalSync } from './framework/index.js';
+import { createRouterSignalSync } from '../src/framework/index.js';
 
 const router = createRouterSignalSync({
   set: setFilter,
@@ -194,7 +202,7 @@ const router = createRouterSignalSync({
 For application-level events that don't bubble through the DOM (like clearing todos), use the `EventBus`.
 
 ```javascript
-import { EventBus } from './framework/index.js';
+import { EventBus } from '../src/framework/index.js';
 
 // Subscribe
 const onClear = () => {
@@ -217,7 +225,7 @@ EventBus.off('app:clear', onClear);
 `createApp` is the entry point for your application. It implements **Inversion of Control**: you provide the root component and container, and the framework manages the mounting and cleanup.
 
 ```javascript
-import { createApp } from './framework/index.js';
+import { createApp, createElement } from '../src/framework/index.js';
 
 const app = createApp({
   root: () => createElement('div', {}, 'Root Component'),
