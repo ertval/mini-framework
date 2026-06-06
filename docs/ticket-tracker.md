@@ -121,7 +121,7 @@ This repository does not implement any single downstream application as a requir
 | B04 | ✅ | **Router Signal Sync**: Add utility to automatically update a state signal based on route changes (e.g., updating a `filter` signal when URL changes). | S | B03, A06 | RQ3, RQ4 |
 | B05 | ✅ | **Internal Route Fallbacks**: Ensure router handles unknown hashes by redirecting to a default path (typically `#/`). Normalize trailing slashes. | S | B03 | RQ3 |
 | A08 | ✅ | **Inversion of Control Contract**: Implement bootstrapper where framework owns the loop. User provides a 'setup' fn that returns components, framework manages the DOM lifecycle. | M | A02, A05 | RQ1 |
-| A10 | ⬜ | **Render Smoke Test**: Create a test proving that manual `innerHTML` manipulation is not used; all updates must flow through state signals and surgical DOM updates. | S | A08 | RQ1 |
+| A10 | ✅ | **Render Smoke Test**: Create a test proving that manual `innerHTML` manipulation is not used; all updates must flow through state signals and surgical DOM updates. | S | A08 | RQ1 |
 
 ## Sprint 2 — TodoMVC Structure and Core Behaviors
 
@@ -166,7 +166,7 @@ This repository does not implement any single downstream application as a requir
 | D04 | ✅ | **Interactive Examples**: Add copy-pasteable snippets for `createElement`, signal usage, and router setup to `docs/FRAMEWORK.md`. (RQ9/AQ4 compliant). | M | D03 | RQ9, AQ4 |
 | D05 | ✅ | **Internal Mechanics Guide**: Write a 'How it Works' section in the docs explaining fine-grained reactivity and the 'no VDOM' surgical update approach. | M | D03 | RQ10, AQ5 |
 | D09 | ✅ | **Traceability Matrix**: Keep Requirements Coverage Matrix accurate as tickets land. Do not mark incomplete coverage as implemented. | S | - | RQ1..RQ14 |
-| D10 | ⬜ | **Gate G1 Execution**: Formal sign-off for Framework Core. Run all core tests and verify exported API signatures. | S | Phase 1 complete | RQ1..RQ5 |
+| D10 | ✅ | **Gate G1 Execution**: Formal sign-off for Framework Core. Run all core tests and verify exported API signatures. | S | Phase 1 complete | RQ1..RQ5 |
 | D11 | ⬜ | **Gate G2 Execution**: Formal sign-off for Documentation. Verify all markdown files exist and contain required sections/examples. | S | D03..D06 | RQ7..RQ10, AQ2..AQ5 |
 | D12 | ⬜ | **Gate G3 Execution**: Formal sign-off for TodoMVC. Pass all AQ IDs and verify pixel-perfect class/ID structure. | S | Phase 2 + Phase 3 complete | RQ6, RQ14, AQ6..AQ18 |
 | D13 | ⬜ | **Gate G4 Execution**: Final zero-dependency check. verify `bun run test` and `bun run lint` pass in a clean environment. | S | D02, D07, D08 | AQ1, AQ19 |
@@ -197,6 +197,7 @@ Pass criteria:
 Evidence:
 - `bun test` output includes passing framework suites.
 - `src/framework/` exports align with documentation.
+- Sign-off report: `docs/pr-messages/D10-GateG1Execution-pr.md`.
 
 ### Gate G2 - Documentation Gate (Required)
 
