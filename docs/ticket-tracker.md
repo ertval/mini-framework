@@ -8,7 +8,7 @@
 
 # mini-framework Ticket Tracker
 
-Last refreshed: 2026-05-20
+Last refreshed: 2026-06-07
 
 > **Note — A03 ticket management**: `mount` was implemented inside the A02 PR (`medvall/A02`) without a dedicated A03 branch or PR. The implementation and tests are correct, but the ticket was never formally closed. A dedicated `medvall/A03` PR was raised retroactively to acknowledge this and update the tracker.
 
@@ -143,6 +143,7 @@ This repository does not implement any single downstream application as a requir
 | ID | Status | Ticket | Size | Deps | Coverage |
 |----|--------|--------|------|------|----------|
 | C06 | ✅ | **Filter Routing**: Implement logic that filters the visible todo list based on state signal: 'All', 'Active' (uncompleted), or 'Completed'. Apply `.selected` class to links. | M | C01, C02, B03 | AQ12, AQ13 |
+| C06 | ✅ | **Filter Routing**: Implement logic that filters the visible todo list based on state signal: 'All', 'Active' (uncompleted), or 'Completed'. Apply `.selected` class to links. | M | C01, C02, B03 | AQ12, AQ13 |
 | C07 | ✅ | **Hash Synchronization**: Ensure clicking filter links updates `location.hash` and that browser back/forward buttons correctly update the UI filter state. | S | C06, B04 | AQ16 |
 | C08 | ✅ | **Clear Completed**: Implement '.clear-completed' button. Hidden if no completed items. Removes all items with `completed: true` from the state. | M | C02, C06 | AQ14, AQ15 |
 | C09 | ⬜ | **Double-Click Edit**: Double-clicking a task label must add `.editing` class to the `li`. Focus the `.edit` input immediately. UI must reflect pending changes. | L | C01, C02, B02 | AQ18 |
@@ -176,7 +177,7 @@ This repository does not implement any single downstream application as a requir
 
 | ID | Status | Ticket | Size | Deps | Coverage |
 |----|--------|--------|------|------|----------|
-| B09 | ⬜ | **ECS World & Systems**: Implement `ECSWorld` class. Support entity creation, component attachment, and systems that process specific component combinations. | L | A01 | AQ20, AQ23 |
+| B09 | ✅ | **ECS World & Systems**: Implement `ECSWorld` class. Support entity creation, component attachment, and systems that process specific component combinations. | L | A01 | AQ20, AQ23 |
 | B10 | ⬜ | **Deterministic Timestep**: Implement a fixed-update game loop (`ecs.js`) that decoupled simulation from rendering (RequestAnimationFrame). Test for frame stability. | M | B09 | AQ20, AQ23 |
 | B08 | ⬜ | **Batching Optimization**: Implement optional microtask batching for state updates, coalescing multiple signal changes into a single DOM commit phase. | M | B01..B04 | AQ24 |
 | A11 | ⬜ | **Performance Hot-paths**: Optimize signal listener cleanup (memory leaks) and add checks to minimize DOM re-paints for large lists. | M | A09 | AQ20, AQ23 |

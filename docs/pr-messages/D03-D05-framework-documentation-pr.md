@@ -34,10 +34,10 @@ This PR delivers a complete documentation overhaul for the `mini-framework`, ful
 - [x] AQ5: Pass (Explanation of "No VDOM" and surgical updates included).
 
 ## 📦 Artifacts
-- **Updated Documentation**: [FRAMEWORK.md](file:///home/ertval/code/zone-modules/mini-framework/docs/FRAMEWORK.md)
+- **Updated Documentation**: [FRAMEWORK.md](../FRAMEWORK.md)
 
 ---
 
 ### 🚀 Next Steps
-- Implement `D09` (Traceability Matrix) to map all implemented features to requirements.
+- Keep `D09` (Traceability Matrix) current as tickets land.
 - Proceed to documentation sign-off gate (`D11`).
