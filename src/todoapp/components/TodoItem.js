@@ -1,5 +1,5 @@
 import { createElement } from '../../framework/index.js';
-import { removeTodo, toggleTodo } from '../store.js';
+import { removeTodo, setEditingId, toggleTodo } from '../store.js';
 
 /**
  * Handles a checkbox change for one todo item.
@@ -26,11 +26,26 @@ function handleTodoDestroy(id) {
 }
 
 /**
+ * Handles the double-click that puts one todo row into edit mode.
+ *
+ * Edit mode is a single, application-wide UI flag, so this only marks the active
+ * ID. The actual `.editing` class and `.edit` focus are applied by `MainSection`
+ * as part of the reactive list sync — that way the transition still works after
+ * filter changes or other re-renders.
+ *
+ * @param {number} id - Stable todo ID from the TodoMVC store.
+ */
+function handleTodoStartEdit(id) {
+	setEditingId(id);
+}
+
+/**
  * Builds the official TodoMVC DOM structure for a single todo row.
  *
- * C04 only wires the checkbox and destroy button. The `.edit` input is included
- * because the SDS requires it in each todo item, but edit behavior belongs to
- * later tickets C09-C11.
+ * C04 wired the checkbox and destroy button. C09 adds the double-click on the
+ * `<label>` that enters edit mode; the `.editing` class on the `<li>` and the
+ * focus transition for `.edit` are driven from `MainSection` so they survive
+ * filter changes and other re-renders.
  *
  * @param {{ id: number, text: string, completed: boolean }} todo - Todo data from the shared store.
  * @returns {HTMLLIElement} A TodoMVC `<li>` item.
@@ -48,7 +63,7 @@ export function TodoItem(todo) {
 				checked: todo.completed,
 				onChange: () => handleTodoToggle(todo.id),
 			}),
-			createElement('label', {}, todo.text),
+			createElement('label', { onDblClick: () => handleTodoStartEdit(todo.id) }, todo.text),
 			createElement('button', {
 				class: 'destroy',
 				onClick: () => handleTodoDestroy(todo.id),

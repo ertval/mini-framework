@@ -1,4 +1,4 @@
-import { createStore } from '../framework/index.js';
+import { createSignal, createStore } from '../framework/index.js';
 
 export const FILTERS = Object.freeze({
 	ALL: 'all',
@@ -10,6 +10,29 @@ export const todoStore = createStore({
 	todos: [],
 	filter: FILTERS.ALL,
 });
+
+const [editingIdSignal, setEditingIdSignal] = createSignal(null);
+
+/**
+ * Reactive accessor for the todo ID currently in edit mode, or null when none.
+ *
+ * Edit mode is UI-only state, so it is intentionally kept outside `todoStore` —
+ * which models persisted TodoMVC data — and reset across tests through
+ * `setEditingId(null)`.
+ *
+ * @type {() => number | null}
+ */
+export const editingId = editingIdSignal;
+
+/**
+ * Sets the todo ID that should enter edit mode, or null to exit edit mode.
+ *
+ * Stable IDs are used (not array positions) so the editing UI remains correct
+ * after filters or deletions reorder the visible list.
+ *
+ * @type {(next: number | null) => void}
+ */
+export const setEditingId = setEditingIdSignal;
 
 // Starts at 1 so every todo receives a stable numeric ID that can be used by actions.
 let nextTodoId = 1;

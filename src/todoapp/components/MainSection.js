@@ -1,5 +1,5 @@
 import { createEffect, createElement, registerEffect } from '../../framework/index.js';
-import { FILTERS, todoStore } from '../store.js';
+import { editingId, FILTERS, todoStore } from '../store.js';
 import { TodoItem } from './TodoItem.js';
 
 /**
@@ -77,10 +77,11 @@ function getTodoItemParts(todoItem) {
 	}
 
 	const toggle = findByClassName(todoItem, 'toggle');
-	const label = todoItem.getElementsByTagName('label')[0];
+	const view = findByClassName(todoItem, 'view');
+	const label = view !== null ? (view.getElementsByTagName('label')[0] ?? null) : null;
 	const edit = findByClassName(todoItem, 'edit');
 
-	if (toggle === null || label === undefined || edit === null) {
+	if (toggle === null || label === null || edit === null) {
 		throw new Error('MainSection: TodoItem row is missing required TodoMVC parts');
 	}
 
@@ -100,26 +101,40 @@ function getTodoItemParts(todoItem) {
  *
  * Active todos intentionally remove the class attribute instead of leaving
  * `class=""`, which keeps the generated markup closer to TodoMVC examples.
+ * While `isEditing` is true the `.edit` value is left alone so the user's
+ * pending text is not clobbered by unrelated store updates.
  *
  * @param {HTMLLIElement} todoItem - Existing keyed todo row.
  * @param {{ id: number, text: string, completed: boolean }} todo - Latest todo state.
+ * @param {boolean} isEditing - True when this row is the active edit target.
  */
-function updateTodoItem(todoItem, todo) {
+function updateTodoItem(todoItem, todo, isEditing) {
 	const parts = getTodoItemParts(todoItem);
 
+	const classNames = [];
+	if (todo.completed) classNames.push('completed');
+	if (isEditing) classNames.push('editing');
+
+	if (classNames.length > 0) {
+		todoItem.className = classNames.join(' ');
+	} else {
+		todoItem.removeAttribute('class');
+	}
+
 	if (todo.completed) {
-		todoItem.className = 'completed';
 		parts.toggle.checked = true;
 		parts.toggle.setAttribute('checked', 'true');
 	} else {
-		todoItem.removeAttribute('class');
 		parts.toggle.checked = false;
 		parts.toggle.removeAttribute('checked');
 	}
 
 	parts.label.textContent = todo.text;
-	parts.edit.value = todo.text;
-	parts.edit.setAttribute('value', todo.text);
+
+	if (!isEditing) {
+		parts.edit.value = todo.text;
+		parts.edit.setAttribute('value', todo.text);
+	}
 }
 
 /**
@@ -130,9 +145,10 @@ function updateTodoItem(todoItem, todo) {
  *
  * @param {HTMLUListElement} todoList - Stable list container.
  * @param {Array<{ id: number, text: string, completed: boolean }>} todos - Latest todo state.
+ * @param {number | null} currentEditingId - Stable ID of the row currently in edit mode, or null when none.
  * @param {Map<number, HTMLLIElement>} nodesById - Existing keyed row nodes.
  */
-function syncTodoList(todoList, todos, nodesById) {
+function syncTodoList(todoList, todos, currentEditingId, nodesById) {
 	const currentIds = new Set(todos.map(({ id }) => id));
 
 	for (const [id, node] of nodesById) {
@@ -147,9 +163,9 @@ function syncTodoList(todoList, todos, nodesById) {
 		if (node === undefined) {
 			node = TodoItem(todo);
 			nodesById.set(todo.id, node);
-		} else {
-			updateTodoItem(node, todo);
 		}
+
+		updateTodoItem(node, todo, todo.id === currentEditingId);
 
 		if (todoList.children[index] !== node) {
 			todoList.insertBefore(node, todoList.children[index] ?? null);
@@ -168,9 +184,31 @@ function syncTodoList(todoList, todos, nodesById) {
 function bindTodoList(todoList) {
 	// The map lives beside the effect so repeated signal updates can reuse keyed rows.
 	const nodesById = new Map();
+	// Tracked across runs so focus only fires on the transition into edit mode,
+	// not on every unrelated store update that re-syncs the list.
+	let previousEditingId = null;
 
 	const stop = createEffect(() => {
-		syncTodoList(todoList, visibleTodos(), nodesById);
+		const currentEditingId = editingId();
+		const todos = visibleTodos();
+		syncTodoList(todoList, todos, currentEditingId, nodesById);
+
+		if (currentEditingId !== null && currentEditingId !== previousEditingId) {
+			const node = nodesById.get(currentEditingId);
+			if (node !== undefined) {
+				const parts = getTodoItemParts(node);
+				const todo = todos.find(({ id }) => id === currentEditingId);
+				if (todo !== undefined) {
+					// Seed the input with the committed text so the user starts editing
+					// from the current value, not whatever was last typed and discarded.
+					parts.edit.value = todo.text;
+					parts.edit.setAttribute('value', todo.text);
+				}
+				parts.edit.focus();
+			}
+		}
+
+		previousEditingId = currentEditingId;
 	});
 	registerEffect(todoList, stop);
 }
