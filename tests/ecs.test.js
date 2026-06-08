@@ -1,5 +1,25 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ECSWorld } from '../src/framework/index.js';
+import { createLoop, ECSWorld } from '../src/framework/index.js';
+
+/** Test double that captures the latest rAF callback for manual frame advancement. */
+function createFrameScheduler() {
+	let callback = null;
+	let handle = 0;
+	return {
+		scheduleFrame(cb) {
+			callback = cb;
+			return ++handle;
+		},
+		cancelFrame(id) {
+			if (id === handle) callback = null;
+		},
+		advanceTo(timestampMs) {
+			const cb = callback;
+			callback = null;
+			cb?.(timestampMs);
+		},
+	};
+}
 
 describe('ecs.js (B09: ECSWorld)', () => {
 	describe('entities', () => {
@@ -375,6 +395,255 @@ describe('ecs.js (B09: ECSWorld)', () => {
 			world.addSystem({ components: ['Position', 'Position'], update });
 			world.runSystems(1);
 			expect(update).toHaveBeenCalledTimes(1);
+		});
+	});
+});
+
+describe('ecs.js (B10: createLoop — deterministic fixed timestep)', () => {
+	describe('validation', () => {
+		it('rejects non-object options', () => {
+			expect(() => createLoop(null)).toThrow(TypeError);
+		});
+
+		it('requires fixedUpdate and render callbacks', () => {
+			expect(() => createLoop({ fixedUpdate: () => undefined })).toThrow(TypeError);
+			expect(() => createLoop({ render: () => undefined })).toThrow(TypeError);
+		});
+
+		it('rejects non-positive or non-finite fps', () => {
+			const base = { fixedUpdate: () => undefined, render: () => undefined };
+			expect(() => createLoop({ ...base, fps: 0 })).toThrow(TypeError);
+			expect(() => createLoop({ ...base, fps: -1 })).toThrow(TypeError);
+			expect(() => createLoop({ ...base, fps: Number.NaN })).toThrow(TypeError);
+		});
+
+		it('rejects non-positive maxFrameTime', () => {
+			const base = { fixedUpdate: () => undefined, render: () => undefined };
+			expect(() => createLoop({ ...base, maxFrameTime: 0 })).toThrow(TypeError);
+		});
+	});
+
+	describe('lifecycle', () => {
+		it('start schedules rAF; stop cancels and prevents further ticks', () => {
+			const scheduler = createFrameScheduler();
+			const fixedUpdate = vi.fn();
+			const render = vi.fn();
+			const loop = createLoop({
+				fixedUpdate,
+				render,
+				scheduleFrame: scheduler.scheduleFrame.bind(scheduler),
+				cancelFrame: scheduler.cancelFrame.bind(scheduler),
+			});
+
+			expect(loop.isRunning).toBe(false);
+			loop.start();
+			expect(loop.isRunning).toBe(true);
+
+			scheduler.advanceTo(0);
+			scheduler.advanceTo(16.67);
+			expect(fixedUpdate).toHaveBeenCalled();
+			expect(render).toHaveBeenCalled();
+
+			loop.stop();
+			expect(loop.isRunning).toBe(false);
+
+			const updateCalls = fixedUpdate.mock.calls.length;
+			const renderCalls = render.mock.calls.length;
+			scheduler.advanceTo(100);
+			expect(fixedUpdate.mock.calls.length).toBe(updateCalls);
+			expect(render.mock.calls.length).toBe(renderCalls);
+		});
+
+		it('start is idempotent while already running', () => {
+			const scheduler = createFrameScheduler();
+			const loop = createLoop({
+				fixedUpdate: () => undefined,
+				render: () => undefined,
+				scheduleFrame: scheduler.scheduleFrame.bind(scheduler),
+				cancelFrame: scheduler.cancelFrame.bind(scheduler),
+			});
+
+			loop.start();
+			loop.start();
+			scheduler.advanceTo(0);
+			scheduler.advanceTo(16.67);
+			loop.stop();
+			expect(loop.isRunning).toBe(false);
+		});
+
+		it('exposes fps and fixedDt derived from configuration', () => {
+			const loop = createLoop({
+				fps: 30,
+				fixedUpdate: () => undefined,
+				render: () => undefined,
+			});
+			expect(loop.fps).toBe(30);
+			expect(loop.fixedDt).toBeCloseTo(1 / 30);
+		});
+	});
+
+	describe('frame stability', () => {
+		/** 50 Hz + 20 ms frames — exact integer math, no 1000/60 float drift. */
+		const FPS = 50;
+		const FRAME_MS = 20;
+
+		function runChunkedFrames(frameMsChunks) {
+			const scheduler = createFrameScheduler();
+			const fixedUpdate = vi.fn();
+			const render = vi.fn();
+			const loop = createLoop({
+				fps: FPS,
+				fixedUpdate,
+				render,
+				scheduleFrame: scheduler.scheduleFrame.bind(scheduler),
+				cancelFrame: scheduler.cancelFrame.bind(scheduler),
+			});
+
+			loop.start();
+			let elapsed = 0;
+			scheduler.advanceTo(0);
+			for (const chunk of frameMsChunks) {
+				elapsed += chunk;
+				scheduler.advanceTo(elapsed);
+			}
+			loop.stop();
+
+			return { fixedUpdate, render };
+		}
+
+		it('produces the same fixedUpdate count for equal elapsed time regardless of frame chunking', () => {
+			// 200 ms total at 50 Hz → exactly ten fixed steps
+			const fine = runChunkedFrames(Array(10).fill(FRAME_MS));
+			const coarse = runChunkedFrames(Array(5).fill(FRAME_MS * 2));
+
+			expect(fine.fixedUpdate.mock.calls.length).toBe(10);
+			expect(coarse.fixedUpdate.mock.calls.length).toBe(10);
+			expect(fine.fixedUpdate.mock.calls.length).toBe(coarse.fixedUpdate.mock.calls.length);
+		});
+
+		it('passes a constant fixed dt to every simulation step', () => {
+			const { fixedUpdate } = runChunkedFrames(Array(10).fill(FRAME_MS));
+			const expectedDt = 1 / FPS;
+			for (const [dt] of fixedUpdate.mock.calls) {
+				expect(dt).toBeCloseTo(expectedDt);
+			}
+		});
+
+		it('calls render once per animation frame, not per fixed step', () => {
+			const { fixedUpdate, render } = runChunkedFrames([FRAME_MS, FRAME_MS, FRAME_MS]);
+			expect(fixedUpdate.mock.calls.length).toBe(3);
+			expect(render.mock.calls.length).toBe(3);
+		});
+
+		it('passes extrapolation in [0, 1) between fixed steps', () => {
+			const { render } = runChunkedFrames([FRAME_MS, FRAME_MS / 2]);
+			for (const [extrapolation] of render.mock.calls) {
+				expect(extrapolation).toBeGreaterThanOrEqual(0);
+				expect(extrapolation).toBeLessThan(1);
+			}
+		});
+
+		it('caps oversized frame deltas to avoid spiral-of-death catch-up storms', () => {
+			const scheduler = createFrameScheduler();
+			const fixedUpdate = vi.fn();
+			const loop = createLoop({
+				fps: 60,
+				maxFrameTime: 0.1,
+				fixedUpdate,
+				render: () => undefined,
+				scheduleFrame: scheduler.scheduleFrame.bind(scheduler),
+				cancelFrame: scheduler.cancelFrame.bind(scheduler),
+			});
+
+			loop.start();
+			scheduler.advanceTo(0);
+			scheduler.advanceTo(5000);
+			loop.stop();
+
+			expect(fixedUpdate.mock.calls.length).toBeLessThanOrEqual(6);
+		});
+	});
+
+	describe('ECSWorld integration', () => {
+		it('advances simulation deterministically via fixedUpdate + runSystems', () => {
+			const world = new ECSWorld();
+			const e = world.createEntity();
+			world.addComponent(e, 'Position', { x: 0, y: 0 });
+			world.addComponent(e, 'Velocity', { vx: 60, vy: 0 });
+			world.addSystem({
+				components: ['Position', 'Velocity'],
+				update(dt, entities) {
+					for (const {
+						components: { Position, Velocity },
+					} of entities) {
+						Position.x += Velocity.vx * dt;
+					}
+				},
+			});
+
+			const scheduler = createFrameScheduler();
+			const loop = createLoop({
+				fps: 50,
+				fixedUpdate: (dt) => world.runSystems(dt),
+				render: () => undefined,
+				scheduleFrame: scheduler.scheduleFrame.bind(scheduler),
+				cancelFrame: scheduler.cancelFrame.bind(scheduler),
+			});
+
+			loop.start();
+			let elapsed = 0;
+			scheduler.advanceTo(0);
+			for (let i = 0; i < 50; i++) {
+				elapsed += 20;
+				scheduler.advanceTo(elapsed);
+			}
+			loop.stop();
+
+			expect(world.getComponent(e, 'Position').x).toBeCloseTo(60, 5);
+		});
+
+		it('reaches the same final state for equal elapsed time with different rAF cadences', () => {
+			function simulateWithChunks(frameMsChunks) {
+				const world = new ECSWorld();
+				const e = world.createEntity();
+				world.addComponent(e, 'Position', { x: 0, y: 0 });
+				world.addComponent(e, 'Velocity', { vx: 120, vy: 0 });
+				world.addSystem({
+					components: ['Position', 'Velocity'],
+					update(dt, entities) {
+						for (const {
+							components: { Position, Velocity },
+						} of entities) {
+							Position.x += Velocity.vx * dt;
+						}
+					},
+				});
+
+				const scheduler = createFrameScheduler();
+				const loop = createLoop({
+					fps: 50,
+					fixedUpdate: (dt) => world.runSystems(dt),
+					render: () => undefined,
+					scheduleFrame: scheduler.scheduleFrame.bind(scheduler),
+					cancelFrame: scheduler.cancelFrame.bind(scheduler),
+				});
+
+				loop.start();
+				let elapsed = 0;
+				scheduler.advanceTo(0);
+				for (const chunk of frameMsChunks) {
+					elapsed += chunk;
+					scheduler.advanceTo(elapsed);
+				}
+				loop.stop();
+				return world.getComponent(e, 'Position').x;
+			}
+
+			const fine = simulateWithChunks(Array(25).fill(20));
+			const coarse = simulateWithChunks(Array(5).fill(100));
+			expect(fine).toBeCloseTo(60, 4);
+			expect(coarse).toBeCloseTo(60, 4);
+			expect(fine).toBeCloseTo(coarse, 6);
 		});
 	});
 });
