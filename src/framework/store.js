@@ -1,7 +1,57 @@
-// State management - createSignal, createEffect, createStore
+// State management - createSignal, createEffect, createStore, batch
 
 // Shared effect tracking context — written by createEffect (A05), read by createSignal
 let _currentEffect = null;
+
+/** @type {number} Nested batch() depth — notifications defer while > 0. */
+let _batchDepth = 0;
+
+/** @type {Set<() => void>} Effect runners queued for the next microtask flush. */
+let _batchQueue = new Set();
+
+/** @type {boolean} Whether a microtask flush is already scheduled. */
+let _batchScheduled = false;
+
+function scheduleBatchFlush() {
+	if (_batchScheduled) {
+		return;
+	}
+	_batchScheduled = true;
+	queueMicrotask(() => {
+		_batchScheduled = false;
+		const queue = _batchQueue;
+		_batchQueue = new Set();
+		for (const fn of queue) {
+			fn();
+		}
+	});
+}
+
+function notifySubscriber(fn) {
+	if (_batchDepth > 0) {
+		_batchQueue.add(fn);
+		scheduleBatchFlush();
+		return;
+	}
+	fn();
+}
+
+/**
+ * Coalesce signal-driven effect notifications into a single microtask commit.
+ * Signal values update synchronously; dependent effects run once after `fn` returns.
+ *
+ * @template T
+ * @param {() => T} fn
+ * @returns {T}
+ */
+export function batch(fn) {
+	_batchDepth++;
+	try {
+		return fn();
+	} finally {
+		_batchDepth--;
+	}
+}
 
 export function _setCurrentEffect(effect) {
 	_currentEffect = effect;
@@ -22,7 +72,7 @@ export function createSignal(initialValue) {
 	const set = (next) => {
 		value = typeof next === 'function' ? next(value) : next;
 		for (const fn of [...subscribers]) {
-			fn();
+			notifySubscriber(fn);
 		}
 	};
 
