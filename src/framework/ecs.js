@@ -248,3 +248,145 @@ export class ECSWorld {
 		}
 	}
 }
+
+const DEFAULT_FPS = 60;
+/** Cap per-frame delta (seconds) to avoid a spiral of death after long pauses. */
+const DEFAULT_MAX_FRAME_TIME = 0.25;
+
+function assertLoopCallback(value, label) {
+	if (typeof value !== 'function') {
+		throw new TypeError(`${label} must be a function`);
+	}
+}
+
+function assertPositiveFiniteNumber(value, label) {
+	if (!Number.isFinite(value) || value <= 0) {
+		throw new TypeError(`${label} must be a positive finite number`);
+	}
+}
+
+/**
+ * Fixed-step game loop that decouples simulation from rendering.
+ *
+ * Scope (ticket **B10**):
+ *   - `fixedUpdate(dt)` runs at a constant rate (`fps`, default 60 Hz).
+ *   - `render(extrapolation)` runs once per animation frame via `requestAnimationFrame`.
+ *   - Simulation time advances deterministically from elapsed wall-clock time, not
+ *     from render cadence — fast or slow frames produce the same number of fixed steps
+ *     for the same elapsed interval.
+ *
+ * Timestamps follow the DOMHighResTimeStamp convention (milliseconds). `fixedUpdate`
+ * receives `dt` in **seconds** (matching `ECSWorld.runSystems`).
+ *
+ * @param {{
+ *   fps?: number,
+ *   fixedUpdate: (dt: number) => void,
+ *   render: (extrapolation: number) => void,
+ *   maxFrameTime?: number,
+ *   scheduleFrame?: (callback: (timestamp: number) => void) => number,
+ *   cancelFrame?: (handle: number) => void,
+ * }} options
+ * @returns {{
+ *   start: () => void,
+ *   stop: () => void,
+ *   get isRunning(): boolean,
+ *   fps: number,
+ *   fixedDt: number,
+ * }}
+ *
+ * @example
+ * const world = new ECSWorld();
+ * const loop = createLoop({
+ *   fixedUpdate: (dt) => world.runSystems(dt),
+ *   render: (extrapolation) => commitSprites(world, extrapolation),
+ * });
+ * loop.start();
+ */
+export function createLoop(options) {
+	if (!isPlainObject(options)) {
+		throw new TypeError('createLoop: options must be a plain object');
+	}
+
+	const fps = options.fps ?? DEFAULT_FPS;
+	assertPositiveFiniteNumber(fps, 'createLoop: fps');
+	assertLoopCallback(options.fixedUpdate, 'createLoop: fixedUpdate');
+	assertLoopCallback(options.render, 'createLoop: render');
+
+	const maxFrameTime = options.maxFrameTime ?? DEFAULT_MAX_FRAME_TIME;
+	assertPositiveFiniteNumber(maxFrameTime, 'createLoop: maxFrameTime');
+
+	const scheduleFrame = options.scheduleFrame ?? ((cb) => requestAnimationFrame(cb));
+	const cancelFrame = options.cancelFrame ?? ((id) => cancelAnimationFrame(id));
+
+	if (typeof scheduleFrame !== 'function') {
+		throw new TypeError('createLoop: scheduleFrame must be a function');
+	}
+	if (typeof cancelFrame !== 'function') {
+		throw new TypeError('createLoop: cancelFrame must be a function');
+	}
+
+	const fixedDt = 1 / fps;
+	const fixedDtMs = 1000 / fps;
+	let running = false;
+	let frameHandle = null;
+	let previousTimestamp = null;
+	/** Elapsed time not yet consumed by fixed steps, in milliseconds. */
+	let accumulatorMs = 0;
+
+	const tick = (timestamp) => {
+		if (!running) return;
+
+		frameHandle = scheduleFrame(tick);
+
+		if (previousTimestamp === null) {
+			previousTimestamp = timestamp;
+			return;
+		}
+
+		let frameTimeMs = timestamp - previousTimestamp;
+		previousTimestamp = timestamp;
+
+		const maxFrameTimeMs = maxFrameTime * 1000;
+		if (frameTimeMs > maxFrameTimeMs) {
+			frameTimeMs = maxFrameTimeMs;
+		}
+
+		accumulatorMs += frameTimeMs;
+
+		const steps = Math.trunc(accumulatorMs / fixedDtMs);
+		if (steps > 0) {
+			accumulatorMs -= steps * fixedDtMs;
+			for (let i = 0; i < steps; i++) {
+				options.fixedUpdate(fixedDt);
+			}
+		}
+
+		const extrapolation = fixedDtMs > 0 ? accumulatorMs / fixedDtMs : 0;
+		options.render(extrapolation);
+	};
+
+	return {
+		start() {
+			if (running) return;
+			running = true;
+			previousTimestamp = null;
+			accumulatorMs = 0;
+			frameHandle = scheduleFrame(tick);
+		},
+		stop() {
+			if (!running) return;
+			running = false;
+			if (frameHandle !== null) {
+				cancelFrame(frameHandle);
+				frameHandle = null;
+			}
+			previousTimestamp = null;
+			accumulatorMs = 0;
+		},
+		get isRunning() {
+			return running;
+		},
+		fps,
+		fixedDt,
+	};
+}
