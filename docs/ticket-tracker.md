@@ -8,7 +8,7 @@
 
 # mini-framework Ticket Tracker
 
-Last refreshed: 2026-06-07
+Last refreshed: 2026-06-10
 
 > **Note — A03 ticket management**: `mount` was implemented inside the A02 PR (`medvall/A02`) without a dedicated A03 branch or PR. The implementation and tests are correct, but the ticket was never formally closed. A dedicated `medvall/A03` PR was raised retroactively to acknowledge this and update the tracker.
 
@@ -134,7 +134,7 @@ This repository does not implement any single downstream application as a requir
 | C02 | ✅ | **Store Definition**: Define global state: `todos` array and `filter` string. Implement actions: `addTodo`, `removeTodo`, `toggleTodo`, `toggleAll`, `clearCompleted`. | M | A04, A06 | RQ6 |
 | C03 | ✅ | **Add Todo Flow**: Wire `.new-todo` input to `onKeyDown`. If key is 'Enter', trim value, call `addTodo`, and clear the input field. | M | C01, C02, B02 | AQ8 |
 | C04 | ✅ | **Toggle & Destroy**: Implement `.toggle` checkbox behavior (updates completion state) and `.destroy` button (removes todo item from signal array). | M | C01, C02, B02 | AQ10, AQ11 |
-| C05 | ✅ | **Footer Logic**: Implement reactive visibility for `.footer` (only show if todos exist) and `.todo-count` (calculates active items dynamically). | M | C01, C02 | AQ9, AQ17 |
+| C05 | ✅ | **Footer Logic**: Implement reactive visibility for `.footer` (only show if todos exist)  and `.todo-count` (calculates active items dynamically). | M | C01, C02 | AQ9, AQ17 |
 
 ## Sprint 3 — TodoMVC Filters, Editing, URL, and Tests
 
@@ -154,7 +154,7 @@ This repository does not implement any single downstream application as a requir
 | B07 | ✅ | **Events Unit Tests**: Test `EventBus` pub/sub and verify declarative `on*` bindings correctly attach listeners and fire handlers with correct context. | M | B01, B02 | RQ5, RQ13, AQ19 |
 | C14 | ⬜ | **Integration Test Suite**: Vitest + JSDOM suite performing full user flows (Add -> Toggle -> Filter -> Clear). Verify all `AQ` audit IDs pass in emulation. | L | C01..C12 | AQ6..AQ18 |
 | C15 | ⬜ | **Audit Verification**: Final manual walkthrough of the TodoMVC app. Create a checklist entry confirming all IDs and classes match the spec exactly. | S | C14 | AQ6..AQ18 |
-| D07 | ⬜ | **CI Test Pipeline**: Configure `bun test` to run all unit and integration tests. Ensure the project fails build if any test fails or Biome checks fail. | S | A09, B06, B07, C14 | AQ19 |
+| D07 | ✅ | **CI Test Pipeline**: Configure `bun test` to run all unit and integration tests. Ensure the project fails build if any test fails or Biome checks fail. | S | A09, B06, B07, C14 | AQ19 |
 
 ## Sprint 4 — Documentation Compliance and Required Gates
 
