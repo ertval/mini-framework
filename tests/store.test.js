@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
 	_setCurrentEffect,
+	batch,
 	createEffect,
 	createSignal,
 	createStore,
@@ -277,6 +278,149 @@ describe('store.js', () => {
 			store.setFilter('active');
 			store.setFilter('completed');
 			expect(values).toEqual(['all', 'active', 'completed']);
+		});
+	});
+
+	describe('batch (B08)', () => {
+		async function flushMicrotasks() {
+			await Promise.resolve();
+		}
+
+		it('returns the callback result', () => {
+			expect(batch(() => 42)).toBe(42);
+		});
+
+		it('does not defer notifications outside batch()', async () => {
+			const [count, setCount] = createSignal(0);
+			const fn = vi.fn(() => count());
+			createEffect(fn);
+			fn.mockClear();
+
+			setCount(1);
+			expect(fn).toHaveBeenCalledTimes(1);
+			await flushMicrotasks();
+			expect(fn).toHaveBeenCalledTimes(1);
+		});
+
+		it('updates signal values synchronously inside batch()', () => {
+			const [count, setCount] = createSignal(0);
+			batch(() => {
+				setCount(1);
+				setCount(2);
+				expect(count()).toBe(2);
+			});
+		});
+
+		it('defers effect notifications until the microtask flush', async () => {
+			const [count, setCount] = createSignal(0);
+			const fn = vi.fn(() => count());
+			createEffect(fn);
+			fn.mockClear();
+
+			batch(() => {
+				setCount(1);
+				setCount(2);
+				setCount(3);
+			});
+
+			expect(fn).not.toHaveBeenCalled();
+			expect(count()).toBe(3);
+
+			await flushMicrotasks();
+			expect(fn).toHaveBeenCalledTimes(1);
+			expect(count()).toBe(3);
+		});
+
+		it('coalesces multiple signal updates into one effect run per subscriber', async () => {
+			const [a, setA] = createSignal(0);
+			const [b, setB] = createSignal(0);
+			const fn = vi.fn(() => a() + b());
+			createEffect(fn);
+			fn.mockClear();
+
+			batch(() => {
+				setA(1);
+				setB(2);
+				setA(3);
+				setB(4);
+			});
+
+			await flushMicrotasks();
+			expect(fn).toHaveBeenCalledTimes(1);
+			expect(fn).toHaveReturnedWith(7);
+		});
+
+		it('runs independent effects once each after a batched commit', async () => {
+			const [a, setA] = createSignal(0);
+			const [b, setB] = createSignal(0);
+			const effectA = vi.fn(() => a());
+			const effectB = vi.fn(() => b());
+			createEffect(effectA);
+			createEffect(effectB);
+			effectA.mockClear();
+			effectB.mockClear();
+
+			batch(() => {
+				setA(1);
+				setB(2);
+			});
+
+			await flushMicrotasks();
+			expect(effectA).toHaveBeenCalledTimes(1);
+			expect(effectB).toHaveBeenCalledTimes(1);
+		});
+
+		it('merges nested batch() calls into a single microtask flush', async () => {
+			const [count, setCount] = createSignal(0);
+			const fn = vi.fn(() => count());
+			createEffect(fn);
+			fn.mockClear();
+
+			batch(() => {
+				setCount(1);
+				batch(() => {
+					setCount(2);
+				});
+				setCount(3);
+			});
+
+			await flushMicrotasks();
+			expect(fn).toHaveBeenCalledTimes(1);
+			expect(count()).toBe(3);
+		});
+
+		it('batches createStore setter notifications', async () => {
+			const store = createStore({ filter: 'all', todos: [] });
+			const values = [];
+			createEffect(() => values.push(`${store.filter()}:${store.todos().length}`));
+			values.length = 0;
+
+			batch(() => {
+				store.setFilter('active');
+				store.setTodos([{ id: 1 }]);
+				store.setFilter('completed');
+			});
+
+			expect(values).toEqual([]);
+			await flushMicrotasks();
+			expect(values).toEqual(['completed:1']);
+		});
+
+		it('coalesces batched DOM binding updates into one commit phase', async () => {
+			const { createElement } = await import('../src/framework/dom.js');
+			const [label, setLabel] = createSignal('a');
+			const [count, setCount] = createSignal(0);
+			const span = createElement('span', {}, () => `${label()}:${count()}`);
+
+			batch(() => {
+				setLabel('b');
+				setCount(1);
+				setCount(2);
+			});
+
+			expect(span.textContent).toBe('a:0');
+			await flushMicrotasks();
+			expect(span.textContent).toBe('b:2');
 		});
 	});
 });
