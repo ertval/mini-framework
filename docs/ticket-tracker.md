@@ -197,6 +197,7 @@ Pass criteria:
 Evidence:
 - `bun test` output includes passing framework suites.
 - `src/framework/` exports align with documentation.
+
 - Sign-off report: `docs/pr-messages/D10-GateG1Execution-pr.md`.
 
 ### Gate G2 - Documentation Gate (Required)
