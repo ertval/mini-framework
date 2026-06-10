@@ -265,6 +265,104 @@ function assertPositiveFiniteNumber(value, label) {
 	}
 }
 
+function resolveCreateLoopOptions(options) {
+	if (!isPlainObject(options)) {
+		throw new TypeError('createLoop: options must be a plain object');
+	}
+
+	const fps = options.fps ?? DEFAULT_FPS;
+	assertPositiveFiniteNumber(fps, 'createLoop: fps');
+	assertLoopCallback(options.fixedUpdate, 'createLoop: fixedUpdate');
+	assertLoopCallback(options.render, 'createLoop: render');
+
+	const maxFrameTime = options.maxFrameTime ?? DEFAULT_MAX_FRAME_TIME;
+	assertPositiveFiniteNumber(maxFrameTime, 'createLoop: maxFrameTime');
+
+	const scheduleFrame = options.scheduleFrame ?? ((cb) => requestAnimationFrame(cb));
+	const cancelFrame = options.cancelFrame ?? ((id) => cancelAnimationFrame(id));
+
+	if (typeof scheduleFrame !== 'function') {
+		throw new TypeError('createLoop: scheduleFrame must be a function');
+	}
+	if (typeof cancelFrame !== 'function') {
+		throw new TypeError('createLoop: cancelFrame must be a function');
+	}
+
+	return {
+		fps,
+		fixedUpdate: options.fixedUpdate,
+		render: options.render,
+		maxFrameTime,
+		scheduleFrame,
+		cancelFrame,
+		fixedDt: 1 / fps,
+		fixedDtMs: 1000 / fps,
+	};
+}
+
+function createLoopTick(state) {
+	function tick(timestamp) {
+		if (!state.running) return;
+
+		state.frameHandle = state.scheduleFrame(tick);
+
+		if (state.previousTimestamp === null) {
+			state.previousTimestamp = timestamp;
+			return;
+		}
+
+		let frameTimeMs = timestamp - state.previousTimestamp;
+		state.previousTimestamp = timestamp;
+
+		const maxFrameTimeMs = state.maxFrameTime * 1000;
+		if (frameTimeMs > maxFrameTimeMs) {
+			frameTimeMs = maxFrameTimeMs;
+		}
+
+		state.accumulatorMs += frameTimeMs;
+
+		const steps = Math.trunc(state.accumulatorMs / state.fixedDtMs);
+		if (steps > 0) {
+			state.accumulatorMs -= steps * state.fixedDtMs;
+			for (let i = 0; i < steps; i++) {
+				state.fixedUpdate(state.fixedDt);
+			}
+		}
+
+		const extrapolation = state.fixedDtMs > 0 ? state.accumulatorMs / state.fixedDtMs : 0;
+		state.render(extrapolation);
+	}
+
+	return tick;
+}
+
+function createLoopControls(state, tick) {
+	return {
+		start() {
+			if (state.running) return;
+			state.running = true;
+			state.previousTimestamp = null;
+			state.accumulatorMs = 0;
+			state.frameHandle = state.scheduleFrame(tick);
+		},
+		stop() {
+			if (!state.running) return;
+			state.running = false;
+			if (state.frameHandle !== null) {
+				state.cancelFrame(state.frameHandle);
+				state.frameHandle = null;
+			}
+			state.previousTimestamp = null;
+			state.accumulatorMs = 0;
+		},
+		get isRunning() {
+			return state.running;
+		},
+		fps: state.fps,
+		fixedDt: state.fixedDt,
+	};
+}
+
 /**
  * Fixed-step game loop that decouples simulation from rendering.
  *
@@ -303,90 +401,15 @@ function assertPositiveFiniteNumber(value, label) {
  * loop.start();
  */
 export function createLoop(options) {
-	if (!isPlainObject(options)) {
-		throw new TypeError('createLoop: options must be a plain object');
-	}
-
-	const fps = options.fps ?? DEFAULT_FPS;
-	assertPositiveFiniteNumber(fps, 'createLoop: fps');
-	assertLoopCallback(options.fixedUpdate, 'createLoop: fixedUpdate');
-	assertLoopCallback(options.render, 'createLoop: render');
-
-	const maxFrameTime = options.maxFrameTime ?? DEFAULT_MAX_FRAME_TIME;
-	assertPositiveFiniteNumber(maxFrameTime, 'createLoop: maxFrameTime');
-
-	const scheduleFrame = options.scheduleFrame ?? ((cb) => requestAnimationFrame(cb));
-	const cancelFrame = options.cancelFrame ?? ((id) => cancelAnimationFrame(id));
-
-	if (typeof scheduleFrame !== 'function') {
-		throw new TypeError('createLoop: scheduleFrame must be a function');
-	}
-	if (typeof cancelFrame !== 'function') {
-		throw new TypeError('createLoop: cancelFrame must be a function');
-	}
-
-	const fixedDt = 1 / fps;
-	const fixedDtMs = 1000 / fps;
-	let running = false;
-	let frameHandle = null;
-	let previousTimestamp = null;
-	/** Elapsed time not yet consumed by fixed steps, in milliseconds. */
-	let accumulatorMs = 0;
-
-	const tick = (timestamp) => {
-		if (!running) return;
-
-		frameHandle = scheduleFrame(tick);
-
-		if (previousTimestamp === null) {
-			previousTimestamp = timestamp;
-			return;
-		}
-
-		let frameTimeMs = timestamp - previousTimestamp;
-		previousTimestamp = timestamp;
-
-		const maxFrameTimeMs = maxFrameTime * 1000;
-		if (frameTimeMs > maxFrameTimeMs) {
-			frameTimeMs = maxFrameTimeMs;
-		}
-
-		accumulatorMs += frameTimeMs;
-
-		const steps = Math.trunc(accumulatorMs / fixedDtMs);
-		if (steps > 0) {
-			accumulatorMs -= steps * fixedDtMs;
-			for (let i = 0; i < steps; i++) {
-				options.fixedUpdate(fixedDt);
-			}
-		}
-
-		const extrapolation = fixedDtMs > 0 ? accumulatorMs / fixedDtMs : 0;
-		options.render(extrapolation);
+	const config = resolveCreateLoopOptions(options);
+	const state = {
+		...config,
+		running: false,
+		frameHandle: null,
+		previousTimestamp: null,
+		/** Elapsed time not yet consumed by fixed steps, in milliseconds. */
+		accumulatorMs: 0,
 	};
-
-	return {
-		start() {
-			if (running) return;
-			running = true;
-			previousTimestamp = null;
-			accumulatorMs = 0;
-			frameHandle = scheduleFrame(tick);
-		},
-		stop() {
-			if (!running) return;
-			running = false;
-			if (frameHandle !== null) {
-				cancelFrame(frameHandle);
-				frameHandle = null;
-			}
-			previousTimestamp = null;
-			accumulatorMs = 0;
-		},
-		get isRunning() {
-			return running;
-		},
-		fps,
-		fixedDt,
-	};
+	const tick = createLoopTick(state);
+	return createLoopControls(state, tick);
 }
