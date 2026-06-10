@@ -248,3 +248,168 @@ export class ECSWorld {
 		}
 	}
 }
+
+const DEFAULT_FPS = 60;
+/** Cap per-frame delta (seconds) to avoid a spiral of death after long pauses. */
+const DEFAULT_MAX_FRAME_TIME = 0.25;
+
+function assertLoopCallback(value, label) {
+	if (typeof value !== 'function') {
+		throw new TypeError(`${label} must be a function`);
+	}
+}
+
+function assertPositiveFiniteNumber(value, label) {
+	if (!Number.isFinite(value) || value <= 0) {
+		throw new TypeError(`${label} must be a positive finite number`);
+	}
+}
+
+function resolveCreateLoopOptions(options) {
+	if (!isPlainObject(options)) {
+		throw new TypeError('createLoop: options must be a plain object');
+	}
+
+	const fps = options.fps ?? DEFAULT_FPS;
+	assertPositiveFiniteNumber(fps, 'createLoop: fps');
+	assertLoopCallback(options.fixedUpdate, 'createLoop: fixedUpdate');
+	assertLoopCallback(options.render, 'createLoop: render');
+
+	const maxFrameTime = options.maxFrameTime ?? DEFAULT_MAX_FRAME_TIME;
+	assertPositiveFiniteNumber(maxFrameTime, 'createLoop: maxFrameTime');
+
+	const scheduleFrame = options.scheduleFrame ?? ((cb) => requestAnimationFrame(cb));
+	const cancelFrame = options.cancelFrame ?? ((id) => cancelAnimationFrame(id));
+
+	if (typeof scheduleFrame !== 'function') {
+		throw new TypeError('createLoop: scheduleFrame must be a function');
+	}
+	if (typeof cancelFrame !== 'function') {
+		throw new TypeError('createLoop: cancelFrame must be a function');
+	}
+
+	return {
+		fps,
+		fixedUpdate: options.fixedUpdate,
+		render: options.render,
+		maxFrameTime,
+		scheduleFrame,
+		cancelFrame,
+		fixedDt: 1 / fps,
+		fixedDtMs: 1000 / fps,
+	};
+}
+
+function createLoopTick(state) {
+	function tick(timestamp) {
+		if (!state.running) return;
+
+		state.frameHandle = state.scheduleFrame(tick);
+
+		if (state.previousTimestamp === null) {
+			state.previousTimestamp = timestamp;
+			return;
+		}
+
+		let frameTimeMs = timestamp - state.previousTimestamp;
+		state.previousTimestamp = timestamp;
+
+		const maxFrameTimeMs = state.maxFrameTime * 1000;
+		if (frameTimeMs > maxFrameTimeMs) {
+			frameTimeMs = maxFrameTimeMs;
+		}
+
+		state.accumulatorMs += frameTimeMs;
+
+		const steps = Math.trunc(state.accumulatorMs / state.fixedDtMs);
+		if (steps > 0) {
+			state.accumulatorMs -= steps * state.fixedDtMs;
+			for (let i = 0; i < steps; i++) {
+				state.fixedUpdate(state.fixedDt);
+			}
+		}
+
+		const extrapolation = state.fixedDtMs > 0 ? state.accumulatorMs / state.fixedDtMs : 0;
+		state.render(extrapolation);
+	}
+
+	return tick;
+}
+
+function createLoopControls(state, tick) {
+	return {
+		start() {
+			if (state.running) return;
+			state.running = true;
+			state.previousTimestamp = null;
+			state.accumulatorMs = 0;
+			state.frameHandle = state.scheduleFrame(tick);
+		},
+		stop() {
+			if (!state.running) return;
+			state.running = false;
+			if (state.frameHandle !== null) {
+				state.cancelFrame(state.frameHandle);
+				state.frameHandle = null;
+			}
+			state.previousTimestamp = null;
+			state.accumulatorMs = 0;
+		},
+		get isRunning() {
+			return state.running;
+		},
+		fps: state.fps,
+		fixedDt: state.fixedDt,
+	};
+}
+
+/**
+ * Fixed-step game loop that decouples simulation from rendering.
+ *
+ * Scope (ticket **B10**):
+ *   - `fixedUpdate(dt)` runs at a constant rate (`fps`, default 60 Hz).
+ *   - `render(extrapolation)` runs once per animation frame via `requestAnimationFrame`.
+ *   - Simulation time advances deterministically from elapsed wall-clock time, not
+ *     from render cadence — fast or slow frames produce the same number of fixed steps
+ *     for the same elapsed interval.
+ *
+ * Timestamps follow the DOMHighResTimeStamp convention (milliseconds). `fixedUpdate`
+ * receives `dt` in **seconds** (matching `ECSWorld.runSystems`).
+ *
+ * @param {{
+ *   fps?: number,
+ *   fixedUpdate: (dt: number) => void,
+ *   render: (extrapolation: number) => void,
+ *   maxFrameTime?: number,
+ *   scheduleFrame?: (callback: (timestamp: number) => void) => number,
+ *   cancelFrame?: (handle: number) => void,
+ * }} options
+ * @returns {{
+ *   start: () => void,
+ *   stop: () => void,
+ *   get isRunning(): boolean,
+ *   fps: number,
+ *   fixedDt: number,
+ * }}
+ *
+ * @example
+ * const world = new ECSWorld();
+ * const loop = createLoop({
+ *   fixedUpdate: (dt) => world.runSystems(dt),
+ *   render: (extrapolation) => commitSprites(world, extrapolation),
+ * });
+ * loop.start();
+ */
+export function createLoop(options) {
+	const config = resolveCreateLoopOptions(options);
+	const state = {
+		...config,
+		running: false,
+		frameHandle: null,
+		previousTimestamp: null,
+		/** Elapsed time not yet consumed by fixed steps, in milliseconds. */
+		accumulatorMs: 0,
+	};
+	const tick = createLoopTick(state);
+	return createLoopControls(state, tick);
+}

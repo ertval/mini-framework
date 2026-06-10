@@ -178,7 +178,7 @@ This repository does not implement any single downstream application as a requir
 | ID | Status | Ticket | Size | Deps | Coverage |
 |----|--------|--------|------|------|----------|
 | B09 | ✅ | **ECS World & Systems**: Implement `ECSWorld` class. Support entity creation, component attachment, and systems that process specific component combinations. | L | A01 | AQ20, AQ23 |
-| B10 | ⬜ | **Deterministic Timestep**: Implement a fixed-update game loop (`ecs.js`) that decoupled simulation from rendering (RequestAnimationFrame). Test for frame stability. | M | B09 | AQ20, AQ23 |
+| B10 | ✅ | **Deterministic Timestep**: Implement a fixed-update game loop (`ecs.js`) that decoupled simulation from rendering (RequestAnimationFrame). Test for frame stability. | M | B09 | AQ20, AQ23 |
 | B08 | ✅ | **Batching Optimization**: Implement optional microtask batching for state updates, coalescing multiple signal changes into a single DOM commit phase. | M | B01..B04 | AQ24 |
 | A11 | ⬜ | **Performance Hot-paths**: Optimize signal listener cleanup (memory leaks) and add checks to minimize DOM re-paints for large lists. | M | A09 | AQ20, AQ23 |
 | C13 | ⬜ | **localStorage Provider**: Implement optional state persistence that saves todos to `localStorage` on change and hydration on app boot. | S | C02 | AQ25 |
