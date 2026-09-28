@@ -1,5 +1,5 @@
 import { createEffect, createElement, registerEffect } from '../../framework/index.js';
-import { editingId, FILTERS, todoStore } from '../store.js';
+import { editingId, FILTERS, todoStore, toggleAll } from '../store.js';
 import { TodoItem } from './TodoItem.js';
 
 /**
@@ -214,6 +214,68 @@ function bindTodoList(todoList) {
 }
 
 /**
+ * Reports whether every existing todo is completed.
+ *
+ * `todoStore.todos()` is read inside a reactive binding, so the returned value
+ * re-evaluates whenever the todos signal changes. The empty case returns false
+ * so `#toggle-all` is never checked while there is nothing to mark complete.
+ *
+ * @returns {boolean} True when at least one todo exists and all are completed.
+ */
+function areAllTodosCompleted() {
+	const todos = todoStore.todos();
+
+	return todos.length > 0 && todos.every(({ completed }) => completed);
+}
+
+/**
+ * Keeps the `#toggle-all` checkbox in sync with the store.
+ *
+ * The `checked` IDL property is written directly instead of relying on a
+ * declarative `checked` attribute binding. Attribute writes are ignored once the
+ * user has interacted with the checkbox — the DOM's dirty checkedness flag then
+ * owns the property — so an attribute-based binding would silently stop tracking
+ * the store after the first real click. Writing the property is authoritative in
+ * every environment.
+ *
+ * @param {HTMLInputElement} toggleAllInput - The `#toggle-all` checkbox element.
+ */
+function bindToggleAllChecked(toggleAllInput) {
+	const stop = createEffect(() => {
+		toggleAllInput.checked = areAllTodosCompleted();
+	});
+
+	registerEffect(toggleAllInput, stop);
+}
+
+/**
+ * Handles a change on the `#toggle-all` checkbox.
+ *
+ * The checkbox is a controlled input, so the store is the source of truth: the
+ * new value is passed to `toggleAll` and the reactive `checked` effect restores
+ * the box to whatever state the store actually ended up in.
+ *
+ * @param {Event} event - Change event emitted by `#toggle-all`.
+ */
+function handleToggleAllChange(event) {
+	toggleAll(event.currentTarget.checked);
+}
+
+/**
+ * Builds the inline style object that controls `.main` visibility.
+ *
+ * TodoMVC keeps the section in the DOM for structure compliance but hides it
+ * when there is nothing to list; only its display style changes.
+ *
+ * @returns {{ display: string }} Style object consumed by `createElement`.
+ */
+function mainVisibilityStyle() {
+	return {
+		display: '',
+	};
+}
+
+/**
  * Builds the main TodoMVC list area.
  *
  * The list is bound to todo state and filter state. Filtering chooses which
@@ -221,17 +283,20 @@ function bindTodoList(todoList) {
  */
 export function MainSection() {
 	const todoList = createElement('ul', { class: 'todo-list' });
+	const toggleAllInput = createElement('input', {
+		id: 'toggle-all',
+		class: 'toggle-all',
+		type: 'checkbox',
+		onChange: handleToggleAllChange,
+	});
 
 	bindTodoList(todoList);
+	bindToggleAllChecked(toggleAllInput);
 
 	return createElement(
 		'section',
-		{ class: 'main' },
-		createElement('input', {
-			id: 'toggle-all',
-			class: 'toggle-all',
-			type: 'checkbox',
-		}),
+		{ class: 'main', style: mainVisibilityStyle },
+		toggleAllInput,
 		createElement('label', { for: 'toggle-all' }, 'Mark all as complete'),
 		todoList,
 	);
