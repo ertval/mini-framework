@@ -86,6 +86,45 @@ export function removeTodo(id) {
 }
 
 /**
+ * Commits an edit for the todo with the matching ID.
+ *
+ * Mirrors the TodoMVC edit rules: the incoming text is trimmed, and text that is
+ * empty after trimming deletes the todo instead of saving a blank entry. The
+ * store stays the single source of truth — no DOM mutation happens here, so the
+ * reactive list sync owns the `.editing` class and label rewrite.
+ *
+ * @param {number} id - Stable todo ID.
+ * @param {string} text - Raw `.edit` input value from the user.
+ * @returns {{ removed: true, id: number } | { removed: false, id: number, text: string } | null} The outcome, or null when no todo matches `id`.
+ */
+export function editTodo(id, text) {
+	const trimmed = String(text ?? '').trim();
+
+	if (trimmed === '') {
+		return removeTodo(id) ? { removed: true, id } : null;
+	}
+
+	let edited = false;
+
+	todoStore.setTodos((todos) =>
+		todos.map((todo) => {
+			if (todo.id !== id) {
+				return todo;
+			}
+
+			edited = true;
+
+			return {
+				...todo,
+				text: trimmed,
+			};
+		}),
+	);
+
+	return edited ? { removed: false, id, text: trimmed } : null;
+}
+
+/**
  * Flips one todo between active and completed.
  *
  * @param {number} id - Stable todo ID.
