@@ -10,7 +10,7 @@
 **mini-framework** is a zero-dependency JavaScript UI micro-framework that provides:
 
 1. **Reactivity Engine** — `createSignal`, `createEffect`, `createStore`, `batch` (Svelte/SolidJS style surgical DOM updates, **NO VDOM**)
-2. **DOM Abstraction** — `createElement`, `mount`, `dispose`, `registerEffect` (returns real DOM nodes)
+2. **DOM Abstraction** — `createElement`, `mount`, `dispose`, `registerEffect`, `getElementEffects` (returns real DOM nodes)
 3. **Hash Router** — `createRouter`, `createRouterSignalSync`, URL ↔ state synchronization
 4. **Event System** — declarative `on*` binding + an `EventBus` singleton (pub/sub)
 5. **App Lifecycle** — `createApp` owns mount and teardown for a given root function
@@ -58,8 +58,7 @@ existed. Correct it whenever it drifts from the code.
 |------|--------|
 | **Language** | ES2026+ JavaScript only. Use modern features: `using`, `top-level await`, `structuredClone`, `Array.fromAsync`, `Object.groupBy`, `Promise.withResolvers`, arrow functions, destructuring, optional chaining, nullish coalescing. |
 | **Modules** | ES Modules (`import`/`export`). No CommonJS (`require`). |
-| **Runtime deps** | **ZERO**. `package.json` must have no `dependencies` key at all. Enforced by `tests/compliance.test.js`. |
-| **Package tools** | Bun — package manager, script runner and dev-server driver. |
+| **Runtime deps** | **ZERO**. `package.json` must have no `dependencies` key at all. Enforced by `tests/compliance.test.js`. || **Package tools** | Bun — package manager, script runner and dev-server driver. |
 | **Test runner** | **Vitest**, not Bun's own runner. The gate is `bun run test`. `bun test` invokes Bun's runner, ignores `vitest.config.js`, and fails. |
 | **Dev deps** | Vite 6 (bundler/dev server), Vitest 4 + happy-dom (testing), Biome (linting & formatting). |
 | **CSS** | Vanilla CSS. TodoMVC uses `todomvc-app-css@2.4.3`, vendored verbatim into `src/todoapp/styles/` (Biome is configured to skip that directory so the file stays byte-identical to upstream). |
@@ -130,7 +129,7 @@ mini-framework/
 | Functions | `camelCase` | `createElement`, `createSignal` |
 | Classes | `PascalCase` | `ECSWorld` |
 | Constants | `UPPER_SNAKE_CASE` | `ENTER_KEY`, `ESCAPE_KEY` |
-| Private/internal | Prefix with `_` | `_currentEffect`, `_getElementEffects` |
+| Private/internal | Prefix with `_` | `_currentEffect`, `_elementEffects` |
 
 ### Module Pattern
 
@@ -148,7 +147,7 @@ The framework directly instantiates DOM nodes instead of dealing with heavy Virt
 
 ### State Store API (Signals)
 
-The framework relies on Fine-Grained Reactivity (Signals). You manage state via `const [value, setValue] = createSignal(init);`. State updates trigger localized DOM mutations. Wrap multi-signal writes in `batch()` to coalesce them into a single microtask commit — it is measured at roughly 3x fewer DOM writes and up to 9x faster on a 1000-item list.
+The framework relies on Fine-Grained Reactivity (Signals). You manage state via `const [value, setValue] = createSignal(init);`. State updates trigger localized DOM mutations. Wrap multi-signal writes in `batch()` to coalesce them into a single microtask commit. Measured: a constant 2.97x fewer DOM writes, and roughly 6x faster wall-clock on a 1000-item list. Treat the speedup as noisy — quote the write counts, not the ratio (`docs/evidence/AQ24-asynchronicity.md`).
 
 ### Router API
 
@@ -158,7 +157,7 @@ Initialize `createRouter` with a dictionary mapping hash-paths to their correspo
 
 To support high-frequency workloads in downstream projects, the framework includes an ECS module in `ecs.js`. If used for game workloads, use fixed-step simulation loops separate from browser paint (`requestAnimationFrame`). Keep reactive UI for static wrapper/HUD and perform high-frequency entity updates in a batched commit phase.
 
-Entities are **opaque integer ids** held in a private set. There is no public `entities` collection and an entity cannot carry properties, so keep DOM references in a consumer-owned `Map<id, HTMLElement>`. The commit phase and any object pool are consumer-side patterns — the framework ships neither.
+Entities are **opaque integer ids** held in a private set. An id carries no properties of its own — components live in a separate store keyed by id. There is no public `entities` collection, so keep DOM references in a consumer-owned `Map<id, HTMLElement>`. The commit phase and any object pool are consumer-side patterns — the framework ships neither.
 
 ---
 
@@ -206,7 +205,7 @@ not on the original list and were added during audit prep:
 
 - Use **Vitest** for unit tests.
 - Co-locate tests in `tests/` mirroring `src/framework/` (e.g., `<module>.test.js`).
-- The DOM environment is **happy-dom** (set in `vitest.config.js`). `jsdom` is not installed; do not reintroduce it.
+- The DOM environment is **happy-dom** (set in `vitest.config.js`). `jsdom` is not a *declared* dependency; it may still appear in `node_modules/` as a hoisted optional peer of Vitest. Do not depend on it, and do not reintroduce it into the config.
 - Every public API function must have ≥ 1 test.
 - Run the gate: `bun run test`. **Not `bun test`** — that invokes Bun's own runner, which ignores `vitest.config.js` and fails.
 

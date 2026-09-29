@@ -67,8 +67,8 @@ You are an expert Senior Full-Stack Engineer tasked with implementing a specific
 ### Step 4: Documentation & Handover
 - **PR Message**: Create a detailed PR message summarizing your changes and verification results.
 - **Update ticket-tracker.md**: Update the status of the ticket to `Done` (✅), but only after the work is verified. A ✅ that no test or file supports is worse than an open ticket.
-- **Template Compliance**: You **must** use [docs/pr-messages/pr-template.md](docs/pr-messages/pr-template.md) as the blueprint for your message.
-- **Storage**: Save the PR message as a new markdown file in `docs/pr-messages/`, named `<TicketID>-<short-description>-pr.md` (e.g., `docs/pr-messages/A08-inversion-of-control-pr.md`).
+- **Template Compliance**: You **must** use [pr-template.md](pr-messages/pr-template.md) as the blueprint for your message.
+- **Storage**: Save the PR message as a new markdown file in `docs/pr-messages/`, named `<TicketID>-<short-description>-pr.md` (e.g., `docs/pr-messages/A08-inversion-of-control-pr.md`). 39 of the 45 existing files already follow this; the six exceptions are legacy.
 
 ---
 
