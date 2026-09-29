@@ -56,26 +56,6 @@ const WARMUP_SEQUENCES = 2;
 const REPEATS = 20;
 
 /**
- * Finds the first descendant carrying `className` without CSS selectors.
- *
- * @param {Element} root - Subtree root.
- * @param {string} className - Class to find.
- * @returns {Element | null}
- */
-function findByClassName(root, className) {
-	if (root.classList?.contains(className)) {
-		return root;
-	}
-	for (const child of root.children) {
-		const match = findByClassName(child, className);
-		if (match !== null) {
-			return match;
-		}
-	}
-	return null;
-}
-
-/**
  * Mounts a fresh app seeded with `count` todos plus a subscriber that counts
  * effect runs against the todos signal.
  *
@@ -102,7 +82,7 @@ function mountCounterApp(count) {
 		})),
 	);
 
-	if (findByClassName(container, 'todo-list') === null) {
+	if (container.querySelector('.todo-list') === null) {
 		throw new Error('bench-batch: .todo-list not found in the mounted app');
 	}
 

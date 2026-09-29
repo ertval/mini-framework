@@ -10,31 +10,6 @@ import {
 } from '../src/todoapp/store.js';
 
 /**
- * Finds the first descendant with the requested class without using CSS selectors.
- *
- * Mirrors the helper used by the footer and toggle/destroy suites because dashed
- * class selectors are not reliable in this project's current Happy DOM setup.
- *
- * @param {Element} root - Element to search inside.
- * @param {string} className - Class name to find.
- * @returns {Element | null} First matching element, or null when no match exists.
- */
-function findByClassName(root, className) {
-	if (root.classList?.contains(className)) {
-		return root;
-	}
-
-	for (const child of root.children) {
-		const match = findByClassName(child, className);
-		if (match !== null) {
-			return match;
-		}
-	}
-
-	return null;
-}
-
-/**
  * Mounts the TodoMVC app and exposes the pieces C17 owns.
  *
  * @returns {{ container: HTMLDivElement, toggleAll: HTMLInputElement, todoList: HTMLUListElement, todoCount: HTMLElement, clearCompleted: HTMLElement }}
@@ -46,9 +21,9 @@ function renderTodoApp() {
 	return {
 		container,
 		toggleAll: container.querySelector('#toggle-all'),
-		todoList: findByClassName(container, 'todo-list'),
-		todoCount: findByClassName(container, 'todo-count'),
-		clearCompleted: findByClassName(container, 'clear-completed'),
+		todoList: container.querySelector('.todo-list'),
+		todoCount: container.querySelector('.todo-count'),
+		clearCompleted: container.querySelector('.clear-completed'),
 	};
 }
 
@@ -85,7 +60,7 @@ function completedClasses(todoList) {
  */
 function clickRowToggle(todoList, index) {
 	const row = todoList.children[index];
-	findByClassName(row, 'toggle').dispatchEvent(new Event('change', { bubbles: true }));
+	row.querySelector('.toggle').dispatchEvent(new Event('change', { bubbles: true }));
 }
 
 describe('TodoMVC toggle all (C17)', () => {

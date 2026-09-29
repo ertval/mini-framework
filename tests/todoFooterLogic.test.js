@@ -11,31 +11,6 @@ import {
 } from '../src/todoapp/store.js';
 
 /**
- * Finds the first descendant with the requested class without using CSS selectors.
- *
- * Other TodoMVC tests use this traversal helper because dashed class selectors
- * are not reliable in this project's current Happy DOM setup.
- *
- * @param {Element} root - Element to search inside.
- * @param {string} className - Class name to find.
- * @returns {Element | null} First matching element, or null when no match exists.
- */
-function findByClassName(root, className) {
-	if (root.classList?.contains(className)) {
-		return root;
-	}
-
-	for (const child of root.children) {
-		const match = findByClassName(child, className);
-		if (match !== null) {
-			return match;
-		}
-	}
-
-	return null;
-}
-
-/**
  * Mounts the TodoMVC app and exposes only the footer pieces C05 owns.
  *
  * Tests mutate the shared store after rendering to prove the footer reacts to
@@ -47,8 +22,8 @@ function renderFooter() {
 	const container = document.createElement('div');
 	container.appendChild(App());
 
-	const footer = findByClassName(container, 'footer');
-	const todoCount = findByClassName(footer, 'todo-count');
+	const footer = container.querySelector('.footer');
+	const todoCount = footer.querySelector('.todo-count');
 
 	return {
 		container,

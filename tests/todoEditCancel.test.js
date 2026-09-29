@@ -3,31 +3,6 @@ import { App } from '../src/todoapp/App.js';
 import { FILTERS, resetTodoIdsForTest, setEditingId, todoStore } from '../src/todoapp/store.js';
 
 /**
- * Finds the first descendant with the requested class without using CSS selectors.
- *
- * Mirrors the helper used by the other todo-flow tests so behavior here does not
- * depend on the happy-dom selector parser.
- *
- * @param {Element} root - Element to search inside.
- * @param {string} className - Class name to find.
- * @returns {Element | null} First matching element, or null when no match exists.
- */
-function findByClassName(root, className) {
-	if (root.classList?.contains(className)) {
-		return root;
-	}
-
-	for (const child of root.children) {
-		const match = findByClassName(child, className);
-		if (match !== null) {
-			return match;
-		}
-	}
-
-	return null;
-}
-
-/**
  * Mounts the TodoMVC app into an isolated container so each test starts clean.
  *
  * @returns {{ container: HTMLDivElement, todoList: HTMLUListElement }}
@@ -39,7 +14,7 @@ function renderTodoApp() {
 
 	return {
 		container,
-		todoList: findByClassName(container, 'todo-list'),
+		todoList: container.querySelector('.todo-list'),
 	};
 }
 
@@ -58,7 +33,7 @@ function rowAt(todoList, index) {
 	return {
 		item,
 		label: item.getElementsByTagName('label')[0],
-		edit: findByClassName(item, 'edit'),
+		edit: item.querySelector('.edit'),
 	};
 }
 

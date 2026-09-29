@@ -12,31 +12,6 @@ import {
 } from '../src/todoapp/store.js';
 
 /**
- * Finds the first descendant with the requested class without CSS selectors.
- *
- * Sibling TodoMVC suites use manual traversal because dashed class selectors are not
- * reliable in this project's Happy DOM setup.
- *
- * @param {Element} root - Element to search inside.
- * @param {string} className - Class name to find.
- * @returns {Element | null} First matching element, or null when there is no match.
- */
-function findByClassName(root, className) {
-	if (root.classList?.contains(className)) {
-		return root;
-	}
-
-	for (const child of root.children) {
-		const match = findByClassName(child, className);
-		if (match !== null) {
-			return match;
-		}
-	}
-
-	return null;
-}
-
-/**
  * Yields one microtask tick so a scheduled `batch()` commit can run.
  * @returns {Promise<void>}
  */
@@ -55,10 +30,10 @@ function renderTodoApp() {
 
 	return {
 		container,
-		todoList: findByClassName(container, 'todo-list'),
-		todoCount: findByClassName(container, 'todo-count'),
-		clearCompleted: findByClassName(container, 'clear-completed'),
-		toggleAll: findByClassName(container, 'toggle-all'),
+		todoList: container.querySelector('.todo-list'),
+		todoCount: container.querySelector('.todo-count'),
+		clearCompleted: container.querySelector('.clear-completed'),
+		toggleAll: container.querySelector('.toggle-all'),
 	};
 }
 

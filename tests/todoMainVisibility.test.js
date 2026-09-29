@@ -9,31 +9,6 @@ import {
 } from '../src/todoapp/store.js';
 
 /**
- * Finds the first descendant with the requested class without using CSS selectors.
- *
- * The footer and toggle/destroy suites use this traversal helper because dashed
- * class selectors are not reliable in this project's current Happy DOM setup.
- *
- * @param {Element} root - Element to search inside.
- * @param {string} className - Class name to find.
- * @returns {Element | null} First matching element, or null when no match exists.
- */
-function findByClassName(root, className) {
-	if (root.classList?.contains(className)) {
-		return root;
-	}
-
-	for (const child of root.children) {
-		const match = findByClassName(child, className);
-		if (match !== null) {
-			return match;
-		}
-	}
-
-	return null;
-}
-
-/**
  * Mounts the TodoMVC app and exposes the `section.main` element.
  *
  * @returns {{ container: HTMLDivElement, main: HTMLElement }}
@@ -44,7 +19,7 @@ function renderMainSection() {
 
 	return {
 		container,
-		main: findByClassName(container, 'main'),
+		main: container.querySelector('.main'),
 	};
 }
 

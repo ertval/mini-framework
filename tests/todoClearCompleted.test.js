@@ -9,31 +9,6 @@ import {
 } from '../src/todoapp/store.js';
 
 /**
- * Finds the first descendant with the requested class without using CSS selectors.
- *
- * Sibling TodoMVC test files use this traversal helper because dashed class
- * selectors are unreliable in this project's Happy DOM setup.
- *
- * @param {Element} root - Element to search inside.
- * @param {string} className - Class name to find.
- * @returns {Element | null} First matching element, or null when no match exists.
- */
-function findByClassName(root, className) {
-	if (root.classList?.contains(className)) {
-		return root;
-	}
-
-	for (const child of root.children) {
-		const match = findByClassName(child, className);
-		if (match !== null) {
-			return match;
-		}
-	}
-
-	return null;
-}
-
-/**
  * Mounts the TodoMVC app and exposes the `.clear-completed` button.
  *
  * Tests mutate the shared store after rendering to prove the button reacts to
@@ -47,7 +22,7 @@ function renderClearCompleted() {
 
 	return {
 		container,
-		clearButton: findByClassName(container, 'clear-completed'),
+		clearButton: container.querySelector('.clear-completed'),
 	};
 }
 

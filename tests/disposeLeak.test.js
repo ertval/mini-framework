@@ -19,31 +19,6 @@ import {
 } from '../src/todoapp/store.js';
 
 /**
- * Finds the first descendant with the requested class without CSS selectors.
- *
- * Mirrors the helper used by the other TodoMVC suites so these tests do not
- * depend on the happy-dom selector parser.
- *
- * @param {Element} root - Element to search inside.
- * @param {string} className - Class name to find.
- * @returns {Element | null} First matching element, or null when absent.
- */
-function findByClassName(root, className) {
-	if (root.classList?.contains(className)) {
-		return root;
-	}
-
-	for (const child of root.children) {
-		const match = findByClassName(child, className);
-		if (match !== null) {
-			return match;
-		}
-	}
-
-	return null;
-}
-
-/**
  * Mounts the TodoMVC app into an isolated container attached to the document.
  *
  * @returns {{ container: HTMLDivElement, todoList: HTMLUListElement }}
@@ -55,7 +30,7 @@ function renderTodoApp() {
 
 	return {
 		container,
-		todoList: findByClassName(container, 'todo-list'),
+		todoList: container.querySelector('.todo-list'),
 	};
 }
 
@@ -311,7 +286,7 @@ describe('reconciler teardown — dispose, not node.remove() (A11 follow-up)', (
 		it('leaves the .edit input of a deleted editing row unresponsive', () => {
 			const todoList = seedTodos(4);
 			const removed = todoList.children[0];
-			const editInput = findByClassName(removed, 'edit');
+			const editInput = removed.querySelector('.edit');
 
 			setEditingId(1);
 			removeTodo(1);
@@ -357,7 +332,7 @@ describe('reconciler teardown — dispose, not node.remove() (A11 follow-up)', (
 			const counter = instrumentRows(todoList);
 			counter.runs = 0;
 
-			findByClassName(todoList.children[0], 'destroy').click();
+			todoList.children[0].querySelector('.destroy').click();
 
 			expect(todoList.children).toHaveLength(7);
 

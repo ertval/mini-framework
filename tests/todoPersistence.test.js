@@ -108,31 +108,6 @@ async function flushCommit() {
 	await Promise.resolve();
 }
 
-/**
- * Finds the first descendant with the requested class using manual traversal.
- *
- * Mirrors the app-level test idiom: the Happy DOM version in this project has
- * selector-parser issues for some dashed class names.
- *
- * @param {Element} root - Element to search inside.
- * @param {string} className - Class name to find.
- * @returns {Element | null} First matching element, or null when absent.
- */
-function findByClassName(root, className) {
-	if (root.classList?.contains(className)) {
-		return root;
-	}
-
-	for (const child of root.children) {
-		const match = findByClassName(child, className);
-		if (match !== null) {
-			return match;
-		}
-	}
-
-	return null;
-}
-
 describe('todoapp/persist.js hydrate (C13)', () => {
 	let storage = null;
 
@@ -680,7 +655,7 @@ describe('todoapp/main.js boot integration (C13)', () => {
 		// the restored rows, so the first paint cannot be an empty list.
 		expect(reads[0]).toBe(2);
 
-		const todoList = findByClassName(container, 'todo-list');
+		const todoList = container.querySelector('.todo-list');
 		expect(todoList.children).toHaveLength(2);
 		expect(todoList.children[0].getElementsByTagName('label')[0]?.textContent).toBe('Restored one');
 		expect(todoList.children[1].getElementsByTagName('label')[0]?.textContent).toBe('Restored two');
@@ -698,7 +673,7 @@ describe('todoapp/main.js boot integration (C13)', () => {
 
 		await import('../src/todoapp/main.js');
 
-		const todoList = findByClassName(container, 'todo-list');
+		const todoList = container.querySelector('.todo-list');
 		expect(todoList.children).toHaveLength(0);
 
 		bootStore.addTodo('Added after boot');

@@ -5,31 +5,6 @@ import { App } from '../src/todoapp/App.js';
 import { MainSection } from '../src/todoapp/components/MainSection.js';
 import { FILTERS, resetTodoIdsForTest, todoStore } from '../src/todoapp/store.js';
 
-/**
- * Finds the first descendant with the requested class without using CSS selectors.
- *
- * The Happy DOM version in this project has selector-parser issues for some
- * dashed class names, so app-level tests use manual traversal.
- *
- * @param {Element} root - Element to search inside.
- * @param {string} className - Class name to find.
- * @returns {Element | null} First matching element, or null when no match exists.
- */
-function findByClassName(root, className) {
-	if (root.classList?.contains(className)) {
-		return root;
-	}
-
-	for (const child of root.children) {
-		const match = findByClassName(child, className);
-		if (match !== null) {
-			return match;
-		}
-	}
-
-	return null;
-}
-
 describe('app.js (createApp)', () => {
 	let container;
 
@@ -162,7 +137,7 @@ describe('app.js (createApp)', () => {
 
 		it('stops TodoMVC MainSection list effect after unmount', () => {
 			const app = createApp({ root: MainSection, container });
-			const todoList = findByClassName(container, 'todo-list');
+			const todoList = container.querySelector('.todo-list');
 
 			todoStore.setTodos([{ id: 1, text: 'Before unmount', completed: false }]);
 
@@ -244,7 +219,7 @@ describe('app.js (createApp)', () => {
 			expect(container.children[0].className).toBe('todoapp');
 			expect(container.children[1].className).toBe('info');
 
-			const todoList = findByClassName(container, 'todo-list');
+			const todoList = container.querySelector('.todo-list');
 			todoStore.setTodos([{ id: 1, text: 'Before unmount', completed: false }]);
 			expect(todoList.children).toHaveLength(1);
 

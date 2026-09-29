@@ -99,11 +99,20 @@ export default {
 
 **Consume it through a bundler.** The only non-web-platform value the source uses is `import.meta.env.PROD`, which guards the two development-only `console.warn` diagnostics. Vite (and every other mainstream bundler) injects `import.meta.env`, so this works out of the box. Loading `src/framework/index.js` as a raw `<script type="module">` with no bundler leaves `import.meta.env` undefined, and a misconfigured `on*` handler or route value would then throw instead of warning.
 
-> **NOTE — packaging gap (orchestrator action required).** As shipped, `package.json` declares the package name and `type: module`, but has **no `exports`, `main`, or `module` field** and no `files` allow-list. A bare `import ... from 'mini-framework'` therefore cannot resolve until an `exports` map is added. Until then, use the source-checkout import form above. The `exports` entry that would make the canonical form work is:
->
-> ```json
-> "exports": { ".": "./src/framework/index.js" }
-> ```
+#### Published entry points
+
+`package.json` ships an `exports` map, so the bare specifier above resolves from an installed package with no alias and no build step. It also ships `main` (pointing at the same barrel) for tools that predate `exports`, and a `files` allow-list, so `npm pack` produces a tarball containing the source you actually need.
+
+| Specifier | Resolves to | Use it for |
+|-----------|-------------|------------|
+| `mini-framework` | `src/framework/index.js` | The whole public API. This is the form to use in your own code. |
+| `mini-framework/framework` | `src/framework/index.js` | The identical barrel under an explicit path, if you prefer a non-bare entry. |
+| `mini-framework/framework/<file>.js` | `src/framework/<file>.js` | One module in isolation, e.g. `mini-framework/framework/dom.js`. |
+| `mini-framework/package.json` | `package.json` | Reading the manifest (version, peer requirements) from installed code. |
+
+There is no `module` field. The package is `"type": "module"` with plain relative ES module imports, so `main` is the real entry and no dual build is involved.
+
+The `exports` map is a **closed** list: only the four specifiers above resolve, and a deep import of any other file is rejected by Node. The barrel is the supported surface; the per-file subpaths exist for consumers who want one module without pulling in the rest.
 
 Inside this repository, examples in the reference app use repo-relative paths such as `../src/framework/index.js` so they run as-is from `src/`.
 

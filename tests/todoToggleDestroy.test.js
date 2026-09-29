@@ -3,31 +3,6 @@ import { App } from '../src/todoapp/App.js';
 import { FILTERS, resetTodoIdsForTest, todoStore } from '../src/todoapp/store.js';
 
 /**
- * Finds the first descendant with the requested class without using CSS selectors.
- *
- * The existing C03 tests avoid selector parsing for dashed class names; this
- * helper follows the same pattern so these tests focus on C04 behavior.
- *
- * @param {Element} root - Element to search inside.
- * @param {string} className - Class name to find.
- * @returns {Element | null} First matching element, or null when no match exists.
- */
-function findByClassName(root, className) {
-	if (root.classList?.contains(className)) {
-		return root;
-	}
-
-	for (const child of root.children) {
-		const match = findByClassName(child, className);
-		if (match !== null) {
-			return match;
-		}
-	}
-
-	return null;
-}
-
-/**
  * Mounts the TodoMVC app into an isolated test container.
  *
  * C04 tests seed `todoStore` before rendering because the add-input behavior is
@@ -41,7 +16,7 @@ function renderTodoApp() {
 
 	return {
 		container,
-		todoList: findByClassName(container, 'todo-list'),
+		todoList: container.querySelector('.todo-list'),
 	};
 }
 
@@ -59,8 +34,8 @@ function firstTodoControls(todoList) {
 
 	return {
 		item,
-		toggle: findByClassName(item, 'toggle'),
-		destroy: findByClassName(item, 'destroy'),
+		toggle: item.querySelector('.toggle'),
+		destroy: item.querySelector('.destroy'),
 		label: item.getElementsByTagName('label')[0],
 	};
 }
@@ -91,8 +66,8 @@ describe('TodoMVC toggle and destroy flow (C04)', () => {
 		const first = firstTodoControls(todoList);
 		const second = {
 			item: todoList.children[1],
-			toggle: findByClassName(todoList.children[1], 'toggle'),
-			destroy: findByClassName(todoList.children[1], 'destroy'),
+			toggle: todoList.children[1].querySelector('.toggle'),
+			destroy: todoList.children[1].querySelector('.destroy'),
 		};
 
 		expect(todoList.children).toHaveLength(2);

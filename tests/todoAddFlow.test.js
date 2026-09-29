@@ -3,31 +3,6 @@ import { App } from '../src/todoapp/App.js';
 import { FILTERS, resetTodoIdsForTest, todoStore } from '../src/todoapp/store.js';
 
 /**
- * Finds the first descendant with the requested class without using CSS selectors.
- *
- * The current Happy DOM version in this project has a selector-parser issue for
- * dashed class names, so this helper keeps these tests focused on app behavior.
- *
- * @param {Element} root - Element to search inside.
- * @param {string} className - Class name to find.
- * @returns {Element | null} First matching element, or null when no match exists.
- */
-function findByClassName(root, className) {
-	if (root.classList?.contains(className)) {
-		return root;
-	}
-
-	for (const child of root.children) {
-		const match = findByClassName(child, className);
-		if (match !== null) {
-			return match;
-		}
-	}
-
-	return null;
-}
-
-/**
  * Mounts the TodoMVC app into an isolated test container.
  *
  * Each test gets a fresh DOM tree so input values and rendered list items do
@@ -41,8 +16,8 @@ function renderTodoApp() {
 
 	return {
 		container,
-		input: findByClassName(container, 'new-todo'),
-		todoList: findByClassName(container, 'todo-list'),
+		input: container.querySelector('.new-todo'),
+		todoList: container.querySelector('.todo-list'),
 	};
 }
 

@@ -61,29 +61,6 @@ const TIMED_TOGGLES = 30;
 const OBSERVER_TOGGLES = 5;
 
 /**
- * Finds the first descendant carrying `className` without CSS selectors.
- *
- * Mirrors the helper in `src/todoapp/components/MainSection.js`: happy-dom's
- * selector parser is unreliable for the dashed class names TodoMVC uses.
- *
- * @param {Element} root - Subtree root.
- * @param {string} className - Class to find.
- * @returns {Element | null}
- */
-function findByClassName(root, className) {
-	if (root.classList?.contains(className)) {
-		return root;
-	}
-	for (const child of root.children) {
-		const match = findByClassName(child, className);
-		if (match !== null) {
-			return match;
-		}
-	}
-	return null;
-}
-
-/**
  * Mounts a fresh app seeded with `count` todos.
  *
  * Each size gets a FRESH app in a FRESH container. The todo store is a
@@ -102,7 +79,7 @@ function mountSeededApp(count) {
 	document.body.appendChild(container);
 	const app = createApp({ root: App, container });
 
-	const todoList = findByClassName(container, 'todo-list');
+	const todoList = container.querySelector('.todo-list');
 	if (todoList === null) {
 		throw new Error('bench-list-delta: .todo-list not found in the mounted app');
 	}
