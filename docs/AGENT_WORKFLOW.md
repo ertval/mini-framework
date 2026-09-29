@@ -56,18 +56,19 @@ You are an expert Senior Full-Stack Engineer tasked with implementing a specific
 - Use **Barrel Exports** in `src/framework/index.js`.
 
 ### Step 3: Testing, QA & Verification
-- **Run QA Tests**: Execute `bun test`. Verify that all existing tests and new tests for this ticket pass.
+- **Run QA Tests**: Execute `bun run test`. Verify that all existing tests and new tests for this ticket pass. (`bun test` is *not* the gate — it runs Bun's own runner, ignores `vitest.config.js`, and fails.)
 - **Bug Workflow**: If you encounter a bug:
   1. Create a minimal Vitest case that reproduces the bug in `tests/`.
   2. Implement the fix in `src/framework/`.
   3. Verify the fix and all integration tests pass.
+- **Mutation-check new tests**: A test that passes against broken code is worse than no test. Temporarily break the behaviour, confirm the suite goes red, then restore the file by hand. Never leave a test you have not seen fail.
 - **Final Polish**: Use **Biome** for linting and formatting (`bun run lint`).
 
 ### Step 4: Documentation & Handover
 - **PR Message**: Create a detailed PR message summarizing your changes and verification results.
-- **Update ticket-tracker.md**: Update the status of the ticket to `Done` (✅).
-- **Template Compliance**: You **must** use [docs/pr-messages/pr-template.md](file:///home/ertval/code/zone-modules/mini-framework/docs/pr-messages/pr-template.md) as the blueprint for your message. 
-- **Storage**: Save the PR message as a new markdown file in `docs/pr-messages/` using the ticket ID as the filename (e.g., `docs/pr-messages/A01.md`).
+- **Update ticket-tracker.md**: Update the status of the ticket to `Done` (✅), but only after the work is verified. A ✅ that no test or file supports is worse than an open ticket.
+- **Template Compliance**: You **must** use [docs/pr-messages/pr-template.md](docs/pr-messages/pr-template.md) as the blueprint for your message.
+- **Storage**: Save the PR message as a new markdown file in `docs/pr-messages/`, named `<TicketID>-<short-description>-pr.md` (e.g., `docs/pr-messages/A08-inversion-of-control-pr.md`).
 
 ---
 
