@@ -1,4 +1,4 @@
-import { createEffect, createElement, registerEffect } from '../../framework/index.js';
+import { createEffect, createElement, dispose, registerEffect } from '../../framework/index.js';
 import { editingId, FILTERS, todoStore, toggleAll } from '../store.js';
 import { TodoItem } from './TodoItem.js';
 
@@ -199,7 +199,11 @@ function syncTodoList(todoList, todos, currentEditingId, nodesById) {
 
 	for (const [id, node] of nodesById) {
 		if (!currentIds.has(id)) {
-			node.remove();
+			// `dispose` (not `node.remove()`) detaches the row: it stops every
+			// reactive effect registered in the row's subtree first, so the signal
+			// no longer holds a strong reference to the detached node. A later
+			// signal write would otherwise mutate dead rows forever.
+			dispose(node);
 			nodesById.delete(id);
 		}
 	}
