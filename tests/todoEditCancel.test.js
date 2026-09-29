@@ -74,11 +74,18 @@ function dblClick(target) {
 /**
  * Dispatches the keyboard event shape used by the declarative `onKeyDown` binding.
  *
+ * `cancelable: true` is mandatory here: a non-cancelable event ignores
+ * `preventDefault()` and keeps `defaultPrevented` false, so the cancel path's
+ * default suppression would be completely unobservable without it.
+ *
  * @param {HTMLInputElement} input - Input receiving the simulated key press.
  * @param {string} key - Keyboard key name, such as `Enter` or `Escape`.
+ * @returns {KeyboardEvent} The dispatched event, so tests can read `defaultPrevented`.
  */
 function pressKey(input, key) {
-	input.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+	const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+	input.dispatchEvent(event);
+	return event;
 }
 
 /**
@@ -106,11 +113,14 @@ describe('TodoMVC edit cancel (C11)', () => {
 		const edit = rowAt(todoList, 0).edit;
 		edit.value = 'WRONG';
 
-		pressKey(edit, 'Escape');
+		const event = pressKey(edit, 'Escape');
 
+		expect(event.defaultPrevented).toBe(true);
 		expect(todoStore.todos()).toEqual([{ id: 1, text: 'Original', completed: false }]);
 		expect(rowAt(todoList, 0).item.classList.contains('editing')).toBe(false);
 		expect(rowAt(todoList, 0).label.textContent).toBe('Original');
+		// The re-seed of `.edit` is performed by the reactive list effect in
+		// `MainSection` when `editingId` returns to null, not by the cancel handler.
 		expect(rowAt(todoList, 0).edit.value).toBe('Original');
 	});
 
@@ -141,7 +151,24 @@ describe('TodoMVC edit cancel (C11)', () => {
 
 		expect(todoStore.todos()).toEqual([{ id: 1, text: 'Original', completed: false }]);
 		expect(todoList.children).toHaveLength(1);
+		// Restored by the list effect in `MainSection` on the `editingId` reset.
 		expect(rowAt(todoList, 0).edit.value).toBe('Original');
+	});
+
+	it('suppresses the browser default on Escape but not on ordinary typing keys', () => {
+		todoStore.setTodos([{ id: 1, text: 'Original', completed: false }]);
+		const { todoList } = renderTodoApp();
+		dblClick(rowAt(todoList, 0).label);
+		const edit = rowAt(todoList, 0).edit;
+
+		expect(pressKey(edit, 'a').defaultPrevented).toBe(false);
+		expect(pressKey(edit, 'Backspace').defaultPrevented).toBe(false);
+
+		edit.value = 'WRONG';
+		const escapeEvent = pressKey(edit, 'Escape');
+
+		expect(escapeEvent.defaultPrevented).toBe(true);
+		expect(todoStore.todos()).toEqual([{ id: 1, text: 'Original', completed: false }]);
 	});
 
 	it('ignores Escape pressed on a row that is not the editing row', () => {

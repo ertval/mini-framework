@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/framework/app.js';
-import { createElement, getElementEffects, mount, registerEffect } from '../src/framework/dom.js';
+import {
+	createElement,
+	dispose,
+	getElementEffects,
+	mount,
+	registerEffect,
+} from '../src/framework/dom.js';
 import { createEffect, createSignal } from '../src/framework/store.js';
 
 describe('dom.js', () => {
@@ -356,6 +362,141 @@ describe('dom.js', () => {
 			const el = document.createElement('div');
 			expect(() => registerEffect(el, null)).toThrow(TypeError);
 			expect(() => registerEffect(el, 'stop')).toThrow(TypeError);
+		});
+	});
+
+	describe('dispose', () => {
+		it('stops every effect in the subtree so later signal writes mutate nothing', () => {
+			const [active, setActive] = createSignal(false);
+			let runs = 0;
+			const grandchild = createElement('span', {}, () => {
+				runs += 1;
+				return `child ${active()}`;
+			});
+			const el = createElement(
+				'div',
+				{
+					className: () => {
+						runs += 1;
+						return active() ? 'active' : '';
+					},
+				},
+				createElement('b', {}, grandchild),
+			);
+			container.appendChild(el);
+
+			expect(el.className).toBe('');
+			expect(grandchild.textContent).toBe('child false');
+			const runsBefore = runs;
+
+			dispose(el);
+			expect(container.children).toHaveLength(0);
+
+			setActive(true);
+
+			expect(runs).toBe(runsBefore);
+			expect(el.className).toBe('');
+			expect(grandchild.textContent).toBe('child false');
+		});
+
+		it('handles a node with both a reactive attribute and a reactive text child', () => {
+			const [text, setText] = createSignal('a');
+			const el = createElement('div', { className: () => `c-${text()}` }, () => `t-${text()}`);
+			container.appendChild(el);
+
+			expect(getElementEffects(el)).toHaveLength(2);
+			expect(el.className).toBe('c-a');
+			expect(el.textContent).toBe('t-a');
+
+			dispose(el);
+
+			expect(getElementEffects(el)).toHaveLength(0);
+			setText('b');
+			expect(el.className).toBe('c-a');
+			expect(el.textContent).toBe('t-a');
+		});
+
+		it('stops manually registered effects on the disposed subtree', () => {
+			const [val, setVal] = createSignal(0);
+			const inner = document.createElement('div');
+			let runs = 0;
+			registerEffect(
+				inner,
+				createEffect(() => {
+					val();
+					runs += 1;
+				}),
+			);
+			const outer = createElement('div', {}, inner);
+			container.appendChild(outer);
+
+			runs = 0;
+			setVal(1);
+			expect(runs).toBe(1);
+
+			dispose(outer);
+			runs = 0;
+			setVal(2);
+			expect(runs).toBe(0);
+		});
+
+		it('detached generations of a rebuilt list stop responding after dispose()', () => {
+			const [active, setActive] = createSignal(false);
+			const host = document.createElement('ul');
+			container.appendChild(host);
+
+			const generations = [];
+			for (let pass = 0; pass < 5; pass += 1) {
+				const list = createElement('ul', {});
+				for (let row = 0; row < 5; row += 1) {
+					list.appendChild(createElement('li', { className: () => (active() ? 'on' : 'off') }));
+				}
+				host.replaceChildren(list);
+				generations.push(list);
+			}
+
+			for (const stale of generations.slice(0, -1)) {
+				dispose(stale);
+			}
+
+			const live = generations[generations.length - 1];
+			expect(live.children).toHaveLength(5);
+			expect(live.children[0].className).toBe('off');
+
+			setActive(true);
+
+			expect(live.children[0].className).toBe('on');
+			for (const stale of generations.slice(0, -1)) {
+				expect(stale.children[0].className).toBe('off');
+			}
+		});
+
+		it('disposes a DocumentFragment root and its descendants', () => {
+			const [count, setCount] = createSignal(0);
+			const first = createElement('section', { className: () => `a-${count()}` });
+			const second = createElement('footer', { className: () => `b-${count()}` });
+			const fragment = document.createDocumentFragment();
+			fragment.appendChild(first);
+			fragment.appendChild(second);
+
+			const result = dispose(fragment);
+
+			expect(result).toBe(fragment);
+			setCount(1);
+			expect(first.className).toBe('a-0');
+			expect(second.className).toBe('b-0');
+		});
+
+		it('returns the disposed node so callers can chain', () => {
+			const el = createElement('div', {}, 'x');
+			container.appendChild(el);
+			expect(dispose(el)).toBe(el);
+		});
+
+		it('throws TypeError when the argument is not a DOM Node', () => {
+			expect(() => dispose(null)).toThrow(TypeError);
+			expect(() => dispose('div')).toThrow(TypeError);
+			expect(() => dispose({})).toThrow(TypeError);
 		});
 	});
 

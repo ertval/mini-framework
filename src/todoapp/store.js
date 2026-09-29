@@ -1,4 +1,4 @@
-import { createSignal, createStore } from '../framework/index.js';
+import { batch, createSignal, createStore } from '../framework/index.js';
 
 export const FILTERS = Object.freeze({
 	ALL: 'all',
@@ -93,12 +93,21 @@ export function removeTodo(id) {
  * store stays the single source of truth — no DOM mutation happens here, so the
  * reactive list sync owns the `.editing` class and label rewrite.
  *
+ * The `text` guard is deliberate: coercion with `String(text ?? '')` would treat
+ * an omitted or non-string argument as blank input and silently DELETE the todo,
+ * so a caller bug (or a stray blur with no value) can no longer destroy data. A
+ * non-string `text` is rejected exactly like an unknown `id`.
+ *
  * @param {number} id - Stable todo ID.
  * @param {string} text - Raw `.edit` input value from the user.
- * @returns {{ removed: true, id: number } | { removed: false, id: number, text: string } | null} The outcome, or null when no todo matches `id`.
+ * @returns {{ removed: true, id: number } | { removed: false, id: number, text: string } | null} The outcome, or null when no todo matches `id` or `text` is not a string.
  */
 export function editTodo(id, text) {
-	const trimmed = String(text ?? '').trim();
+	if (typeof text !== 'string') {
+		return null;
+	}
+
+	const trimmed = text.trim();
 
 	if (trimmed === '') {
 		return removeTodo(id) ? { removed: true, id } : null;
@@ -154,22 +163,35 @@ export function toggleTodo(id) {
 /**
  * Sets every todo to the same completion state.
  *
+ * The write is wrapped in `batch()` so the action owns a commit phase: the todos
+ * signal is updated synchronously, but every dependent effect (list reconciliation,
+ * the `#toggle-all` box, the footer counter) is notified once in a single microtask
+ * commit instead of once per write. The `main` section writes its own visibility
+ * style from the same signal, so those subscribers coalesce too.
+ *
  * @param {boolean} completed - True checks all todos; false unchecks all todos.
  */
 export function toggleAll(completed) {
-	todoStore.setTodos((todos) =>
-		todos.map((todo) => ({
-			...todo,
-			completed,
-		})),
-	);
+	batch(() => {
+		todoStore.setTodos((todos) =>
+			todos.map((todo) => ({
+				...todo,
+				completed,
+			})),
+		);
+	});
 }
 
 /**
  * Removes all completed todos and keeps active todos in place.
+ *
+ * Wrapped in `batch()` for the same reason as `toggleAll`: the array is rewritten in
+ * one step and all dependent effects commit together in a single microtask.
  */
 export function clearCompleted() {
-	todoStore.setTodos((todos) => todos.filter((todo) => !todo.completed));
+	batch(() => {
+		todoStore.setTodos((todos) => todos.filter((todo) => !todo.completed));
+	});
 }
 
 /**

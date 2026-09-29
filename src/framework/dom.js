@@ -70,6 +70,68 @@ export function getElementEffects(element) {
 	return _elementEffects.get(element) ?? [];
 }
 
+/**
+ * Collects `root` and every descendant node using an explicit stack (iterative DFS)
+ * so a pathologically deep tree cannot overflow the call stack.
+ *
+ * `childNodes` is walked rather than `children` so text nodes and comment nodes
+ * are visited too, and so a `DocumentFragment` root works the same as an element.
+ *
+ * @param {Node} root
+ * @returns {Array<Node>} Every node in the subtree, root first.
+ */
+function collectSubtreeNodes(root) {
+	const nodes = [];
+	const stack = [root];
+	while (stack.length > 0) {
+		const node = stack.pop();
+		nodes.push(node);
+		for (const child of node.childNodes) {
+			stack.push(child);
+		}
+	}
+	return nodes;
+}
+
+/**
+ * Tears down a DOM subtree: stops every reactive effect registered anywhere inside
+ * it, drops the per-element effect registry, and detaches the node from its parent.
+ *
+ * A signal keeps a strong reference to the effect functions it notifies, and every
+ * effect closure transitively captures the node it writes to. Removing a node with
+ * `node.remove()` therefore leaks the node, its subtree, and its event listeners
+ * forever, and each later signal write still performs DOM work for the dead node.
+ * Calling `dispose` before (or instead of) detaching breaks that reference chain,
+ * so subsequent signal writes are true no-ops.
+ *
+ * @param {Node} element - Root of the subtree to dispose. May be a `DocumentFragment`.
+ * @returns {Node} The same node, now detached, so callers can chain teardown.
+ * @throws {TypeError} When `element` is not a DOM `Node`.
+ *
+ * @example
+ * const row = createElement('li', { className: () => (done() ? 'completed' : '') });
+ * // ...later, replacing the row:
+ * dispose(row);
+ */
+export function dispose(element) {
+	if (!(element instanceof Node)) {
+		throw new TypeError('dispose: element must be a DOM Node');
+	}
+
+	for (const node of collectSubtreeNodes(element)) {
+		for (const stop of getElementEffects(node)) {
+			stop();
+		}
+		_elementEffects.delete(node);
+	}
+
+	if (element.parentNode !== null) {
+		element.parentNode.removeChild(element);
+	}
+
+	return element;
+}
+
 function applyReactiveChild(element, childFn) {
 	const textNode = document.createTextNode('');
 	const stop = createEffect(() => {

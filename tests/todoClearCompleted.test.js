@@ -105,7 +105,7 @@ describe('TodoMVC clear completed (C08)', () => {
 		expect(remaining[0].completed).toBe(false);
 	});
 
-	it('hides the clear-completed button again after clearing all completed todos', () => {
+	it('hides the clear-completed button again after clearing all completed todos', async () => {
 		const { clearButton } = renderClearCompleted();
 		const first = addTodo('First');
 		addTodo('Second');
@@ -115,6 +115,8 @@ describe('TodoMVC clear completed (C08)', () => {
 		expect(clearButton.style.display).toBe('');
 
 		clearButton.dispatchEvent(new Event('click', { bubbles: true }));
+		// clearCompleted commits inside batch(), so dependent effects flush in a microtask.
+		await Promise.resolve();
 
 		expect(clearButton.style.display).toBe('none');
 	});

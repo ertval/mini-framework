@@ -102,13 +102,15 @@ describe('TodoMVC toggle all (C17)', () => {
 		expect(toggleAll.checked).toBe(false);
 	});
 
-	it('completes every todo when #toggle-all is checked', () => {
+	it('completes every todo when #toggle-all is checked', async () => {
 		const { toggleAll, todoList, todoCount, clearCompleted } = renderTodoApp();
 		addTodo('First');
 		addTodo('Second');
 		addTodo('Third');
 
 		clickToggleAll(toggleAll, true);
+		// toggleAll commits inside batch(), so dependent effects flush in a microtask.
+		await Promise.resolve();
 
 		expect(todoStore.todos().map(({ completed }) => completed)).toEqual([true, true, true]);
 		expect(completedClasses(todoList)).toEqual([true, true, true]);
@@ -117,7 +119,7 @@ describe('TodoMVC toggle all (C17)', () => {
 		expect(toggleAll.checked).toBe(true);
 	});
 
-	it('reactivates every todo when #toggle-all is unchecked again', () => {
+	it('reactivates every todo when #toggle-all is unchecked again', async () => {
 		const { toggleAll, todoList, todoCount, clearCompleted } = renderTodoApp();
 		addTodo('First');
 		addTodo('Second');
@@ -125,6 +127,8 @@ describe('TodoMVC toggle all (C17)', () => {
 
 		clickToggleAll(toggleAll, true);
 		clickToggleAll(toggleAll, false);
+		// toggleAll commits inside batch(), so dependent effects flush in a microtask.
+		await Promise.resolve();
 
 		expect(todoStore.todos().map(({ completed }) => completed)).toEqual([false, false, false]);
 		expect(completedClasses(todoList)).toEqual([false, false, false]);

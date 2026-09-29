@@ -97,7 +97,58 @@ function getTodoItemParts(todoItem) {
 }
 
 /**
+ * Writes `className` onto a row only when the live class attribute differs.
+ *
+ * Comparing against the DOM rather than a cached snapshot keeps the row
+ * self-healing: if something else (an edit-mode transition, a test, a browser
+ * quirk) has already changed the class, the next sync still restores it.
+ *
+ * @param {HTMLLIElement} todoItem - Existing keyed todo row.
+ * @param {string} className - Desired class string, or `''` to remove the attribute.
+ */
+function syncRowClass(todoItem, className) {
+	if (className === '') {
+		if (todoItem.hasAttribute('class')) {
+			todoItem.removeAttribute('class');
+		}
+		return;
+	}
+
+	if (todoItem.getAttribute('class') !== className) {
+		todoItem.className = className;
+	}
+}
+
+/**
+ * Writes the completion state of a row's `.toggle` checkbox only when it differs.
+ *
+ * The IDL property and the content attribute are tracked separately because the DOM
+ * ignores attribute writes once the user has interacted with the checkbox.
+ *
+ * @param {HTMLInputElement} toggle - The row's `.toggle` checkbox.
+ * @param {boolean} completed - Desired completion state.
+ */
+function syncRowChecked(toggle, completed) {
+	if (toggle.checked !== completed) {
+		toggle.checked = completed;
+	}
+
+	if (completed) {
+		if (toggle.getAttribute('checked') !== 'true') {
+			toggle.setAttribute('checked', 'true');
+		}
+	} else if (toggle.hasAttribute('checked')) {
+		toggle.removeAttribute('checked');
+	}
+}
+
+/**
  * Updates the DOM properties that can change for an existing todo row.
+ *
+ * Every write is guarded by an equality check against the live DOM, so a no-op
+ * change on a row costs zero DOM mutations. Toggling one todo in a 100-row list
+ * therefore writes a constant number of properties instead of rewriting all of
+ * them, and text nodes are no longer destroyed and recreated on every update.
  *
  * Active todos intentionally remove the class attribute instead of leaving
  * `class=""`, which keeps the generated markup closer to TodoMVC examples.
@@ -115,25 +166,20 @@ function updateTodoItem(todoItem, todo, isEditing) {
 	if (todo.completed) classNames.push('completed');
 	if (isEditing) classNames.push('editing');
 
-	if (classNames.length > 0) {
-		todoItem.className = classNames.join(' ');
-	} else {
-		todoItem.removeAttribute('class');
-	}
+	syncRowClass(todoItem, classNames.join(' '));
+	syncRowChecked(parts.toggle, todo.completed);
 
-	if (todo.completed) {
-		parts.toggle.checked = true;
-		parts.toggle.setAttribute('checked', 'true');
-	} else {
-		parts.toggle.checked = false;
-		parts.toggle.removeAttribute('checked');
+	if (parts.label.textContent !== todo.text) {
+		parts.label.textContent = todo.text;
 	}
-
-	parts.label.textContent = todo.text;
 
 	if (!isEditing) {
-		parts.edit.value = todo.text;
-		parts.edit.setAttribute('value', todo.text);
+		if (parts.edit.value !== todo.text) {
+			parts.edit.value = todo.text;
+		}
+		if (parts.edit.getAttribute('value') !== todo.text) {
+			parts.edit.setAttribute('value', todo.text);
+		}
 	}
 }
 

@@ -99,12 +99,14 @@ describe('TodoMVC footer logic (C05)', () => {
 		expect(todoCount.textContent).toBe('2 items left');
 	});
 
-	it('updates the counter to zero when all todos are completed', () => {
+	it('updates the counter to zero when all todos are completed', async () => {
 		const { footer, countNumber, todoCount } = renderFooter();
 		addTodo('First');
 		addTodo('Second');
 
 		toggleAll(true);
+		// toggleAll commits inside batch(), so dependent effects flush in a microtask.
+		await Promise.resolve();
 
 		expect(footer.style.display).toBe('');
 		expect(countNumber.textContent).toBe('0');

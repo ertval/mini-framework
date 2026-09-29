@@ -1,5 +1,5 @@
 import { createElement } from '../../framework/index.js';
-import { editingId, editTodo, removeTodo, setEditingId, todoStore, toggleTodo } from '../store.js';
+import { editingId, editTodo, removeTodo, setEditingId, toggleTodo } from '../store.js';
 
 const ENTER_KEY = 'Enter';
 const ESCAPE_KEY = 'Escape';
@@ -60,20 +60,17 @@ function handleEditCommit(id, rawValue) {
 /**
  * Discards the `.edit` buffer for one todo row and leaves edit mode.
  *
- * Cancellation is read-only against the store: the pending text is thrown away
- * and the input is re-seeded with the committed text so a later blur cannot
- * accidentally commit the abandoned value.
+ * Cancellation is deliberately read-only against the store: no action is called
+ * and no DOM is written here. The caller already prevents the default and stops
+ * propagation on the keydown; this only resets the shared `editingId` flag.
  *
- * @param {number} id - Stable todo ID from the TodoMVC store.
- * @param {HTMLInputElement} input - `.edit` input of the row leaving edit mode.
+ * Re-seeding `.edit` with the committed text is not this handler's job — the
+ * reactive list effect in `MainSection` writes `parts.edit.value = todo.text` on
+ * the very same `setEditingId(null)` transition, because the row is no longer the
+ * editing target. Writing it here as well would be dead code that is immediately
+ * overwritten.
  */
-function handleEditCancel(id, input) {
-	const todo = todoStore.todos().find((candidate) => candidate.id === id);
-
-	if (todo !== undefined) {
-		input.value = todo.text;
-	}
-
+function handleEditCancel() {
 	setEditingId(null);
 }
 
@@ -103,7 +100,7 @@ function handleEditKeyDown(event, id, input) {
 	if (event.key === ESCAPE_KEY) {
 		event.preventDefault();
 		event.stopPropagation();
-		handleEditCancel(id, input);
+		handleEditCancel();
 	}
 }
 

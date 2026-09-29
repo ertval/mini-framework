@@ -17,14 +17,37 @@ function scheduleBatchFlush() {
 		return;
 	}
 	_batchScheduled = true;
-	queueMicrotask(() => {
-		_batchScheduled = false;
-		const queue = _batchQueue;
-		_batchQueue = new Set();
-		for (const fn of queue) {
+	queueMicrotask(flushBatchQueue);
+}
+
+/**
+ * Drains every effect runner queued during the batch window.
+ *
+ * A throwing effect must not discard the rest of the queue, so the first error is
+ * remembered, the remaining runners still execute, and the error is re-thrown once
+ * the queue is empty. Without this, one bad subscriber silently drops every later
+ * commit and leaves the UI half-updated.
+ *
+ * @returns {void}
+ * @throws The first error thrown by a queued effect, after the queue is fully drained.
+ */
+function flushBatchQueue() {
+	_batchScheduled = false;
+	const queue = _batchQueue;
+	_batchQueue = new Set();
+	let firstError = null;
+
+	for (const fn of queue) {
+		try {
 			fn();
+		} catch (error) {
+			firstError ??= error;
 		}
-	});
+	}
+
+	if (firstError !== null) {
+		throw firstError;
+	}
 }
 
 function notifySubscriber(fn) {

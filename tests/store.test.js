@@ -423,4 +423,168 @@ describe('store.js', () => {
 			expect(span.textContent).toBe('b:2');
 		});
 	});
+
+	describe('batch error isolation (A11)', () => {
+		/**
+		 * Yields one microtask tick so a scheduled batch flush can run.
+		 * @returns {Promise<void>}
+		 */
+		async function flushMicrotasks() {
+			await Promise.resolve();
+		}
+
+		/**
+		 * Captures the microtask callback `batch()` schedules, so the flush can be
+		 * invoked synchronously and its re-thrown error can be asserted on directly.
+		 *
+		 * `restore()` drains a callback the test never flushed, because the module
+		 * keeps a "flush already scheduled" guard that a skipped flush would leave
+		 * latched for every later test in this file. The drained error is returned
+		 * rather than thrown so an already-failing test does not report it twice.
+		 *
+		 * @returns {{ flush: () => void, restore: () => unknown }}
+		 */
+		function captureBatchFlush() {
+			const pending = [];
+			let flushed = false;
+			const spy = vi
+				.spyOn(globalThis, 'queueMicrotask')
+				.mockImplementation((callback) => pending.push(callback));
+			return {
+				flush: () => {
+					flushed = true;
+					return pending[0]();
+				},
+				restore: () => {
+					spy.mockRestore();
+					if (flushed || pending.length === 0) {
+						return null;
+					}
+					flushed = true;
+					try {
+						pending[0]();
+						return null;
+					} catch (error) {
+						return error;
+					}
+				},
+			};
+		}
+
+		it('runs every queued effect even when one of them throws', () => {
+			const [count, setCount] = createSignal(0);
+			const order = [];
+			let shouldThrow = false;
+
+			createEffect(() => {
+				count();
+				order.push('A');
+				if (shouldThrow) {
+					throw new Error('A failed');
+				}
+			});
+			createEffect(() => {
+				count();
+				order.push('B');
+			});
+			createEffect(() => {
+				count();
+				order.push('C');
+			});
+			order.length = 0; // drop the initial createEffect run
+
+			shouldThrow = true;
+			const { flush, restore } = captureBatchFlush();
+			batch(() => setCount(1));
+
+			// Nothing ran during the batch itself.
+			expect(order).toEqual([]);
+
+			// The first error surfaces only after the queue is fully drained.
+			expect(() => flush()).toThrow('A failed');
+			expect(order).toEqual(['A', 'B', 'C']);
+			restore();
+		});
+
+		it('reports the first error when several effects throw', () => {
+			const [count, setCount] = createSignal(0);
+			const order = [];
+			let shouldThrow = false;
+
+			createEffect(() => {
+				count();
+				order.push('A');
+				if (shouldThrow) {
+					throw new Error('first failure');
+				}
+			});
+			createEffect(() => {
+				count();
+				order.push('B');
+				if (shouldThrow) {
+					throw new Error('second failure');
+				}
+			});
+			order.length = 0; // drop the initial createEffect runs
+
+			shouldThrow = true;
+			const { flush, restore } = captureBatchFlush();
+			batch(() => setCount(1));
+
+			expect(() => flush()).toThrow('first failure');
+			expect(order).toEqual(['A', 'B']);
+			restore();
+		});
+
+		it('keeps a healthy queue working after an earlier batch threw', async () => {
+			const [boom, setBoom] = createSignal(0);
+			const [count, setCount] = createSignal(0);
+			let armed = false;
+			const survivor = vi.fn(() => count());
+			createEffect(survivor);
+			createEffect(() => {
+				boom();
+				if (armed) {
+					throw new Error('always broken');
+				}
+			});
+			survivor.mockClear();
+			armed = true;
+
+			const { flush, restore } = captureBatchFlush();
+			batch(() => setBoom(1));
+			expect(() => flush()).toThrow('always broken');
+			restore();
+
+			// A later, non-batched write still reaches the healthy subscriber.
+			setCount(1);
+			await flushMicrotasks();
+			expect(survivor).toHaveBeenCalledTimes(1);
+		});
+
+		it('dispose() before the pending batch flush prevents the queued effect from running', async () => {
+			const { createElement, dispose } = await import('../src/framework/dom.js');
+			const [count, setCount] = createSignal(0);
+			const el = createElement('span', {}, () => `${count()}`);
+
+			batch(() => setCount(1));
+			expect(el.textContent).toBe('0');
+
+			dispose(el);
+			await flushMicrotasks();
+
+			expect(el.textContent).toBe('0');
+		});
+
+		it('the same effect does run when it was not disposed before the flush', async () => {
+			const { createElement } = await import('../src/framework/dom.js');
+			const [count, setCount] = createSignal(0);
+			const el = createElement('span', {}, () => `${count()}`);
+
+			batch(() => setCount(1));
+			await flushMicrotasks();
+
+			expect(el.textContent).toBe('1');
+		});
+	});
 });

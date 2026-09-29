@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp, createElement } from '../src/framework/index.js';
 import { createSignal } from '../src/framework/store.js';
+import { App } from '../src/todoapp/App.js';
 import { MainSection } from '../src/todoapp/components/MainSection.js';
 import { FILTERS, resetTodoIdsForTest, todoStore } from '../src/todoapp/store.js';
 
@@ -185,6 +186,79 @@ describe('app.js (createApp)', () => {
 		});
 	});
 
+	describe('DocumentFragment roots (A11)', () => {
+		it('accepts a DocumentFragment root and mounts its children as siblings', () => {
+			const app = createApp({
+				root: () => {
+					const fragment = document.createDocumentFragment();
+					fragment.appendChild(createElement('section', { className: 'todoapp' }));
+					fragment.appendChild(createElement('footer', { className: 'info' }));
+					return fragment;
+				},
+				container,
+			});
+
+			expect(typeof app.unmount).toBe('function');
+			expect(container.children).toHaveLength(2);
+			expect(container.children[0].className).toBe('todoapp');
+			expect(container.children[1].className).toBe('info');
+		});
+
+		it('unmount() stops all effects under a DocumentFragment root', () => {
+			const [count, setCount] = createSignal(0);
+			let section;
+			let info;
+			const app = createApp({
+				root: () => {
+					const fragment = document.createDocumentFragment();
+					section = createElement(
+						'section',
+						{ className: () => `s-${count()}` },
+						() => `c-${count()}`,
+					);
+					info = createElement('footer', { className: () => `i-${count()}` });
+					fragment.appendChild(section);
+					fragment.appendChild(info);
+					return fragment;
+				},
+				container,
+			});
+
+			expect(section.className).toBe('s-0');
+			expect(section.textContent).toBe('c-0');
+			expect(info.className).toBe('i-0');
+
+			app.unmount();
+			setCount(1);
+
+			expect(container.children).toHaveLength(0);
+			expect(section.className).toBe('s-0');
+			expect(section.textContent).toBe('c-0');
+			expect(info.className).toBe('i-0');
+		});
+
+		it('mounts the real TodoMVC App() fragment and tears its list effect down on unmount', () => {
+			const app = createApp({ root: App, container });
+
+			expect(container.children).toHaveLength(2);
+			expect(container.children[0].className).toBe('todoapp');
+			expect(container.children[1].className).toBe('info');
+
+			const todoList = findByClassName(container, 'todo-list');
+			todoStore.setTodos([{ id: 1, text: 'Before unmount', completed: false }]);
+			expect(todoList.children).toHaveLength(1);
+
+			app.unmount();
+			todoStore.setTodos([{ id: 1, text: 'After unmount', completed: true }]);
+
+			expect(container.children).toHaveLength(0);
+			expect(todoList.children).toHaveLength(1);
+			expect(todoList.children[0].getElementsByTagName('label')[0]?.textContent).toBe(
+				'Before unmount',
+			);
+		});
+	});
+
 	describe('input validation', () => {
 		it('throws TypeError when options is null or not an object', () => {
 			expect(() => createApp(null)).toThrow(TypeError);
@@ -206,7 +280,7 @@ describe('app.js (createApp)', () => {
 			);
 		});
 
-		it('throws TypeError when root() does not return a DOM Element', () => {
+		it('throws TypeError when root() does not return a DOM Node', () => {
 			expect(() => createApp({ root: () => 'not an element', container })).toThrow(TypeError);
 			expect(() => createApp({ root: () => null, container })).toThrow(TypeError);
 		});
