@@ -87,13 +87,16 @@ Attribute values follow one exact rule: `null`, `undefined` and `false` remove t
 
 ```javascript
 /**
- * @param {Node} el
+ * Appends `element` to `container` and returns it, for chaining.
+ * Verbatim from `src/framework/dom.js`.
+ *
+ * @param {Node} element
  * @param {Element} container
- * @returns {Node} el — the same node, for chaining.
+ * @returns {Node} element — the same node, for chaining.
  */
-export function mount(el, container) {
-  container.appendChild(el);
-  return el;
+export function mount(element, container) {
+  container.appendChild(element);
+  return element;
 }
 ```
 
@@ -227,10 +230,12 @@ export function Header() {
     'header',
     { class: 'header' },
     createElement('h1', {}, 'todos'),
-    createElement('input', { class: 'new-todo', onKeyDown: handleKeyDown }),
+    createElement('input', { class: 'new-todo', onKeyDown: handleNewTodoKeyDown }),
   );
 }
 ```
+
+The handler is named `handleNewTodoKeyDown` in the source file, where it is defined above `Header`. (Attributes the app also sets on that input — `placeholder` and `autofocus` — are omitted here for brevity.)
 
 A function passed as the first argument to `createElement` is invoked, so component composition is a plain call: `createElement(() => document.createDocumentFragment(), {}, Header(), InfoFooter())`.
 
@@ -300,6 +305,10 @@ import { ECSWorld, createLoop } from '../framework/ecs.js';
 
 const world = new ECSWorld();
 
+// Consumer-owned: a Map of entity id -> DOM node, populated by the consumer at
+// entity creation time. `ECSWorld` knows nothing about nodes.
+const sprites = new Map();
+
 // Consumer-owned: batch direct style writes, no signals in the hot path.
 function commitSprites(w) {
   for (const { entity, components } of w.query(['Position'])) {
@@ -327,6 +336,9 @@ Render-intent commit helpers are a **downstream-consumer concern**, not framewor
 const world = new ECSWorld();
 const e = world.createEntity();                       // opaque integer ID
 world.addComponent(e, 'Position', { x: 0, y: 0 });    // returns the data object
+world.addComponent(e, 'Velocity', { vx: 60, vy: 0 }); // every name in the
+                                                       // signature must be present,
+//                                                       or query() matches nothing
 
 const system = world.addSystem({
   name: 'MovementSystem',
@@ -334,13 +346,17 @@ const system = world.addSystem({
   update(dt, entities) {
     for (const { entity, components: { Position, Velocity } } of entities) {
       Position.x += Velocity.vx * dt;   // mutate in place; components are by reference
+      Position.y += Velocity.vy * dt;
     }
   },
 });
 
 world.runSystems(1 / 60);
+console.log(world.getComponent(e, 'Position')); // -> { x: 1, y: 0 }
 world.removeSystem(system);
 ```
+
+`query(names)` — and therefore every system's `entities` snapshot — matches only entities carrying **all** of `names`. Declaring a component in a system signature without ever adding it to any entity is therefore not an error: the snapshot comes back empty and `update` simply iterates zero times.
 
 | Member | Description |
 |--------|-------------|

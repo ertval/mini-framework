@@ -74,23 +74,23 @@ import { createApp, createElement, createSignal } from 'mini-framework';
 bun add mini-framework        # or: npm install mini-framework
 ```
 
-**2. Or consume a source checkout directly.** If you are working from a clone of this repository rather than the registry, import the source barrel — no build step, since it only uses relative ES module imports:
+**2. Or consume a source checkout directly.** If you are working from a clone of this repository rather than the registry, import the source barrel from the checkout root — no build step, since it only uses relative ES module imports:
 
 ```javascript
-import { createElement } from './node_modules/mini-framework/src/framework/index.js';
+import { createElement } from './src/framework/index.js';
 ```
 
 You can also alias the specifier in your bundler so the same code works either way:
 
 ```javascript
-// vite.config.js
+// vite.config.js — run from the mini-framework checkout root
 import { fileURLToPath } from 'node:url';
 
 export default {
   resolve: {
     alias: {
       'mini-framework': fileURLToPath(
-        new URL('./node_modules/mini-framework/src/framework/index.js', import.meta.url),
+        new URL('./src/framework/index.js', import.meta.url),
       ),
     },
   },
@@ -203,8 +203,17 @@ const row = createElement('li', {
 });
 
 setCompleted(true);  // -> <li class="completed">
-setCompleted(false); // -> <li class="">  (the attribute is removed)
+setCompleted(false); // -> <li class="">  (the class is cleared, the attribute stays)
 ```
+
+> **The one wrinkle: `className` never removes the attribute.** `className` is written to the `element.className` **property**, and assigning `''` to that property leaves `class=""` behind — `hasAttribute('class')` stays `true` and `getAttribute('class')` returns `""`, not `null`. `null`, `undefined` and `false` do not remove it either: they are normalised to `''` and assigned the same way, so they produce the same `class=""`. Only the `class` key (the `setAttribute` path) honours the removal rule above, because it calls `removeAttribute`. If you need the attribute itself to disappear, bind `class` and return `null`:
+>
+> ```javascript
+> const row = createElement('li', { class: () => (completed() ? 'completed' : null) });
+> setCompleted(false); // -> <li>  (no class attribute at all)
+> ```
+>
+> Either way the *rendered result* is identical, because `class=""` and no attribute both mean "no classes".
 
 Reactive attributes are the framework's headline feature: a signal write touches exactly one attribute on exactly one node, and the node itself is never recreated.
 

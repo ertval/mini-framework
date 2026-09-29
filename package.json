@@ -7,6 +7,7 @@
 		"build": "vite build",
 		"test": "vitest run",
 		"lint": "biome check .",
+		"bench": "node docs/evidence/bench/bench-list-delta.mjs && node docs/evidence/bench/bench-batch.mjs && node docs/evidence/bench/bench-leak.mjs && node docs/evidence/bench/bench-boot.mjs",
 		"fix": "biome check --write .",
 		"format": "biome format . --write",
 		"policy": "bun run lint && bun run test && bun run build"
