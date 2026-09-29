@@ -56,7 +56,7 @@ This repository does not implement any single downstream application as a requir
 - `RQ8`: Documentation has top-level feature explanation
 - `RQ9`: Documentation includes examples (create element, attributes, event, nesting)
 - `RQ10`: Documentation explains why framework works
-- `RQ11`: Project runnable from repository root
+- `RQ11`: An **external user** must be able to consume the framework from the repository root. `requirements.md:22` — *"the user has to be presented to a folder structure that allows him to run the app from the root of that folder structure. The user testing your framework will have to implement some simple code in order to test the features described below."* This is a **packaged-library** requirement, not merely "the app boots when you clone it": the repository root must expose an entry point the consumer can `import` **by name**, and the framework's own documentation must tell them how.
 - `RQ12`: No prohibited frameworks (`React`, `Angular`, `Vue`, etc.)
 - `RQ13`: Event handling differs from direct app-level `addEventListener` usage
 - `RQ14`: Hidden/structural TodoMVC classes and IDs are present
@@ -183,6 +183,7 @@ This repository does not implement any single downstream application as a requir
 | D11 | ✅ | **Gate G2 Execution**: Formal sign-off for Documentation. Verify all markdown files exist and contain required sections/examples. | S | D03..D06 | RQ7..RQ10, AQ2..AQ5 |
 | D12 | ✅ | **Gate G3 Execution**: Formal sign-off for TodoMVC. Pass all AQ IDs and verify pixel-perfect class/ID structure. | S | Phase 2 + Phase 3 complete | RQ6, RQ14, AQ6..AQ18 |
 | D13 | ✅ | **Gate G4 Execution**: Final zero-dependency check. verify `bun run test` and `bun run lint` pass in a clean environment. | S | D02, D07, D08 | AQ1, AQ19 |
+| D15 | ✅ | **Package Entry Point**: Give `package.json` an `exports` map, a `main`, and a `files` allow-list so an **external consumer** can `import { createElement } from 'mini-framework'` from the repository root. Verify with a throwaway consumer package outside this repo. | S | A01, D01 | RQ11 |
 
 ## Sprint 5 — Optional High-Frequency Workload Extensions
 
@@ -233,7 +234,7 @@ Pass criteria:
 - Integration tests and manual browser checklist are complete.
 
 Evidence:
-- Passing test output: `bun run test` → `Test Files 26 passed (26)`, `Tests 367 passed (367)`.
+- Passing test output: `bun run test` → `Test Files 27 passed (27)`, `Tests 379 passed (379)`.
 - Manual audit notes for selector/behavior checks: [`docs/AUDIT-READINESS.md`](AUDIT-READINESS.md) — a per-question walkthrough of AQ6..AQ18 with manual repro steps, expected results, the named automated test, and the `src/todoapp/` implementation reference for each.
 - Structural parity: [`tests/todoStructure.test.js`](../tests/todoStructure.test.js), 16 tests over the canonical skeleton.
 - Cross-flow integration: [`tests/todoIntegration.test.js`](../tests/todoIntegration.test.js), 9 tests — a cold boot through `src/todoapp/main.js` and the full add → toggle → filter → clear chain in one session.
@@ -244,10 +245,12 @@ Evidence:
 Pass criteria:
 - No prohibited framework usage.
 - `bun run test` and `bun run lint` pass.
+- **An external consumer can import the framework by name from the repository root** (`requirements.md:22`, D15).
 
 Evidence:
 - Source/dependency inspection report: [`tests/compliance.test.js`](../tests/compliance.test.js) — 5 tests asserting zero runtime dependencies, no prohibited framework in any dependency list, no prohibited import specifier under `src/`, no `innerHTML`/`outerHTML`/`document.write` under `src/`, and no `addEventListener` under `src/todoapp/`.
 - [`tests/configHygiene.test.js`](../tests/configHygiene.test.js) — 7 tests locking the config invariants (no `jsdom`, single `vitest.config.js` on happy-dom, no `test` block in `vite.config.js`, `emptyOutDir`, CI workflow shape).
+- **External-consumer probe (RQ11 / D15).** A throwaway package was created *outside* this repository, with its own `package.json` and the framework linked into its `node_modules`, then exercised under happy-dom using the same global-bootstrap idiom as `tests/happy-dom.js` and `docs/evidence/bench/_harness.mjs`. It imports by package name only and asserts 16 things: signal get/set, `createElement` returning a real `nodeType === 1` element, nested attribute reads, mixed string/element children, a signal-driven text update that **preserves node identity** (surgical, not re-created), an untouched sibling, `createApp` mount + `unmount`, `createStore` get/set, an `EventBus` round trip, the `createRouter` `{ start, stop }` shape, and the barrel's 15 exports. `16/16` passed under both link styles — a `node_modules` symlink **and** a real `npm install` of the `npm pack` tarball. The probe is a scratch artifact and is not committed, so this evidence is reproducible but not re-runnable from a clean checkout without recreating it.
 - CI log equivalent: `.github/workflows/ci.yml` runs `bun run lint`, `bun run test`, `bun run build` and `bun run policy` as separate steps on `ubuntu-latest`.
 - Command outputs are pasted verbatim in the G4 section of [`docs/AUDIT-READINESS.md`](AUDIT-READINESS.md).
 
@@ -280,7 +283,7 @@ Evidence:
 | RQ8 | Feature explanation in docs | D03 | G2 |
 | RQ9 | Required code examples in docs | D04 | G2 |
 | RQ10 | Explain why framework works | D05 | G2 |
-| RQ11 | Runnable root structure | D01, D06 | G4 |
+| RQ11 | External consumer can import the framework by name from the repository root (packaged entry point) | A01, D01, D06, **D15** | G4 |
 | RQ12 | No forbidden frameworks | D02 | G4 |
 | RQ13 | Event handling differs from direct addEventListener usage | B02, B07 | G1 |
 | RQ14 | TodoMVC classes/IDs/hidden structure correctness | C01, C04, C05, C08, C12, C16 | G3 |
@@ -292,6 +295,7 @@ Evidence:
 - `RQ4` gained `A09`, `C02` and `B08`; `C02` was listed before and B08 (batching) was not.
 - `RQ6` gained `C13` (persistence), `C14` (cross-flow integration), `C16` and `C17`.
 - `RQ14` gained `C16`.
+- `RQ11` **was redefined, not just re-listed** — see §9.2.1 and §9.1 items 11–12. The requirement is an *external consumer* importing the framework by name (`requirements.md:22`), the old row said *"Runnable root structure"*, and the ticket set is now `A01, D01, D06, D15` with `D15` being the one that actually closes it.
 
 ---
 
@@ -320,7 +324,7 @@ Evidence:
 | AQ16 | URL changes on Active/Completed | B03, B04, B06, C07 | G3 | `tests/todoHashSync.test.js` — *"updates filter to "active" on hashchange to "#/active""*, *"tracks a full back/forward sequence"* |
 | AQ17 | Counter updates correctly | C05 | G3 | `tests/todoFooterLogic.test.js` — *"counts only active todos when completion state changes"*, *"updates the counter to zero when all todos are completed"* |
 | AQ18 | Double click edit works | C09, C10, C11 | G3 | `tests/todoDoubleClickEdit.test.js` — *"adds the .editing class to the li when the label is double-clicked"*, *"focuses the .edit input on the same row that was double-clicked"*; `tests/todoEditCommit.test.js` — *"saves the trimmed text and leaves edit mode when Enter is pressed"*, *"removes the todo when the committed text is empty after trimming"*; `tests/todoEditCancel.test.js` — *"reverts the typed text and leaves edit mode when Escape is pressed"* |
-| AQ19 | Good practices | A01, A09, B07, D02, D07, D08 | G4 | `tests/smoke.test.js`, `tests/configHygiene.test.js` (7), `bun run lint` → `Checked 56 files … No fixes applied` |
+| AQ19 | Good practices | A01, A09, B07, D02, D07, D08 | G4 | `tests/smoke.test.js`, `tests/configHygiene.test.js` (7), `bun run lint` → `Checked 57 files … No fixes applied` |
 | AQ20 | Bonus performance similarity | A11, B09, B10, D14 | G5 | [`docs/evidence/AQ20-performance.md`](evidence/AQ20-performance.md) + `tests/batchWiring.test.js` — *"mutates a bounded number of nodes at N=100"*, *"does not scale with N"* |
 | AQ21 | Bonus better DOM handling ergonomics | A02, A07, D04 | G5 | `docs/FRAMEWORK.md:112` "Abstracting the DOM" — judgement question, not a pass/fail gate |
 | AQ22 | Bonus better routing ergonomics | B03, B04 | G5 | `docs/FRAMEWORK.md:363` "Routing" — judgement question |
@@ -357,7 +361,8 @@ Every ticket in §9.3 is now ✅, so this queue holds documentation drift and un
 2. **Run `.github/workflows/ci.yml` on GitHub Actions** — the workflow is committed and its shape is asserted by `tests/configHygiene.test.js:64`, but it has never executed. Configuration is not execution.
 3. **AGENTS.md drift** — `AGENTS.md` still tells agents the test environment is jsdom and to run `bun test` (`:177`, `:188`, `:210`). Neither is true. `AGENTS.md` is READ-ONLY for this pass; recorded in §9.1 items 1 and 2.
 4. **`docs/AGENT_WORKFLOW.md:70` drift** — still mandates `docs/pr-messages/<ID>.md`; 40 of the 45 tracked messages already use `<ID>-<slug>-pr.md`. Recorded in §9.1 item 5.
-5. **No further functional work is required by `docs/audit.md`.** Everything in the Functional section (AQ6..AQ18) is implemented, tested and walkable in `docs/AUDIT-READINESS.md`.
+5. **`docs/FRAMEWORK.md:102` packaging note is now false** — D15 added the `exports` map, so the note telling readers the package cannot be imported by name is wrong, and its advice to use the source-checkout import form instead is now the worse option. `docs/FRAMEWORK.md` was not editable in the D15 pass. Removing the note is a pure deletion; every `from 'mini-framework'` example in that file becomes correct as written. Recorded in §9.1 item 13.
+6. **No further functional work is required by `docs/audit.md`.** Everything in the Functional section (AQ6..AQ18) is implemented, tested and walkable in `docs/AUDIT-READINESS.md`.
 
 ---
 
@@ -379,6 +384,10 @@ Explicitly recorded rather than silently dropped. Nothing in this list is a bloc
 | 8 | **C14 ticket text says "Vitest + JSDOM".** The environment is happy-dom. Corrected to "Vitest + happy-dom" in the Sprint 3 table above, exactly as D01's wording was corrected in item 7 — the original ticket text is preserved here rather than by leaving a known-false string in the table. | **Fixed in this refresh.** |
 | 9 | **C09's JSDoc in `TodoItem.js:113` still says "C10 and C11 add the `.edit` key and blur bindings".** That is now past tense and accurate; no change needed, but the comment reads as a forward reference to work that is done. | **Cosmetic.** |
 | 10 | **D12's ticket text says "verify pixel-perfect class/ID structure".** No pixel or visual verification exists anywhere in this repository: there is no screenshot test, no visual-regression harness, and no browser automation at all (see `docs/AUDIT-READINESS.md` §4). Structure is verified as **DOM and CSS-rule parity** — the canonical skeleton in `tests/todoStructure.test.js` and the nine adjacency rules the stylesheet depends on. "Pixel-perfect" is a claim about rendered pixels, and that literal wording is **unmet**. | **Recorded as an unmet literal wording, not as a defect.** The behaviour the clause is aimed at is covered; the word "pixel-perfect" is not, and no one should read the D12 ✅ as claiming it is. |
+| 11 | **`package.json` had no `exports`, `main`, `module` or `files` — the framework was not importable by name.** Until D15, `import { createElement } from 'mini-framework'` failed with `ERR_MODULE_NOT_FOUND` from a real consumer. A symlinked consumer probe resolved the bare specifier to a non-existent `node_modules/mini-framework/index.js`, and both `mini-framework/framework` and `mini-framework/framework/index.js` failed too. The only thing that worked was the deep relative path `mini-framework/src/framework/index.js`, which requires the consumer to already know the internal layout — the opposite of what `requirements.md:22` asks for. | **Fixed in this refresh** — see D15. `exports` + `main` + `files` added; verified against a throwaway consumer package outside this repository (symlinked **and** `npm install`ed from `npm pack`). |
+| 12 | **The RQ11 requirement itself was narrowed in this tracker, which is why item 11 was invisible.** §3 defined `RQ11` as *"Project runnable from repository root"* and §6 scored it `D01, D06` — a reading satisfied by `bun run dev` booting TodoMVC. `requirements.md:22` demands something different and stronger: *"the user has to be presented to a folder structure that allows him to run the app from the root of that folder structure. The user testing your framework will have to implement some simple code in order to test the features described below."* That is an **external consumer** writing **their own** code against the framework. The narrowed reading is a strict subset of the real one, and it happened to be the one the repository satisfied, so the missing entry point never failed a gate and never appeared in any ticket. | **Fixed in this refresh** — §3 and §6 now state the requirement in `requirements.md`'s own words, and D15 is the ticket that actually closes it. See also item 13. |
+| 13 | **`docs/FRAMEWORK.md:102` now carries a false statement.** It reads *"NOTE — packaging gap (orchestrator action required) … has **no `exports`, `main`, or `module` field** and no `files` allow-list. A bare `import ... from 'mini-framework'` therefore cannot resolve until an `exports` map is added."* After D15 that is **no longer true**: the fields exist and the bare specifier resolves. The note also tells the reader to *"use the source-checkout import form above"* instead, which is now the worse option. `docs/FRAMEWORK.md` was not editable in the pass that added `exports`, so the note was left in place rather than edited. The canonical `from 'mini-framework'` form used by the ~20 examples throughout that file is now the correct one, so removing the note is a pure deletion. | **Open** — needs a `docs/FRAMEWORK.md` owner. Until then the API guide tells readers the package is unimportable by name, which is the opposite of the truth. |
+| 14 | **`RQ13` is narrowed the same way `RQ11` was.** `requirements.md:113` says the new way of handling events *"must be different from the `addEventListener()` method that already exists"* — unqualified. §3 restates it as *"Event handling differs from direct **app-level** `addEventListener` usage"*. The inserted word *app-level* is not in the requirement. Under the literal reading the framework may not call `addEventListener` anywhere, which is unsatisfiable: no browser API receives a DOM event without it, and the framework calls it at `src/framework/dom.js:166` and `src/framework/router.js:106`. The narrowed reading is the only coherent one and the behaviour it describes is genuinely delivered (`on*` declarative binding + `EventBus`, with `tests/compliance.test.js` asserting no raw `addEventListener` under `src/todoapp/`). | **Recorded as a necessary narrowing, not a defect** — same shape as item 10. The wording is the tracker's, and the requirement's literal text is unsatisfiable, so this is a disambiguation rather than a weakening. |
 
 ### 9.2 Corrections made to this tracker in this refresh
 
@@ -403,6 +412,25 @@ Explicitly recorded rather than silently dropped. Nothing in this list is a bloc
 | §8 queue | "Start Sprint 0 (D01, D02, D08, D06)" | unexecuted browser checklist, an unrun CI workflow, doc drift | Sprints 0–5 are complete and C14 is closed. What is left needs a browser or an `AGENTS.md` owner, not a code change. |
 | Status roll-up | "✅ 51 / 🟢 1 (C14)" | "✅ 52 / 🟢 0" | C14 closed by `tests/todoIntegration.test.js`. **Ticket totals are unchanged** — only the status split moved; §9.3 still reconciles to 52. |
 
+### 9.2.1 Corrections made in the D15 pass (2026-09-29)
+
+This pass added the package entry point. It changed the RQ11 wording, added one
+ticket, and moved every count that depended on it.
+
+| Row | Was | Now | Justification |
+|---|---|---|---|
+| §3 `RQ11` | *"Project runnable from repository root"* | The `requirements.md:22` text, quoted: an **external user** must be able to consume the framework from the repository root and write their own code against it | The old wording was a strict subset of the real requirement and happened to be the part this repository already satisfied. |
+| §6 `RQ11` | `Runnable root structure` → `D01, D06` | `External consumer can import the framework by name from the repository root (packaged entry point)` → `A01, D01, D06, D15` | `A01` created the barrel and `D01`/`D06` made the repo bootable, but none of them made the package importable. `D15` is the ticket that closed the requirement as written. |
+| Sprint 4 | 8 rows | 9 rows (`+ D15`) | D15 is packaging + the entry-point docs in `README.md`, which is Sprint 4's scope. |
+| §9.3 Total | `52` | `53` | 52 + D15. Re-derived: 4+14+8+12+**9**+6 = 53; A 11 + B 10 + C 17 + D 15 = 53; S 27 + M 22 + L 4 = 53. All three cross-checks agree. |
+| Track D | 14 tickets | 15 tickets | D15 is a D-track ticket. |
+| Size table | S 26 | S 27 | D15 is sized S. |
+| Status roll-up | `✅ 52` | `✅ 53` | D15 ships in this pass. |
+| §9.1 | items 1–10 | items 1–14 | 11 = the missing `exports` map; 12 = the narrowed RQ11 definition that hid it; 13 = the now-stale packaging-gap note in `docs/FRAMEWORK.md`; 14 = `RQ13`, a second narrowing found by re-reading `requirements.md` against all 14 RQ rows. |
+
+The rows in §9.2 **above** are left untouched: they are the historical record of
+the *previous* refresh and their "Was" values are not current state.
+
 ### 9.3 Ticket count reconciliation
 
 | Group | Count | Derivation |
@@ -411,13 +439,13 @@ Explicitly recorded rather than silently dropped. Nothing in this list is a bloc
 | Sprint 1 | 14 | A01–A08, A10 (9) + B01–B05 (5) |
 | Sprint 2 | 8 | C01, C12, C02, C03, C04, C05, C16, C17 |
 | Sprint 3 | 12 | C06, C07, C08, C09, C10, C11, A09, B06, B07, C14, C15, D07 |
-| Sprint 4 | 8 | D03, D04, D05, D09, D10, D11, D12, D13 |
+| Sprint 4 | 9 | D03, D04, D05, D09, D10, D11, D12, D13, D15 |
 | Sprint 5 | 6 | B09, B10, B08, A11, C13, D14 |
-| **Total** | **52** | |
+| **Total** | **53** | |
 
-Cross-check by track: A 11 + B 10 + C 17 + D 14 = **52**. ✔
+Cross-check by track: A 11 + B 10 + C 17 + D 15 = **53**. ✔
 
-Cross-check by size: S 26 + M 22 + L 4 + XL 0 = **52**. ✔
+Cross-check by size: S 27 + M 22 + L 4 + XL 0 = **53**. ✔
 
 ---
 
@@ -447,36 +475,36 @@ Cross-check by size: S 26 + M 22 + L 4 + XL 0 = **52**. ✔
 | S3 | C06, C07, C08, C09, C10, C11, C14, C15 |
 | S5 | C13 |
 
-### Track D — 14 tickets
+### Track D — 15 tickets
 
 | Sprint | Tickets |
 |--------|---------|
 | S0 | D01, D02, D08, D06 |
 | S3 | D07 |
-| S4 | D03, D04, D05, D09, D10, D11, D12, D13 |
+| S4 | D03, D04, D05, D09, D10, D11, D12, D13, D15 |
 | S5 | D14 |
 
 ---
 
-## Total: 52 tickets
+## Total: 53 tickets
 
 | Size | Count |
 |------|-------|
-| S (Small, < 2h) | 26 |
+| S (Small, < 2h) | 27 |
 | M (Medium, 2-4h) | 22 |
 | L (Large, 4-8h) | 4 |
 | XL (Extra Large, > 8h) | 0 |
-| **Total** | **52** |
+| **Total** | **53** |
 
 ### Status roll-up
 
 | Status | Count | Tickets |
 |---|---:|---|
-| ✅ Done | 52 | all |
+| ✅ Done | 53 | all |
 | 🟢 In Progress | 0 | — |
 | ⬜ Not Started | 0 | — |
 | 🟡 Ready / 🔴 Blocked | 0 | — |
 
-> **All 52 tickets are ✅.** The 🟢 / ⬜ / 🟡 / 🔴 legend in the header of this
+> **All 53 tickets are ✅.** The 🟢 / ⬜ / 🟡 / 🔴 legend in the header of this
 > file is kept because the vocabulary still exists, but no row currently uses a
 > non-done status. Open *verification* work is not open *ticket* work — see §8.

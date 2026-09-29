@@ -372,7 +372,7 @@ Press **`Escape`** or **`P`** to pause. `requestAnimationFrame` remains active f
 
 ## 12. Technical Constraints (from Requirements & Audit)
 
-> **These are DOWNSTREAM ACCEPTANCE CRITERIA, not verified properties of this repository.** Nothing in this repository builds the game, measures it, or enforces any row below. There is **no benchmark script, no performance test, no CI check, and no test of any kind** covering the rows in this table — this repository's 351 Vitest tests cover the framework and the TodoMVC app only. Every row is an obligation a downstream Bomberman project would have to satisfy and demonstrate manually (typically via DevTools Performance panel traces, which is how `bomberman-audit.md` phrases its questions).
+> **These are DOWNSTREAM ACCEPTANCE CRITERIA, not verified properties of this repository.** Nothing in this repository builds the game, measures it, or enforces any row below. There is **no benchmark script, no performance test, no CI check, and no test of any kind** covering the rows in this table — this repository's Vitest suite (379 tests, 27 files, re-measured 2026-09-29) covers the framework and the TodoMVC app only. Every row is an obligation a downstream Bomberman project would have to satisfy and demonstrate manually (typically via DevTools Performance panel traces, which is how `bomberman-audit.md` phrases its questions).
 
 | Constraint | Enforced by this repo? | Status |
 |---|---|---|

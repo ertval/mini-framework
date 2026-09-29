@@ -32,12 +32,12 @@
 | `router.navigate(path)` | **NOT PRESENT** | `createRouter` returns only `{ start, stop }` (`src/framework/router.js:11`). Marked deferred in [docs/PRD.md](../PRD.md) RTR-3. |
 | `Component` base class / `component.js` | **NOT PRESENT** | No such file and no such export. Components are plain functions returning a `createElement` node; see [docs/SDS.md](../SDS.md) §2.5. |
 | `onMount` / `onUpdate` / `onUnmount` lifecycle hooks | **NOT PRESENT** | No such hooks. Lifecycle is `createApp().unmount()` plus `dispose(node)`. |
-| `localStorage` persistence | **ENFORCED BY THIS REPO**, but for TodoMVC only | `src/todoapp/persist.js:138`; `tests/todoPersistence.test.js`. The framework itself has no storage layer. A Bomberman high-score table is consumer work. |
+| `localStorage` persistence | **ENFORCED BY THIS REPO**, but for TodoMVC only | `src/todoapp/persist.js:37` (`resolveStorage`, the only `localStorage` access point at `:39`), with the writer at `:274`; `tests/todoPersistence.test.js` (32 tests). The framework itself has no storage layer. A Bomberman high-score table is consumer work. |
 | WebSockets client/server | **NOT PRESENT** | No networking code in `src/`. Required by the downstream brief, built nowhere. |
 | Lobby, nickname entry, player counter, chat | **NOT PRESENT** | Required by [bomberman-req.md](bomberman-req.md) and [bomberman-audit.md](bomberman-audit.md); built nowhere. |
 | Map parsing / ASCII blueprint to grid | **NOT PRESENT** | The ASCII level maps in [bomberman-prd.md](bomberman-prd.md) §8.1 have no parser. |
 | Ghost AI, pathfinding, bomb/fuse/explosion logic, scoring | **NOT PRESENT** | Design prose only. |
-| FPS targets (`>=60 FPS` at p95, no sustained >500 ms dip, no frame drop on pause) | **NOT PRESENT** as a verified property | This repository has **no benchmark script, no performance test, and no CI performance check**. Its 351 Vitest tests cover framework behavior and TodoMVC compliance only. |
+| FPS targets (`>=60 FPS` at p95, no sustained >500 ms dip, no frame drop on pause) | **NOT PRESENT** as a verified property | This repository has **no benchmark script, no performance test, and no CI performance check**. Its Vitest suite (379 tests, 27 files, re-measured 2026-09-29) covers framework behavior and TodoMVC compliance only. |
 | "Minimal paint operations" / "minimal layer promotion" | **NOT PRESENT** as a verified property | No automated check exists; the downstream audit asks a human to inspect DevTools traces. |
 | "Keyboard-only controls" / "hold-to-move" | **NOT PRESENT** | Downstream acceptance criteria for a game that is not built. |
 | Zero runtime dependencies | **ENFORCED BY THIS REPO** | `package.json` declares no `dependencies`; `tests/configHygiene.test.js` guards it. |

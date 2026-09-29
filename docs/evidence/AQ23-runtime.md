@@ -12,17 +12,17 @@
 Yes, with two stated qualifications. The app makes **no network requests of any kind** —
 that is provable in one grep. It ships **zero runtime dependencies**. Boot and first render
 are a fixed sub-millisecond skeleton that does not grow with list size. The framework's
-tree walks are **iterative, not recursive**, so depth is not a failure mode — but one app
-helper *is* recursive, and that is named explicitly below rather than glossed over.
+tree walks are **iterative, not recursive**, so depth is not a failure mode, and there is
+now **no recursive tree walk anywhere in `src/`** — see §6 for how that became true.
 
 | Part of the question | Answer | Where |
 |---|---|---|
 | No unnecessary data requests | **Zero requests, provable in one grep** | §1 |
 | Runtime dependencies | **Zero**, test-enforced | §2 |
 | Boot and first render | sub-millisecond to ~1.5 ms, no trend with list size | §3 |
-| Build time and output | 237 ms, 12.25 kB JS | §4 |
-| Test suite runtime | 3.75–3.99 s for 351 tests | §5 |
-| Favouring recursivity | **Framework walks are iterative; one app helper is recursive** | §6 |
+| Build time and output | 215 ms, 12.31 kB JS | §4 |
+| Test suite runtime | 4.41–6.86 s for 379 tests (load-dependent) | §5 |
+| Favouring recursivity | **Every tree walk in `src/` is iterative** | §6 |
 
 ---
 
@@ -78,7 +78,7 @@ failing test:
   blocklist to every import specifier under `src/`.
 
 Dev dependencies are four: `@biomejs/biome`, `happy-dom`, `vite`, `vitest`. None of them
-ships to a browser. The 12.25 kB bundle in §4 is the complete runtime payload.
+ships to a browser. The 12.31 kB bundle in §4 is the complete runtime payload.
 
 ## 3. Boot, first render, and interaction cost
 
@@ -192,99 +192,137 @@ Two methodological notes, because they change how these numbers should be read:
 
 ```
 $ bun run build
+$ vite build
 vite v6.4.2 building for production...
+transforming...
 ✓ 19 modules transformed.
+rendering chunks...
+computing gzip size...
 ../../dist/index.html                  0.38 kB │ gzip: 0.26 kB
 ../../dist/assets/index-BrgeSQVE.css   5.65 kB │ gzip: 1.85 kB
-../../dist/assets/index-CtTb4v0q.js   12.25 kB │ gzip: 4.51 kB
-✓ built in 237ms
+../../dist/assets/index-CyVU3Grg.js   12.31 kB │ gzip: 4.53 kB
+✓ built in 215ms
+```
+
+Byte counts re-derived with `stat` and `gzip -9` at commit `4048f82`:
+
+```
+$ for f in dist/index.html dist/assets/*.css dist/assets/*.js; do \
+    echo "$f raw=$(stat -c%s $f) gzip9=$(gzip -9 -c $f | wc -c)"; done
+dist/index.html raw=375 gzip9=274
+dist/assets/index-BrgeSQVE.css raw=5652 gzip9=1851
+dist/assets/index-CyVU3Grg.js raw=12306 gzip9=4574
 ```
 
 | | |
 |---|---|
 | Modules transformed | 19 |
-| JavaScript | 12 251 B raw / 4 553 B gzip -9 |
+| JavaScript | 12 306 B raw / 4 574 B gzip -9 |
 | CSS | 5 652 B raw / 1 851 B gzip -9 (the official `todomvc-app-css`) |
 | HTML | 375 B raw / 274 B gzip -9 |
-| **Total** | **18 278 B raw / 6 678 B gzip** |
-| Build time | 237 ms (three consecutive runs: 228 / 237 / 504 ms; wall clock including Bun startup 0.43 / 0.79 / 1.34 s) |
+| **Total** | **18 333 B raw / 6 699 B gzip** |
+| Build time | 215 ms (three consecutive runs on an idle container: 222 / 235 / 223 ms; up to 421 ms with a second agent running) |
 
 No code splitting, no lazy chunks, no polyfills: 19 modules in, 1 JS chunk out. Vite
-reports a single 4.51 kB gzipped script because there is nothing else to ship.
+reports a single 4.53 kB gzipped script because there is nothing else to ship. The JS
+filename is a content hash: it changes whenever any module's bytes change, so re-run the
+two commands above rather than trusting a filename quoted in any document.
 
 ## 5. Test suite runtime
 
 ```
 $ bun run test
- Test Files  25 passed (25)
-      Tests  351 passed (351)
-   Duration  3.99s
+$ vitest run
+
+ RUN  v4.1.4 /home/ertval/code/zone-modules/mini-framework
+
+
+ Test Files  27 passed (27)
+      Tests  379 passed (379)
+   Start at  20:01:47
+   Duration  4.44s (transform 2.50s, setup 0ms, import 5.07s, tests 6.99s, environment 20.45s)
 ```
 
-Three consecutive runs: 3.99 s, 3.95 s, 3.75 s (351 tests, 25 files, all passing).
-Vitest breaks the total down as `transform 1.85s · import 3.71s · environment 19.67s` —
-the environment figure is cumulative across parallel workers, not wall-clock, which is why
-it exceeds the total.
+Eleven runs on the same commit: **4.41 s – 6.86 s** (379 tests, 27 files, all passing
+every time). The spread is machine load, not the suite: the 4.4 s figure was measured
+while the container was idle, the 6.0–6.9 s figures while a second agent was running
+suites in the same container (`load average` climbed from ~4 to ~15 across those runs).
+The test *count* is the only figure to quote. Vitest breaks the total down as
+`transform 2.50s · import 5.07s · environment 20.45s` — the environment figure is
+cumulative across parallel workers, not wall-clock, which is why it exceeds the total.
+
+The count also moves: earlier revisions of this file recorded 351 tests across 25 files.
+Read the number off `bun run test`, not off this document.
 
 ## 6. Recursivity — the honest answer
 
-**The framework's tree traversals are iterative, not recursive.** All three use an explicit
-stack:
+**Every tree traversal in `src/` is iterative. There is no recursive tree walk left.**
 
 | Function | File | Approach |
 |---|---|---|
 | `collectSubtreeNodes` | [src/framework/dom.js:83](../../src/framework/dom.js) | `while` loop with a `stack` array; iterates `childNodes` so text and comment nodes are visited too |
 | `collectSubtreeEffects` | [src/framework/app.js:14](../../src/framework/app.js) | `while` loop with a `stack` array; iterates `children` |
-| `syncTodoList` | [src/todoapp/components/MainSection.js:197](../../src/todoapp/components/MainSection.js) | `for` loops over a keyed `Map` |
+| `syncTodoList` | [src/todoapp/components/MainSection.js:182](../../src/todoapp/components/MainSection.js) | `for` loops over a keyed `Map` |
+| `getTodoItemParts` | [src/todoapp/components/MainSection.js:58](../../src/todoapp/components/MainSection.js) | three row-scoped `querySelector` calls, no traversal |
 
-The reason is stated in the source: a pathologically deep component tree must not overflow
-the call stack. This is the "favouring recursivity" the audit question asks about, taken
-seriously — a naive recursive walker would be shorter and would fail at depth.
+The reason for the iterative form is stated in the source: a pathologically deep component
+tree must not overflow the call stack. This is the "favouring recursivity" the audit
+question asks about, taken seriously — a naive recursive walker would be shorter and would
+fail at depth.
 
-**One app helper is genuinely recursive**, and it should be named rather than hidden:
+### The one recursive helper that was removed, and why its reason was false
 
-```js
-function findByClassName(root, className) {   // src/todoapp/components/MainSection.js:48
-	if (root.classList?.contains(className)) return root;
-	for (const child of root.children) {
-		const match = findByClassName(child, className);
-		if (match !== null) return match;
-	}
-	return null;
-}
-```
+Earlier revisions of this file documented a recursive `findByClassName` in
+`src/todoapp/components/MainSection.js` and gave its justification: *happy-dom's selector
+parser is unreliable for the dashed class names TodoMVC uses, so the app avoids
+`querySelector` here.*
 
-It exists because the project's test DOM (happy-dom) has unreliable selector parsing for
-the dashed class names TodoMVC uses, so the app avoids `querySelector` here. The comment
-in the source says as much.
-
-**The depth risk is bounded, and the bound is measured.** `findByClassName` is only ever
-called with a single todo row as its root — three call sites, all in `getTodoItemParts`
-([:79](../../src/todoapp/components/MainSection.js)), searching for `.toggle`, `.view`
-and `.edit`. It is never called with the list or the app as root.
-
-A TodoMVC row has a fixed 6-node structure, fixed by the official TodoMVC DOM
-specification rather than by anything the user supplies:
+**That justification is false, and it was falsified by direct probe.** A descendant
+`querySelector` for every selector this app needs resolves under the installed happy-dom,
+including the adjacency and state selectors the stylesheet depends on:
 
 ```
-li
-├── div .view
-│   ├── input .toggle
-│   ├── label
-│   └── button .destroy
-└── input .edit
+$ # probe against the installed happy-dom, real TodoMVC markup
+OK    .toggle-all + label                  LABEL
+OK    .todo-list li .toggle:checked + label LABEL
+OK    .todo-list li .edit                  INPUT
+OK    .todo-list li.editing .edit          INPUT
+OK    .todo-list li.editing .view          DIV
+OK    .todo-list li.completed label        LABEL
+OK    .todo-list li .destroy               BUTTON
+OK    .filters li a.selected               A
 ```
 
-Instrumenting the function with a frame counter and running it against a live row gives:
-**3 frames** on the search path (`li` → `div.view` → `input.toggle`), and **6 node visits**
-in the worst case where the class is absent and the whole subtree must be walked. Compare
-that with the iterative walkers, which are bounded by heap rather than by the JS call
-stack and would handle a 10 000-deep tree without a stack overflow.
+(`.todo-list li:hover .destroy` is the one selector that does not match — correctly so,
+because no element is hovered in a synthetic document. That is a property of `:hover`, not
+a dashed-class parsing failure, and the stylesheet test asserts the rule is *present* in
+the file rather than that it matches.)
 
-So the recursion is real, it is one helper, and its depth is fixed by the TodoMVC DOM
-specification. It is not a scalability risk. It would become one if a future consumer
-called it with an app root — which is a reason to export an iterative version if that
-ever happens, not a reason to claim the codebase has no recursion in it.
+And it resolves on a **detached** node, which is the case the app actually hits:
+`syncTodoList` calls `updateTodoItem` on a freshly created `<li>` *before*
+`insertBefore` puts it in `.todo-list`, so the first lookup of every new row happens
+while the row is not in the document. A descendant query matches inside a detached
+subtree; only a *document*-scoped query would return `null` there.
+
+Two other facts falsified the claim independently: the repository's own
+`vitest.config.js:8-10` says the opposite ("Environment is `happy-dom`, matching the DOM
+APIs the suites are written against (e.g. `section.todoapp` selectors)"), and the
+production `src/` tree already used `querySelector` elsewhere. The false rationale had
+been copied into ~14 test files, where it was equally untrue.
+
+The helper was therefore removed. `getTodoItemParts` now issues three row-scoped
+`querySelector` calls (`.toggle`, `.view label`, `.edit`) at
+[src/todoapp/components/MainSection.js:65-67](../../src/todoapp/components/MainSection.js),
+with the detached-node reasoning written into the JSDoc at `:44-50` so the next reader
+does not "fix" it back into a document-scoped query. The replacement is covered by
+`tests/todoMainSectionHelpers.test.js` (12 tests), including the detached-row cases that
+motivated the removal and a source-shape test at `:358` —
+*"has no function that calls itself"* — which fails the build if any self-recursive
+function reappears in `MainSection.js`.
+
+**The cost was real time.** The claim was repeated in code comments across the app and
+the suites before anyone ran a probe. A justified-sounding rationale in a comment is
+evidence about the author's belief, not about the runtime.
 
 ## 7. Limitations of this evidence
 

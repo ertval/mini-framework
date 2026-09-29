@@ -20,7 +20,7 @@
 | **AQ24** — Is the code using asynchronicity to increase performance? | [audit.md:63](audit.md) | [evidence/AQ24-asynchronicity.md](evidence/AQ24-asynchronicity.md) |
 | **AQ26** — Did you learn anything from this project? | [audit.md:69](audit.md) | This document, §2–§5 |
 | **AQ27** — Would you recommend this program as an example? | [audit.md:71](audit.md) | This document, §6 |
-| **AQ28** — Do you think this project is well done in general? | [audit.md:65](audit.md) | Not separately evidenced. A judgement, not a measurement. §1 and §7 state the facts it would rest on. |
+| **AQ25** — Do you think this project is well done in general? | [audit.md:65](audit.md) | Not separately evidenced. A judgement, not a measurement. §1 and §7 state the facts it would rest on. |
 
 Full index: [evidence/README.md](evidence/README.md). All benchmark scripts live in
 [evidence/bench/](evidence/bench/) and run with `bun run bench`.
@@ -39,14 +39,18 @@ capabilities, and the rest pin down no-prohibited-frameworks (RQ12), a runnable-
 project (RQ11), four documentation requirements (RQ7–RQ10), and DOM/structure parity
 (RQ6, RQ14).
 
-What we built is 2 355 lines of source (1 114 framework, 1 241 app) across seven
+What we built is 2 427 lines of source (1 114 framework, 1 313 app) across seven
 framework modules and nine app modules, with **zero runtime dependencies** and a
-**12.25 kB** production bundle
-(4.51 kB gzipped — [evidence/AQ20-performance.md](evidence/AQ20-performance.md) §1).
+**12.31 kB** production bundle
+(4.57 kB gzipped — [evidence/AQ20-performance.md](evidence/AQ20-performance.md) §1,
+re-derived at commit `4048f82`; `wc -l src/framework/*.js` and
+`find src/todoapp -name '*.js' | xargs wc -l`).
 
 The outcome we did not expect: the hard part was never the reactivity. `createSignal` and
-`createEffect` are 60 lines and were finished early. The hard parts were a contract
-mismatch between the framework's own bootstrap and the framework's own app (§3.1), a leak
+`createEffect` together are 65 lines
+([src/framework/store.js:83](../src/framework/store.js) through `:147`) and were finished
+early. The hard parts were a contract mismatch between the framework's own bootstrap and
+the framework's own app (§3.1), a leak
 that only appears after you delete things (§3.4), and a documentation file that described
 APIs we had never written (§4.3). Each of those was found by a different kind of checking —
 compilation, memory instrumentation, and adversarial reading respectively. That is the
@@ -65,7 +69,7 @@ a list of 1000 todos issues **10 DOM writes**, and the same is true at N=10.
 The mechanism is the part worth understanding. There is no second tree, so there is no
 diff step, so there is nothing to decide "what changed" — the answer is already known
 when the signal is written. What replaces the diff is a **keyed reconciler**
-([src/todoapp/components/MainSection.js:197](../src/todoapp/components/MainSection.js)) that
+([src/todoapp/components/MainSection.js:182](../src/todoapp/components/MainSection.js)) that
 walks a `Map<id, HTMLElement>` and updates only what differs. `createElement` returns a
 live DOM node; there is no serialisation step anywhere, and `innerHTML` is banned from
 `src/` by a test
@@ -131,8 +135,9 @@ answer was "the app we ship" — and it could not, because of a type guard. Wide
 ([src/framework/app.js:60](../src/framework/app.js)) fixed it.
 
 The fact that it had been wrong the whole time — undetected, per the A11 commit message, by
-267 passing tests — says something about the difference between "the happy path is
-covered" and "the contract is understood".
+the 267 tests that were green before it (it records "Tests: 267 -> 336") — says something
+about the difference between "the happy path is covered" and "the contract is
+understood".
 
 ### 3.2 `batch()` had a queue-drop-on-throw defect
 
@@ -157,11 +162,12 @@ them throws") and [:509](../tests/store.test.js) ("reports the first error when 
 effects throw") — are the direct answer to that, and they are the only tests in the batch
 area that assert anything other than the happy path.
 
-### 3.3 `batch` shipped unused for three months
+### 3.3 `batch` shipped unused for three and a half months
 
-`batch` landed in commit `8503991` (B08, 2026-06-09) as a framework API. `git log -S
-"batch(" -- src/todoapp/` returns exactly one commit — `e36d5d0` (A11, 2026-09-29). For
-three months the capability existed, was tested, and was called from nowhere.
+`batch` landed in commit `8503991` (B08, 2026-06-09) as a framework API, with 144 lines
+of tests added alongside it. `git log -S "batch(" -- src/todoapp/` returns exactly one
+commit — `e36d5d0` (A11, 2026-09-29). For the three and a half months in between the
+capability existed, was tested, and was called from nowhere.
 
 The consequences were concrete. The audit question *"is the code using asynchronicity to
 increase performance?"* had the answer "the API exists" — which is not an answer. The
@@ -198,14 +204,22 @@ because the next person will try to optimise the `dispose` call away.
 - **`textContent` writes are not safe to leave unconditional.** Assigning
   `label.textContent` destroys and recreates the text node, which is why it is
   equality-guarded alongside the attribute writes — the source says so at
-  [src/todoapp/components/MainSection.js:148](../src/todoapp/components/MainSection.js)
+  [src/todoapp/components/MainSection.js:136](../src/todoapp/components/MainSection.js)
   ("text nodes are no longer destroyed and recreated on every update"). We did not
   appreciate the cost before the write probe counted it.
-- **happy-dom's selector parser is unreliable for dashed class names**, which is why
-  `findByClassName` exists by hand in both the app and the test suites. This is a
-  test-environment workaround, and we have labelled it as one rather than pretending it is
-  a design choice. [evidence/AQ23-runtime.md](evidence/AQ23-runtime.md) §6 states the
-  depth bound it has and what would invalidate it.
+- **We believed a limitation of happy-dom that does not exist.** For a long time the
+  app and roughly fourteen test files carried a hand-rolled recursive `findByClassName`,
+  justified in comments as *"happy-dom's selector parser is unreliable for the dashed
+  class names TodoMVC uses"*. A direct probe falsified it: every selector the app needs
+  resolves under the installed happy-dom, including `.toggle-all + label`, and a
+  row-scoped `querySelector` resolves on a **detached** node too — which is the only
+  case that mattered, because `syncTodoList` updates each new row before inserting it.
+  The repository contradicted itself the whole time: `vitest.config.js:8-10` says the
+  suites are written against happy-dom's DOM APIs. The helper is now three
+  `querySelector` calls ([src/todoapp/components/MainSection.js:65](../src/todoapp/components/MainSection.js)),
+  with a test that fails the build if any self-recursive function reappears. The cost
+  was time and, worse, a confident false premise written into code. See
+  [evidence/AQ23-runtime.md](evidence/AQ23-runtime.md) §6.
 - **Node 24 defines `globalThis.navigator` as getter-only.** A plain assignment throws
   `TypeError: Cannot set property navigator`. The benchmark harness uses
   `Object.defineProperty`. We only found it by running the script.
@@ -220,13 +234,17 @@ tells you the tests agree with the code. It does not tell you the tests agree wi
 *behaviour you meant*. Three cases where it did not:
 
 **The `preventDefault` / `cancelable` gap.** `handleEditKeyDown`
-([src/todoapp/components/TodoItem.js:96](../src/todoapp/components/TodoItem.js)) calls
-`event.preventDefault()` on Enter and Escape. The test constructed its `KeyboardEvent`
-**without** `cancelable: true`, and a non-cancelable event silently ignores
-`preventDefault()` and leaves `defaultPrevented` false. Every test passed. The assertion
-existed but was vacuous — a non-cancelable event cannot be cancelled, so the test could
-never fail. Fixed by dispatching with `cancelable: true` and asserting `defaultPrevented`
-([tests/todoEditCancel.test.js:86](../tests/todoEditCancel.test.js)). The comment at
+([src/todoapp/components/TodoItem.js:89](../src/todoapp/components/TodoItem.js)) calls
+`event.preventDefault()` on Enter ([:95](../src/todoapp/components/TodoItem.js)) and on
+Escape ([:101](../src/todoapp/components/TodoItem.js)). The test constructed its
+`KeyboardEvent` **without** `cancelable: true`, and a non-cancelable event silently
+ignores `preventDefault()` and leaves `defaultPrevented` false. Every test passed. The
+assertion existed but was vacuous — a non-cancelable event cannot be cancelled, so the
+test could never fail. Fixed by dispatching with `cancelable: true`
+([tests/todoEditCancel.test.js:86](../tests/todoEditCancel.test.js), inside the `pressKey`
+helper) and asserting `defaultPrevented` at
+[:118](../tests/todoEditCancel.test.js), [:164](../tests/todoEditCancel.test.js) and
+[:170](../tests/todoEditCancel.test.js). The comment at
 [:77](../tests/todoEditCancel.test.js) now explains why the flag is mandatory, because the
 next person will delete it as noise.
 
@@ -268,13 +286,22 @@ The follow-up (`6b902ba`) found the same class of problem in the user-facing doc
 `docs/FRAMEWORK.md` and `docs/SDS.md` documented a `Component` base class, a
 `commitRenderIntents` method, a `createApp` example that nested the app inside itself, and
 a flagship `createElement` example that threw on `null` attrs — none of which exist. An
-auditor copy-pasting from those files would have hit errors on the first example. Per that
-commit, every code example was re-executed under happy-dom after the correction: 89 + 3
-FRAMEWORK.md assertions and 30 SDS assertions now pass.
+auditor copy-pasting from those files would have hit errors on the first example.
+
+**On the "89 + 3 FRAMEWORK.md assertions and 30 SDS assertions" figure, stated
+precisely:** the commit message of `6b902ba` records that every code example in both
+files was executed under happy-dom before and after the correction, with those assertion
+counts passing. That was a **one-off manual run inside that commit**. The probe was not
+committed. There is no test, script, or harness anywhere in this repository that executes
+a documentation example — `grep -rln "FRAMEWORK.md\|SDS.md" tests/ docs/evidence/bench/`
+returns nothing — so **those examples have no regression guard**. If someone edits
+`FRAMEWORK.md` tomorrow and introduces a wrong attribute-removal rule, the suite stays
+green. The correction is real; the protection is not.
 
 The lesson is not "write better docs". It is that **prose has no compiler**, so nothing
-stops a confident-sounding paragraph from describing a function you did not write. The only
-fix we found is to execute the examples, which is why that is now a test.
+stops a confident-sounding paragraph from describing a function you did not write.
+Executing the examples caught the batch; keeping the executor is what would stop the next
+one, and we did not keep it.
 
 ## 5. What we would do differently
 
@@ -301,6 +328,11 @@ quote**, including us — which is why
 [evidence/AQ20-performance.md](evidence/AQ20-performance.md) §4b carries the historical
 figure labelled as a record and reports a fresh measurement beside it.
 
+**Commit the probe, not just the number.** §4.3 is the pattern. The documentation-example
+check that found four wrong APIs was run manually and then discarded, so the same class of
+defect is still one careless edit away. An ad-hoc run that is not committed protects
+exactly one commit. The same applies to the "803 mutations to 6" figure below.
+
 **Adopt adversarial checking on day one, not at the gate.** All three of the §4.1 defects
 were found in one late pass (A11). Any of them could have been found the day it was
 written, at a fraction of the debugging cost. Mutation testing on a 200-line module takes
@@ -321,11 +353,12 @@ the same overclaiming that produced the §4.3 problem.
 
 This is not a tutorial for learning the DOM. It assumes you already know what an event
 listener is, what a hash is, and roughly what a virtual DOM is (precisely so the
-comparison in §2.1 lands). The happy-dom selector caveat means a reader who tries to
-follow the tests with `querySelector` will hit friction the code comments explain but do
-not eliminate. And the reactive-globals bootstrap is a real gap: a reader who wants to run
-a framework file outside the test suite has to discover how to install `document` for
-themselves.
+comparison in §2.1 lands). And the reactive-globals bootstrap is a real gap: a reader who
+wants to run a framework file outside the test suite has to discover how to install
+`document` for themselves. That bootstrap also means the *test suites* are the best
+worked example of the framework in this repository — and about a dozen of them reach for
+a hand-rolled DOM walker instead of `querySelector` for no good reason (§3.5), which is
+a poor thing for a reader to copy.
 
 ### What the documentation still does not cover
 
@@ -378,6 +411,9 @@ framework and keep its documentation honest — no, as a starting point you ship
 - **The "803 mutations to 6" figure in the A11 commit message is not reproducible.** The
   probe is not in the repository. See
   [evidence/AQ20-performance.md](evidence/AQ20-performance.md) §4b.
+- **No documentation example is under test.** The `FRAMEWORK.md` and `SDS.md` samples were
+  executed once, manually, inside `6b902ba`. No harness was committed, so nothing prevents
+  a documentation example from regressing. See §4.3.
 - **Benchmarks are single-machine, single-runtime, and visibly noisy.** Counts are
   structural and reproduce exactly on every run; millisecond figures do not. Five
   consecutive runs of `bench-list-delta.mjs` at N=100 gave medians from 0.364 to 1.514 ms

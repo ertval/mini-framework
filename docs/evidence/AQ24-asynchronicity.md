@@ -30,7 +30,9 @@ notification is deferred. Anything that reads the store immediately after a writ
 
 ## 1. What `batch()` actually does
 
-The whole mechanism is 30 lines in [src/framework/store.js:53-77](../../src/framework/store.js).
+The whole mechanism is two small functions — `notifySubscriber` at
+[src/framework/store.js:53](../../src/framework/store.js) and `batch` at
+[:70](../../src/framework/store.js) — spanning about 25 lines between them.
 
 `batch(fn)` increments a module-level depth counter, runs `fn()`, and decrements it in a
 `finally` — so the notification path is decided by whether the write happened inside a
@@ -102,8 +104,8 @@ found and fixed during A11 — see [../RETROSPECTIVE.md](../RETROSPECTIVE.md) §
 |---|---|---|
 | `toggleAll(completed)` | [src/todoapp/store.js:175](../../src/todoapp/store.js) | Rewrites every todo. Without batching, the list reconciler, the `#toggle-all` box, the footer counter and the `.main` visibility effect each run once **per todo**. |
 | `clearCompleted()` | [src/todoapp/store.js:192](../../src/todoapp/store.js) | Same shape: one array filter, many dependent effects. |
-| `hydrate()` | [src/todoapp/persist.js:187](../../src/todoapp/persist.js) | Restores N todos before mount, so the first render is one commit rather than N. |
-| `start()` writer | [src/todoapp/persist.js:210](../../src/todoapp/persist.js) | Wraps `writeTodos` so the effect owns a commit phase: one `setItem` per commit instead of one per write. |
+| `hydrate()` | [src/todoapp/persist.js:253](../../src/todoapp/persist.js) | Wraps `rewindTodoIds` + `setTodos` so N restored todos produce one commit rather than N. Runs **before** mount ([src/todoapp/main.js:33](../../src/todoapp/main.js)). |
+| `start()` writer | [src/todoapp/persist.js:277](../../src/todoapp/persist.js) | `batch(writeTodos)` inside the effect, so the effect owns a commit phase: one `setItem` per commit instead of one per write. |
 
 `git log -S "batch(" -- src/todoapp/` returns exactly one commit, `e36d5d0` (A11). Before
 that, `batch()` existed in the framework and was called from nowhere in the app — it shipped
@@ -175,7 +177,7 @@ That window is real and the app is written around it rather than in spite of it:
 - [tests/batchWiring.test.js:120](../../tests/batchWiring.test.js) asserts the store is
   already final while `completedClasses(todoList)` is still all `false`. The divergence is
   the behaviour under test, not a bug.
-- [tests/batchWiring.test.js:159](../../tests/batchWiring.test.js) asserts
+- [tests/batchWiring.test.js:160](../../tests/batchWiring.test.js) asserts
   `clearCompleted()` has emptied the store while the list still has 3 rows, and that the
   list drops to 1 row only after the microtask flush.
 - `toggleAll` and `clearCompleted` are therefore **not** safe to read the DOM from

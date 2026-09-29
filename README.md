@@ -12,7 +12,7 @@ A zero-dependency JavaScript micro-framework project focused on building **fine-
 
 ## 🚀 Quick Start (Auditor/Dev Runbook)
 
-This project is designed to be **runnable directly from the repository root**.
+This project runs **directly from the repository root** (clone, `bun install`, `bun run dev`) **and** is packaged so an external consumer can import it by name — see [Using the Framework](#-using-the-framework).
 
 ### 1) Prerequisites
 - **Bun** installed ([Installation Guide](https://bun.sh/))
@@ -63,7 +63,7 @@ What each gate command actually proves, and what it does not:
 | Command | What it proves | What it does **not** prove |
 |---|---|---|
 | `bun run lint` | Biome check (lint + format) passes over the repo. | Nothing about runtime behavior. |
-| `bun run test` | 367 Vitest tests across 26 files pass: framework units (DOM, signals, store, router, events, ECS, app lifecycle, dispose/leak), TodoMVC integration (add, toggle, destroy, double-click edit, edit commit/cancel, filters, hash sync, footer, toggle-all, clear-completed, persistence, structure parity) and a full end-to-end journey that boots the real app through `src/todoapp/main.js`. | Nothing about visual fidelity in a browser, and nothing about paint cost. |
+| `bun run test` | 379 Vitest tests across 27 files pass: framework units (DOM, signals, store, router, events, ECS, app lifecycle, dispose/leak), TodoMVC integration (add, toggle, destroy, double-click edit, edit commit/cancel, filters, hash sync, footer, toggle-all, clear-completed, persistence, structure parity) and a full end-to-end journey that boots the real app through `src/todoapp/main.js`. | Nothing about visual fidelity in a browser, and nothing about paint cost. |
 | `bun run bench` | Runs the measurement scripts in `docs/evidence/bench/` and prints DOM-mutation counts, effect-run counts, boot cost and batching ratios. | Nothing about rendering — happy-dom has no rasteriser, so paint and FPS are out of reach. |
 | `bun run build` | The TodoMVC app bundles for production via Vite. | Nothing about runtime behavior. |
 | `bun run policy` | Runs lint, then test, then build in order — the full gate. | It does not run `bench`, so it produces no performance numbers of its own, and no visual verification. |
@@ -97,12 +97,51 @@ graph TD
     App2 -->|Owns Mount + Teardown| DOM
 ```
 
-`src/framework/index.js` re-exports the whole public surface; that barrel is the only supported import path.
+`src/framework/index.js` re-exports the whole public surface. It is the barrel, and it is also what the package name resolves to — see [Using the framework](#-using-the-framework) below.
 
 ### Design Principles
 - **No Virtual DOM**: Avoid overhead of reconciliation.
 - **Inversion of Control**: The framework manages the lifecycle; you provide the logic.
 - **Zero Runtime Dependencies**: Every primitive is built from scratch using modern web APIs.
+
+---
+
+## 📦 Using the Framework
+
+The package declares an `exports` map, so an external consumer imports it **by name** — no relative paths into `src/`, and no knowledge of the internal file layout:
+
+```js
+import { createElement, createSignal, createApp, mount, dispose } from 'mini-framework';
+
+const [label, setLabel] = createSignal('hello');
+
+const el = createElement(
+  'div',
+  { class: 'app' },
+  createElement('span', label),          // signal -> surgical text update
+  createElement('button', { onClick: () => setLabel('clicked') }, 'go'),
+);
+
+createApp({ root: () => el, container: document.getElementById('app') });
+```
+
+| Specifier | Resolves to | Use it for |
+|---|---|---|
+| `mini-framework` | `src/framework/index.js` | **The supported entry point.** All 15 public exports. |
+| `mini-framework/framework` | `src/framework/index.js` | Same barrel, for a path-style specifier. |
+| `mini-framework/framework/dom.js` | `src/framework/dom.js` | Single-module imports, for readers tracing one primitive. |
+| `mini-framework/package.json` | `package.json` | Reading the version or the `exports` map at runtime. |
+
+`package.json` also carries `main` (for tooling that predates `exports`) and a `files` allow-list, so `npm pack` produces a 22-file tarball containing `src/framework/`, the `src/todoapp/` reference app, `docs/FRAMEWORK.md`, `README.md` and `LICENSE` — no tests, configs or benchmarks.
+
+**Consuming a source checkout without publishing.** From inside this repository, keep using the relative paths the app itself uses (`../framework/index.js` from `src/todoapp/`). To consume the repo without publishing, link it:
+
+```bash
+mkdir -p /tmp/my-app/node_modules
+ln -s /path/to/mini-framework /tmp/my-app/node_modules/mini-framework
+```
+
+`import { createElement } from 'mini-framework'` then resolves through the `exports` map. (The one thing to be aware of: the framework guards its two dev-only `console.warn` diagnostics behind `import.meta.env.PROD`, so run the app through a bundler such as Vite — loading the source as a raw `<script type="module">` leaves `import.meta.env` undefined. See [`docs/FRAMEWORK.md`](docs/FRAMEWORK.md).)
 
 ---
 
@@ -120,13 +159,29 @@ mini-framework/
 │   │   ├── ecs.js     #    ECSWorld, createLoop (optional downstream extension)
 │   │   └── index.js   #    Barrel re-export of the public API
 │   └── todoapp/       # 🍎 TodoMVC Reference Implementation
-├── tests/             # 🧪 Unit & Integration Tests (26 files, 367 tests)
-├── docs/              # 📖 Requirements & Specifications
-│   ├── audit.md       # Target acceptance criteria
-│   ├── SDS.md         # Technical Design Specification
-│   ├── FRAMEWORK.md   # API Reference & Usage Guide
-│   └── bomberman/     # Downstream design notes — NOT deliverables of this repo
-├── package.json       # Project configurations
+├── tests/             # 🧪 Unit & Integration Tests (27 files, 379 tests)
+├── docs/              # 📖 Requirements, specs, evidence & audit records
+│   ├── requirements.md #   The original brief (READ-ONLY source of truth)
+│   ├── audit.md        #   Target acceptance criteria
+│   ├── FRAMEWORK.md    #   API Reference & Usage Guide  ← start here
+│   ├── SDS.md          #   Technical Design Specification
+│   ├── PRD.md          #   Product Requirements
+│   ├── ticket-tracker.md # Requirement/audit coverage matrix & ticket log
+│   ├── AUDIT-READINESS.md # Per-audit-question walkthrough with repro steps
+│   ├── RETROSPECTIVE.md  # Engineering retrospective (AQ26, AQ27)
+│   ├── HIGH-FREQUENCY-ARCHITECTURE.md # ECS / game-loop design notes
+│   ├── AGENT_WORKFLOW.md  # Ticket-driven workflow used by contributors
+│   ├── evidence/       #   Measured perf/runtime evidence + runnable bench/
+│   ├── pr-messages/    #   One record per ticket
+│   └── bomberman/      # Downstream design notes — NOT deliverables of this repo
+├── .github/           # 🤖 CI workflow (lint, test, build, policy) + agent config
+├── dist/              # 📦 Vite production build output (gitignored)
+├── AGENTS.md          # Coding-agent instructions (READ-ONLY)
+├── package.json       # Manifest, scripts and the `exports` entry point
+├── vite.config.js     # Vite only: app root, dev server port, build outDir
+├── vitest.config.js   # Vitest only: happy-dom environment, tests/** glob
+├── biome.json         # Lint + format rules
+├── bunfig.toml        # Bun runtime config (see the [test] note)
 └── README.md          # You are here
 ```
 
@@ -154,10 +209,11 @@ The implementation follows a **Ticket-Driven Development** (TDD) approach as out
 
 | Gate | Status | What backs it |
 |---|---|---|
-| **Structure** | Pass | DOM skeleton, ids and classes match the official TodoMVC markup; the stylesheet is `todomvc-app-css@2.4.3` vendored byte-identically. Enforced by `tests/todoStructure.test.js`. |
+| **Structure** | Pass | DOM skeleton, ids and classes match the official TodoMVC markup. The stylesheet is `todomvc-app-css@2.4.3`: **the upstream rules are byte-identical**, and the file adds an 18-line provenance header plus 3 `biome-ignore-all` directives, making it 414 lines against upstream's 393. Enforced by `tests/todoStructure.test.js`. |
 | **Behavior** | Pass | Add, toggle, destroy, double-click edit, edit commit/cancel, filters, hash sync, footer visibility, counter, toggle-all, clear-completed. Enforced by the `tests/todo*.test.js` suites. |
 | **Reactivity** | Pass | Signal-based, no VDOM, surgical updates. Enforced by `tests/dom.test.js` and `tests/store.test.js`. |
-| **Dependencies** | Pass | Zero runtime dependencies — no `dependencies` key in `package.json`. Enforced by `tests/configHygiene.test.js`. |
+| **Dependencies** | Pass | Zero runtime dependencies — no `dependencies` key in `package.json`, and `tests/compliance.test.js` also asserts no prohibited framework is imported anywhere under `src/`. Enforced by `tests/configHygiene.test.js` and `tests/compliance.test.js`. |
+| **Consumability** | Pass | `package.json` declares `main`, an `exports` map and a `files` allow-list, so `import { createElement } from 'mini-framework'` resolves for an external user. Verified against a throwaway consumer package outside this repository, both symlinked and installed from `npm pack`. |
 | **Persistence** | Pass | Todos survive a reload via `localStorage`. Enforced by `tests/todoPersistence.test.js`. |
 | **Performance** | **Measured (JavaScript cost only)** | `bun run bench` runs the four scripts in `docs/evidence/bench/`, and [`docs/evidence/`](docs/evidence/README.md) publishes the numbers with the commands that reproduce them: DOM-mutation counts per update, effect-run counts, boot cost, and batched-vs-unbatched ratios. **Not measured**: browser paint time and FPS (happy-dom has no rasteriser), and any side-by-side against the React, Vue or Svelte TodoMVC builds — those implementations were never built here. |
 
@@ -169,6 +225,7 @@ Detailed tracking available in [docs/ticket-tracker.md](docs/ticket-tracker.md).
 
 ## 📚 Documentation Index
 
+- **Start here**: [📦 Using the Framework](#-using-the-framework) in this file, then [docs/FRAMEWORK.md](docs/FRAMEWORK.md) for the full API. Both use the same `import { … } from 'mini-framework'` form.
 - **Core Requirements**: [docs/requirements.md](docs/requirements.md)
 - **Audit Checklist**: [docs/audit.md](docs/audit.md)
 - **Framework API Guide**: [docs/FRAMEWORK.md](docs/FRAMEWORK.md) (Read this to learn how to use the framework)
@@ -178,6 +235,7 @@ Detailed tracking available in [docs/ticket-tracker.md](docs/ticket-tracker.md).
 - **Agent Workflow Template**: [docs/AGENT_WORKFLOW.md](docs/AGENT_WORKFLOW.md)
 - **Downstream Bomberman Notes**: [docs/bomberman/](docs/bomberman/) — design sketches for a separate project. Not implemented here. Start with [docs/bomberman/bomberman-bonus-gate.md](docs/bomberman/bomberman-bonus-gate.md), which states claim by claim what this repository actually ships.
 - **Bonus & Social Evidence**: [docs/evidence/README.md](docs/evidence/README.md) — measured performance, runtime cost and batching, with the runnable scripts behind every number.
+- **Audit Readiness Walkthrough**: [docs/AUDIT-READINESS.md](docs/AUDIT-READINESS.md) — a per-question walkthrough of the functional audit, with manual repro steps and the named automated test for each.
 - **Engineering Retrospective**: [docs/RETROSPECTIVE.md](docs/RETROSPECTIVE.md) — what we learned, what we got wrong, and a qualified recommendation for the rest of the school.
 
 ---

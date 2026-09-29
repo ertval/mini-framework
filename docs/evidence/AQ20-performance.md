@@ -20,7 +20,7 @@ favourable, and it is measured, not asserted.
 | What does one update cost in DOM writes? | Yes, measured | flat at 10 for N = 10 … 1000 |
 | Does the update scale with list size? | Yes, measured | writes flat; CPU time still O(n) |
 | Is it a VDOM framework? | Yes, by enforcement | no VDOM diff, no `innerHTML`, zero dependencies |
-| How big is the payload? | Yes, measured | 12.25 kB JS / 4.51 kB gzipped |
+| How big is the payload? | Yes, measured | 12.31 kB JS / 4.57 kB gzipped |
 | Is it faster than React's TodoMVC? | **No — not measured, not claimed** | would require building and measuring the other examples |
 | What is the real paint time? | **No** | needs a browser; happy-dom has no rasteriser |
 
@@ -32,24 +32,40 @@ Produced by `bun run build` (Vite 6.4.2, production mode):
 
 ```
 $ bun run build
+$ vite build
 vite v6.4.2 building for production...
+transforming...
 ✓ 19 modules transformed.
+rendering chunks...
+computing gzip size...
 ../../dist/index.html                  0.38 kB │ gzip: 0.26 kB
 ../../dist/assets/index-BrgeSQVE.css   5.65 kB │ gzip: 1.85 kB
-../../dist/assets/index-CtTb4v0q.js   12.25 kB │ gzip: 4.51 kB
-✓ built in 237ms
+../../dist/assets/index-CyVU3Grg.js   12.31 kB │ gzip: 4.53 kB
+✓ built in 215ms
 ```
 
 Byte-exact, confirmed with `stat` and `gzip -9`:
+
+```
+$ for f in dist/index.html dist/assets/*.css dist/assets/*.js; do \
+    echo "$f raw=$(stat -c%s $f) gzip9=$(gzip -9 -c $f | wc -c)"; done
+dist/index.html raw=375 gzip9=274
+dist/assets/index-BrgeSQVE.css raw=5652 gzip9=1851
+dist/assets/index-CyVU3Grg.js raw=12306 gzip9=4574
+```
 
 | Artifact | Raw | gzip -9 |
 |---|---|---|
 | `dist/index.html` | 375 B | 274 B |
 | `dist/assets/index-*.css` | 5 652 B | 1 851 B |
-| `dist/assets/index-*.js` | 12 251 B | 4 553 B |
-| **Total** | **18 278 B** | **6 678 B** |
+| `dist/assets/index-*.js` | 12 306 B | 4 574 B |
+| **Total** | **18 333 B** | **6 699 B** |
 
-12.25 kB of JavaScript contains the entire framework *and* the TodoMVC application. The
+> Re-derived at commit `4048f82` (2026-09-29). A content hash changes whenever any
+> byte of any module does, so the JS filename and its byte count move with every
+> source change; re-run the two commands above rather than trusting these numbers.
+
+12.31 kB of JavaScript contains the entire framework *and* the TodoMVC application. The
 5.65 kB of CSS is the official `todomvc-app-css` stylesheet
 ([src/todoapp/styles/todomvc-app.css](../../src/todoapp/styles/todomvc-app.css)),
 required for visual parity with the reference examples.
@@ -81,7 +97,7 @@ positive. The framework mutates real nodes in place — `createElement` calls
 and there is no second tree and no diff step anywhere in the codebase.
 
 The reconciler that replaced the VDOM is `syncTodoList` in
-[src/todoapp/components/MainSection.js:197](../../src/todoapp/components/MainSection.js):
+[src/todoapp/components/MainSection.js:182](../../src/todoapp/components/MainSection.js):
 it walks a `Map<id, HTMLElement>` of keyed rows, updates the ones that changed, moves the
 ones that moved, and disposes the ones that are gone.
 
@@ -203,10 +219,12 @@ case was linear and the *after* case is constant.
 The MutationObserver columns agree with the write probe and are *exactly* reproducible
 across runs: 4 records after, and 30 records per 10 rows before.
 
-The change itself is four equality guards in
-[src/todoapp/components/MainSection.js:109](../../src/todoapp/components/MainSection.js)
-(`syncRowClass`, `syncRowChecked`) and
-[:162](../../src/todoapp/components/MainSection.js) (`updateTodoItem`): each write is
+The change itself is the equality guards in
+[src/todoapp/components/MainSection.js:94](../../src/todoapp/components/MainSection.js)
+(`syncRowClass`) and
+[:116](../../src/todoapp/components/MainSection.js) (`syncRowChecked`), together with
+the three inline guards in `updateTodoItem` starting at
+[:157](../../src/todoapp/components/MainSection.js): each write is
 now preceded by a comparison against the live DOM. The comparison is against the DOM
 rather than a cached snapshot, so a row is self-healing if something else already changed
 its class.

@@ -66,3 +66,13 @@ Runs four scripts under Node 24. No new dependencies: they import only `happy-do
   "803 mutations to 6, 1.70 ms to 0.33 ms" at N=100. That probe no longer exists in this
   repository and those figures are **not reproducible**. [AQ20-performance.md](AQ20-performance.md)
   reports a fresh measurement of the same two code paths instead, and explains the gap.
+- **No documentation example is executed by any test.** The `FRAMEWORK.md` and `SDS.md`
+  samples were run once, manually, in commit `6b902ba`; the probe was not committed and
+  `grep -rln "FRAMEWORK.md\|SDS.md" tests/ docs/evidence/bench/` returns nothing. Nothing
+  in this directory guards a documentation example against regression. See
+  [../RETROSPECTIVE.md](../RETROSPECTIVE.md) §4.3.
+- **A claim about happy-dom that was wrong is now stated in the past tense.** Earlier
+  revisions of [AQ23-runtime.md](AQ23-runtime.md) justified a recursive `findByClassName`
+  walk in the app by saying happy-dom's selector parser could not handle TodoMVC's dashed
+  class names. A direct probe falsified that: every selector the app needs resolves,
+  including on a detached node. The helper is gone; §6 of that file has the evidence.

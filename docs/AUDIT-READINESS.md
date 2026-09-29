@@ -96,7 +96,7 @@ Three structural details the official examples require and this skeleton keeps:
   stylesheet's `.toggle-all + label` rule depends on that adjacency.
 - **Hidden elements stay in the DOM.** `.footer`, `.main` and
   `.clear-completed` are never removed; only their inline `display` changes
-  (`Footer.js:86`, `Footer.js:50`, `MainSection.js:322`). The audit's "check the
+  (`Footer.js:86`, `Footer.js:50`, `MainSection.js:309`). The audit's "check the
   classes and ids in DevTools" step therefore finds the elements whether or not
   they are currently visible.
 
@@ -104,10 +104,10 @@ Three structural details the official examples require and this skeleton keeps:
 
 | Property | Value |
 |---|---|
-| File | `src/todoapp/styles/todomvc-app.css` (408 lines) |
+| File | `src/todoapp/styles/todomvc-app.css` (414 lines) |
 | Package | `todomvc-app-css@2.4.3` |
 | Source | <https://unpkg.com/todomvc-app-css@2.4.3/index.css> |
-| Provenance note | `src/todoapp/styles/todomvc-app.css:1-12` |
+| Provenance note | `src/todoapp/styles/todomvc-app.css:1-18` (comment header; `:19-21` are the three `biome-ignore-all` directives) |
 | Linked from | `src/todoapp/index.html:7` |
 
 The upstream rules are vendored verbatim; only a comment header and three
@@ -144,7 +144,8 @@ source.
 1. `bun run dev`, open `http://localhost:3000`.
 2. Type `Alpha` in `.new-todo` and press <kbd>Enter</kbd>.
 3. Type `Beta` and press <kbd>Enter</kbd>.
-4. Check the `.beta` checkbox on `Alpha`.
+4. Click the `.toggle` checkbox inside the first row's `div.view` to complete
+   `Alpha` — there is no `.beta` class anywhere in this app.
 5. Compare the rendered tree against §1 above and against
    <http://todomvc.com/examples/javascript-es6/dist/>.
 
@@ -164,7 +165,7 @@ siblings inside `.todoapp`, and `.info` is *outside* it.
 | *renders footer.info as a sibling of section.todoapp with three paragraphs* | `tests/todoStructure.test.js:218` | `app.nextElementSibling === info`, 3 `<p>` |
 
 **Implementation**: `src/todoapp/App.js:13` (`App`),
-`src/todoapp/components/Header.js:31`, `src/todoapp/components/MainSection.js:334`,
+`src/todoapp/components/Header.js:31`, `src/todoapp/components/MainSection.js:319`,
 `src/todoapp/components/Footer.js:110`, `src/todoapp/components/InfoFooter.js:9`.
 
 ---
@@ -211,10 +212,10 @@ unclassed* (`:145`). Row-level state persistence is additionally covered by
 `tests/todoToggleAll.test.js` and `tests/todoMainVisibility.test.js`.
 
 **Implementation**: `src/todoapp/components/TodoItem.js:119` (row structure and
-`.completed` at `:122`), `src/todoapp/components/MainSection.js:334` (`.main`,
+`.completed` at `:122`), `src/todoapp/components/MainSection.js:319` (`.main`,
 `#toggle-all`, `.todo-list`), `src/todoapp/components/Footer.js:110`
 (`.footer`, `.todo-count`, `.filters`, `.clear-completed`),
-`src/todoapp/components/MainSection.js:322` (`.main` visibility),
+`src/todoapp/components/MainSection.js:307` (`.main` visibility),
 `src/todoapp/store.js:225` (`resetTodoIdsForTest` — a test-only helper, no
 production effect).
 
@@ -329,9 +330,9 @@ removed from the DOM, so DevTools always shows `footer.footer`.
 `src/todoapp/components/TodoItem.js:127` (`onChange` at `:130`) →
 `src/todoapp/components/TodoItem.js:15` → `src/todoapp/store.js:142`
 (`toggleTodo`). The DOM write is `syncRowChecked` at
-`src/todoapp/components/MainSection.js:131`, called from `updateTodoItem` at
-`src/todoapp/components/MainSection.js:170`, with the row `class` written by
-`syncRowClass` at `src/todoapp/components/MainSection.js:109`.
+`src/todoapp/components/MainSection.js:116`, called from `updateTodoItem` at
+`src/todoapp/components/MainSection.js:155`, with the row `class` written by
+`syncRowClass` at `src/todoapp/components/MainSection.js:94`.
 
 ---
 
@@ -366,8 +367,8 @@ and `.main` hide again.
 **Implementation**: `src/todoapp/components/TodoItem.js:133` (the button;
 `onClick` at `:135`) → `src/todoapp/components/TodoItem.js:27` →
 `src/todoapp/store.js:76` (`removeTodo`). Row detachment happens in
-`syncTodoList` at `src/todoapp/components/MainSection.js:197`, specifically
-`dispose(node)` at `src/todoapp/components/MainSection.js:206` — which stops
+`syncTodoList` at `src/todoapp/components/MainSection.js:182`, specifically
+`dispose(node)` at `src/todoapp/components/MainSection.js:191` — which stops
 the removed row's reactive effects before detaching it, so a later signal write
 cannot mutate a dead node (`src/framework/dom.js:116`).
 
@@ -480,7 +481,7 @@ completed and disappears when none is. It stays in the DOM either way.
 > **Correction to the previous tracker.** Earlier revisions of
 > `docs/ticket-tracker.md` annotated AQ14 with *"⚠️ UI not wired"*. That was
 > true when written and false by 2026-06. The button is wired at
-> `src/todoapp/components/Footer.js:168` and the seven tests above prove both
+> `src/todoapp/components/Footer.js:168` and the six tests above prove both
 > directions. The stale marker has been removed.
 
 ---
@@ -706,8 +707,9 @@ Escape is a no-op rather than a second write.
 | Commit handler | `src/todoapp/components/TodoItem.js:55` |
 | Cancel handler (store write-free) | `src/todoapp/components/TodoItem.js:73` |
 | Store action: trim, delete when blank | `src/todoapp/store.js:105` (trim `:110`, delete branch `:112`) |
-| `.editing` class + focus applied reactively | `src/todoapp/components/MainSection.js:162` (class composition `:165-167`), focus `:257` |
+| `.editing` class + focus applied reactively | `src/todoapp/components/MainSection.js:147` (class composition `:150-152`), focus `:242` |
 | Edit target tracked outside the persistable store | `src/todoapp/store.js:14` (`editingId` signal), `:35` (`setEditingId`) |
+| Row part lookup (replaced a recursive `findByClassName` walk) | `src/todoapp/components/MainSection.js:58` (`getTodoItemParts`, row-scoped `querySelector` at `:65-67`); detached-node rationale in the JSDoc at `:44-50`; covered by `tests/todoMainSectionHelpers.test.js` |
 
 > **Correction to the previous tracker.** Earlier revisions annotated AQ18 with
 > *"❌ not implemented"*. That was written when only the entry path existed. All
@@ -763,7 +765,7 @@ Stated rather than papered over.
   and `:visible`-style checks report differently from a removal-based
   implementation. A reviewer comparing DevTools output to another example that
   removes nodes will see the same rendered result but a different DOM.
-- **Timings are not quoted here.** `docs/evidence/AQ20-performance.md:130-136`
+- **Timings are not quoted here.** `docs/evidence/AQ20-performance.md:151`
   records that the machine's millisecond figures vary up to 4× between runs;
   only the DOM-write counts are stable. This file therefore quotes no timing.
 
@@ -786,7 +788,7 @@ Gate criteria are quoted from `docs/ticket-tracker.md` §5.
 | Top-level framework overview (AQ3) | ✅ | `docs/FRAMEWORK.md:9` "Core Philosophy: No Virtual DOM", `:18` "Key Features" |
 | Required examples (AQ4) | ✅ | `docs/FRAMEWORK.md:119` create + nest, `:171` attributes and styles, `:244` declarative events, `:261` signals, `:367` router |
 | Explains how it works (AQ5) | ✅ | `docs/FRAMEWORK.md:30` "Internal Mechanics: How it Works" |
-| Examples aligned with current APIs | ✅ | Commit `6b902ba` executed every `FRAMEWORK.md` and `SDS.md` sample under happy-dom (89 + 3 and 30 assertions) after correcting a wrong attribute-removal rule, a `node_modules` import path that does not exist in a clone, a documented `Component` class, and a `createElement` example that threw on `null` attrs. `dispose`, `batch`, `createLoop`, `ECSWorld` and `getElementEffects` were added, not left undocumented. |
+| Examples aligned with current APIs | ✅ at the time of `6b902ba`, ⚠️ not guarded | Commit `6b902ba` corrected a wrong attribute-removal rule, a `node_modules` import path that does not exist in a clone, a documented `Component` class, and a `createElement` example that threw on `null` attrs; `dispose`, `batch`, `createLoop`, `ECSWorld` and `getElementEffects` were added to the docs rather than left undocumented. Its message also records that every sample was executed under happy-dom (89 + 3 FRAMEWORK.md, 30 SDS assertions). **That execution was a one-off manual run in that commit and no harness was committed**: `grep -rln "FRAMEWORK.md\|SDS.md" tests/ docs/evidence/bench/` returns nothing, so no test executes a documentation example. The correction is real; nothing prevents it regressing. See [RETROSPECTIVE.md §4.3](RETROSPECTIVE.md). |
 
 **Open, does not block G2**: `AGENTS.md` "Testing Guidelines" still says jsdom
 and `bun test`; `docs/AGENT_WORKFLOW.md:70` still mandates `docs/pr-messages/<ID>.md`.
@@ -820,9 +822,12 @@ Gate output:
 
 ```
 $ bun run test
- Test Files  26 passed (26)
-      Tests  367 passed (367)
+ Test Files  27 passed (27)
+      Tests  379 passed (379)
 ```
+
+Re-measured at commit `4048f82`; the counts move as suites are added, so
+re-run `bun run test` rather than trusting the number quoted here.
 
 Per-question test counts, so the claim "every AQ has a named test" is checkable:
 
@@ -837,7 +842,7 @@ Per-question test counts, so the claim "every AQ has a named test" is checkable:
 | AQ16 | `tests/todoHashSync.test.js` + `tests/router.test.js` | 7 + 30 |
 | AQ18 | `todoDoubleClickEdit` + `todoEditCommit` + `todoEditCancel` | 6 + 10 + 7 = 23 |
 | cross-flow (C14) | `tests/todoIntegration.test.js` | 9 |
-| supporting | `todoMainVisibility` (C16), `todoToggleAll` (C17), `todoPersistence` (C13), `todoStore`, `batchWiring`, `disposeLeak` | 6 + 8 + 32 + 20 + 7 + 15 |
+| supporting | `todoMainVisibility` (C16), `todoToggleAll` (C17), `todoPersistence` (C13), `todoStore`, `batchWiring`, `disposeLeak`, `todoMainSectionHelpers` | 6 + 8 + 32 + 20 + 7 + 15 + 12 |
 
 ### G4 — Compliance Quality Gate
 
@@ -865,18 +870,21 @@ $ vitest run
  RUN  v4.1.4 /home/ertval/code/zone-modules/mini-framework
 
 
- Test Files  26 passed (26)
-      Tests  367 passed (367)
-   Start at  19:37:08
-   Duration  4.54s (transform 2.26s, setup 0ms, import 4.72s, tests 6.64s, environment 22.04s)
+ Test Files  27 passed (27)
+      Tests  379 passed (379)
+   Start at  20:01:47
+   Duration  4.44s (transform 2.50s, setup 0ms, import 5.07s, tests 6.99s, environment 20.45s)
 ```
+
+The duration varies with machine load — 4.4 s on an idle container, up to 6.9 s with a
+second agent running suites alongside it. The 379/27 counts are the load-bearing part.
 
 #### Command output — `bun run lint`
 
 ```
 $ bun run lint
 $ biome check .
-Checked 56 files in 105ms. No fixes applied.
+Checked 57 files in 84ms. No fixes applied.
 ```
 
 #### Command output — `bun run build`
@@ -891,9 +899,14 @@ rendering chunks...
 computing gzip size...
 ../../dist/index.html                  0.38 kB │ gzip: 0.26 kB
 ../../dist/assets/index-BrgeSQVE.css   5.65 kB │ gzip: 1.85 kB
-../../dist/assets/index-CtTb4v0q.js   12.25 kB │ gzip: 4.51 kB
-✓ built in 220ms
+../../dist/assets/index-CyVU3Grg.js   12.31 kB │ gzip: 4.53 kB
+✓ built in 215ms
 ```
+
+Byte counts re-derived at commit `4048f82`:
+`dist/index.html` 375 B raw / 274 B gzip -9, `index-*.css` 5 652 / 1 851,
+`index-*.js` 12 306 / 4 574 — **18 333 B raw / 6 699 B gzip** in total. The JS
+filename is a content hash and moves with every source change.
 
 #### Command output — `bun run policy` (lint → test → build, the aggregate gate)
 
@@ -912,8 +925,9 @@ Every test title and every `src/...:N` cited above was checked mechanically on
 2026-09-29. Method and results:
 
 1. **Test titles** were extracted from the Vitest JSON report
-   (`vitest run --reporter=json`) — 367 titles across 26 files, counted
-   2026-09-29 — and every
+   (`vitest run --reporter=json`) — 367 titles across 26 files at the time of
+   the pass, re-confirmed at 379 titles across 27 files on 2026-09-29 after
+   `tests/todoMainSectionHelpers.test.js` was added — and every
    title quoted in this file was matched against that set. **Result: 0
    unmatched.** Two transcription errors were found and fixed during the pass:
    *"updates the counter to zero when all todos are completed"* had been typed
@@ -927,17 +941,30 @@ Every test title and every `src/...:N` cited above was checked mechanically on
    source tree: each one resolves to a real file and to a line inside it, and
    each was read to confirm it names the construct the sentence attributes to
    it. The total is reproducible with the `rg` one-liner in the block below.
-   **Six were off and were corrected**:
+   **Six were off and were corrected in the first pass**:
    `TodoItem.js:126` → `:127`, `Footer.js:146` → `:145`,
    `Footer.js:158` → `:157`, `store.js:205` → `:225`, and `bunfig.toml:6` → `:8`
-   (twice).
+   (twice). **A later pass, after the recursive `findByClassName` helper in
+   `src/todoapp/components/MainSection.js` was replaced by row-scoped
+   `querySelector` calls**, corrected eleven more. Ten are in this file:
+   `MainSection.js:322` → `:307` (twice), `:334` → `:319` (twice),
+   `:197` → `:182`, `:206` → `:191`, `:131` → `:116`, `:170` → `:155`,
+   `:109` → `:94`, `:162` → `:147` and its focus line `:257` → `:242`.
+   `docs/RETROSPECTIVE.md` needed three (`:197` → `:182`, `:148` → `:136`,
+   and `TodoItem.js:96` → `:89` with the two `preventDefault()` calls now cited at
+   `:95` and `:101`), `docs/evidence/AQ20-performance.md` three (`:197` → `:182`,
+   `:109` → `:94`, `:162` → `:157`), and `docs/evidence/AQ23-runtime.md` the two
+   `MainSection.js` citations in its §6 table. Two further corrections in
+   `docs/evidence/AQ24-asynchronicity.md` were unrelated to that rewrite: the
+   `batch()` call sites in `src/todoapp/persist.js` are at `:253` and `:277`, not
+   `:187` and `:210`.
 3. **Structural-parity suite**: 16 tests, all passing, covering the official
    TodoMVC skeleton and the 9 adjacency rules the stylesheet relies on.
 
 Reproduce with:
 
 ```bash
-bun run test                          # 367 tests, 26 files (counted 2026-09-29)
+bun run test                          # 379 tests, 27 files (re-measured 2026-09-29)
 npx vitest run --reporter=json --outputFile=/tmp/r.json   # machine-readable titles
 rg -oN '[A-Za-z0-9_./-]+\.[A-Za-z]+:[0-9]+' docs/AUDIT-READINESS.md \
   | sort -u | wc -l                  # unique file:line citations in this file

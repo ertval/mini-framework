@@ -36,50 +36,35 @@ function visibleTodos() {
 }
 
 /**
- * Finds the first descendant with a specific class using manual traversal.
- *
- * The test DOM used by this project has known selector issues, so this avoids
- * selector-backed helpers while still keeping the production logic simple.
- *
- * @param {Element} root - Element to search inside.
- * @param {string} className - Class name to find.
- * @returns {Element | null} First matching descendant, or null when absent.
- */
-function findByClassName(root, className) {
-	if (root.classList?.contains(className)) {
-		return root;
-	}
-
-	for (const child of root.children) {
-		const match = findByClassName(child, className);
-		if (match !== null) {
-			return match;
-		}
-	}
-
-	return null;
-}
-
-/**
  * Finds and caches the DOM parts that need updates inside an existing todo row.
  *
  * `TodoItem` creates the official row structure and event handlers. This helper
  * only reads that structure so keyed updates can avoid recreating unchanged rows.
  *
+ * The three lookups are `querySelector` calls **scoped to `todoItem`**, never to
+ * `document`. `syncTodoList` runs `updateTodoItem` on a freshly created `<li>`
+ * *before* `insertBefore` puts it in `.todo-list`, so the first lookup of every
+ * new row happens while the row is still detached. A descendant query matches
+ * inside a detached subtree; a document-scoped query would return `null` there
+ * and the render would throw. Part scoping (`.view label`) also keeps the label
+ * read inside the official TodoMVC structure.
+ *
+ * Exported for `tests/todoMainSectionHelpers.test.js`; it is not part of the
+ * framework's public API.
+ *
  * @param {HTMLLIElement} todoItem - Existing todo row created by `TodoItem`.
  * @returns {{ toggle: HTMLInputElement, label: HTMLLabelElement, edit: HTMLInputElement }} Cached row parts.
  */
-function getTodoItemParts(todoItem) {
+export function getTodoItemParts(todoItem) {
 	const cachedParts = todoItemParts.get(todoItem);
 
 	if (cachedParts !== undefined) {
 		return cachedParts;
 	}
 
-	const toggle = findByClassName(todoItem, 'toggle');
-	const view = findByClassName(todoItem, 'view');
-	const label = view !== null ? (view.getElementsByTagName('label')[0] ?? null) : null;
-	const edit = findByClassName(todoItem, 'edit');
+	const toggle = todoItem.querySelector('.toggle');
+	const label = todoItem.querySelector('.view label');
+	const edit = todoItem.querySelector('.edit');
 
 	if (toggle === null || label === null || edit === null) {
 		throw new Error('MainSection: TodoItem row is missing required TodoMVC parts');
