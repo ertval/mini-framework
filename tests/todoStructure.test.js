@@ -240,6 +240,17 @@ describe('TodoMVC structural parity with the official examples (C12b)', () => {
 		expect(link.textContent).toBe('TodoMVC');
 	});
 
+	it('credits every contributor by name, ordered by the track each one owned', () => {
+		const paragraph = renderTodoApp().querySelectorAll('footer.info p')[1];
+		const link = paragraph.querySelector('a');
+
+		expect(paragraph.textContent).toBe(
+			'Created by Magnus Edvall, Sofia Busho, Alex Smyroglou and Ertval Karameta',
+		);
+		expect(paragraph.querySelectorAll('a')).toHaveLength(1);
+		expect(link.getAttribute('href')).toBe('https://platform.zone01.gr/git/sbusho/mini-framework');
+	});
+
 	it('links the vendored todomvc-app.css stylesheet from index.html', () => {
 		const indexHtml = readFileSync(resolveFromRoot('src/todoapp/index.html'), 'utf8');
 

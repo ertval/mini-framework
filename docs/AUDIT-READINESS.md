@@ -79,7 +79,7 @@ markup.
   </section>
   <footer class="info">                          ▸ sibling of .todoapp, NOT inside it
     <p>Double-click to edit a todo</p>
-    <p>Created by <a href="https://github.com/user">Your Name</a></p>
+    <p>Created by <a href="https://platform.zone01.gr/git/sbusho/mini-framework">Magnus Edvall, Sofia Busho, Alex Smyroglou and Ertval Karameta</a></p>
     <p>Part of <a href="http://todomvc.com">TodoMVC</a></p>
   </footer>
 </div>
@@ -166,7 +166,7 @@ siblings inside `.todoapp`, and `.info` is *outside* it.
 
 **Implementation**: `src/todoapp/App.js:13` (`App`),
 `src/todoapp/components/Header.js:31`, `src/todoapp/components/MainSection.js:319`,
-`src/todoapp/components/Footer.js:110`, `src/todoapp/components/InfoFooter.js:9`.
+`src/todoapp/components/Footer.js:110`, `src/todoapp/components/InfoFooter.js:38`.
 
 ---
 

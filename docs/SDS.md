@@ -419,7 +419,7 @@ To pass the framework audit, the TodoMVC demo must construct the exact HTML hier
 
 <footer class="info">
   <p>Double-click to edit a todo</p>
-  <p>Created by <a href="https://github.com/user">Your Name</a></p>
+  <p>Created by <a href="https://platform.zone01.gr/git/sbusho/mini-framework">Magnus Edvall, Sofia Busho, Alex Smyroglou and Ertval Karameta</a></p>
   <p>Part of <a href="http://todomvc.com">TodoMVC</a></p>
 </footer>
 ```
