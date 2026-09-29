@@ -101,32 +101,36 @@ changes and unrelated re-renders.
   (delete), whitespace-only commit (delete), delete of a completed todo, unknown
   ID, unknown ID with blank text, non-string text, neighbour/order preservation.
 
-### Behaviour table (C10)
+### Behaviour table (C10) — `tests/todoEditCommit.test.js`
 
-| Scenario | Result |
+All 10 `it(...)` titles, verbatim.
+
+| Test title | Result |
 |---|---:|
-| Enter saves the trimmed text and leaves edit mode | ✅ |
-| Blur saves the text and leaves edit mode | ✅ |
-| Empty-after-trim commit removes the todo | ✅ |
-| Whitespace-only blur removes the todo | ✅ |
-| Commit preserves the `completed` flag | ✅ |
-| Blur after Enter does not double-write or resurrect the row | ✅ |
-| Blur after a blank commit does not resurrect the deleted todo | ✅ |
-| Only the row actually in edit mode commits | ✅ |
-| Non-Enter keys are ignored while editing | ✅ |
-| Enter suppresses the default; ordinary keys do not | ✅ |
+| *saves the trimmed text and leaves edit mode when Enter is pressed* | ✅ |
+| *saves the text and leaves edit mode when the .edit input is blurred* | ✅ |
+| *removes the todo when the committed text is empty after trimming* | ✅ |
+| *removes the todo when a whitespace-only edit is blurred* | ✅ |
+| *keeps the completed flag when an edit is committed* | ✅ |
+| *does not double-write or resurrect the row when blur follows Enter* | ✅ |
+| *does not resurrect a todo deleted by a blank commit when blur follows* | ✅ |
+| *commits only the row that is actually in edit mode* | ✅ |
+| *ignores non-Enter keys while editing* | ✅ |
+| *suppresses the browser default on Enter but not on ordinary typing keys* | ✅ |
 
-### Behaviour table (C11)
+### Behaviour table (C11) — `tests/todoEditCancel.test.js`
 
-| Scenario | Result |
+All 7 `it(...)` titles, verbatim.
+
+| Test title | Result |
 |---|---:|
-| Escape reverts the typed text and leaves edit mode | ✅ |
-| Blur after Escape does not commit | ✅ |
-| Escape on a cleared input does not delete the todo | ✅ |
-| Escape suppresses the default; ordinary keys do not | ✅ |
-| Escape on a non-editing row is ignored | ✅ |
-| Escape keydown does not bubble | ✅ |
-| A later edit session commits normally after a cancel | ✅ |
+| *reverts the typed text and leaves edit mode when Escape is pressed* | ✅ |
+| *does not commit the typed value when blur follows Escape* | ✅ |
+| *does not delete the todo when Escape is pressed on a cleared input* | ✅ |
+| *suppresses the browser default on Escape but not on ordinary typing keys* | ✅ |
+| *ignores Escape pressed on a row that is not the editing row* | ✅ |
+| *stops the Escape keydown from bubbling to outer handlers* | ✅ |
+| *allows a later edit session to commit normally after a cancel* | ✅ |
 
 ### Manual Audit (against `docs/audit.md`)
 

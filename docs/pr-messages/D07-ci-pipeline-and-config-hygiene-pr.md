@@ -52,6 +52,12 @@ configuration defects that were quietly weakening them.
   `src/todoapp/` (raw `addEventListener`).
 - **`tests/configHygiene.test.js`** _(new, 7 tests)_: locks the config
   invariants, including that the CI workflow exists and uses a frozen lockfile.
+  > **Provenance.** The `ci(D)` commit `f36a52a` touched **no** `tests/` file —
+  > `git show f36a52a --name-only` lists only `.github/workflows/ci.yml`,
+  > `bun.lock`, `bunfig.toml`, `package.json`, `vite.config.js` and
+  > `vitest.config.js`. Both test files were committed one commit earlier, in
+  > `e36d5d0` (A11/C13). They are listed here because they are the assertions
+  > that lock D07's config work, not because D07 introduced them.
 - **`docs/ticket-tracker.md`**: D07 flipped ⬜ → ✅.
 
 ## 💡 Technical Decisions
@@ -98,30 +104,36 @@ configuration defects that were quietly weakening them.
 - [x] `bun run test` passes — **351 tests across 25 files, 0 failing**.
 - [x] `bun run lint` (Biome) passes — `Checked 55 files … No fixes applied`.
 - [x] `bun run build` passes.
-- [x] 12 new tests (5 in `compliance.test.js` counting the 3 new
-      source-level ones, 7 in `configHygiene.test.js`).
+- [x] 12 tests back the config invariants: 5 in `compliance.test.js` (2
+      pre-existing + 3 new source-level ones) and 7 in `configHygiene.test.js`.
+      Committed in `e36d5d0`, one commit before the `ci(D)` commit `f36a52a` —
+      see the provenance note under Key Changes.
 
 ### Compliance table (`tests/compliance.test.js`)
 
-| Scenario | Result |
+All 5 `it(...)` titles, verbatim.
+
+| Test title | Result |
 |---|---:|
-| Should have zero runtime dependencies (RQ12, AQ1) | ✅ |
-| Should not use prohibited frameworks — `dependencies` + `devDependencies` (RQ12, AQ1) | ✅ |
-| Should not import a high-level framework anywhere under `src/` (RQ12, AQ1) | ✅ |
-| Should not use `innerHTML`/`outerHTML`/`document.write` under `src/` (AQ20) | ✅ |
-| Should not call `addEventListener` under `src/todoapp/` (RQ13) | ✅ |
+| *should have zero runtime dependencies (RQ12, AQ1)* | ✅ |
+| *should not use prohibited frameworks (RQ12, AQ1)* | ✅ |
+| *should not import a high-level framework anywhere under src/ (RQ12, AQ1)* | ✅ |
+| *should not use innerHTML/outerHTML/document.write under src/ (AQ20)* | ✅ |
+| *should not call addEventListener under src/todoapp/ (RQ13)* | ✅ |
 
 ### Config-hygiene table (`tests/configHygiene.test.js`)
 
-| Scenario | Result |
+All 7 `it(...)` titles, verbatim.
+
+| Test title | Result |
 |---|---:|
-| Declares no runtime dependencies at all | ✅ |
-| Exposes the required scripts (`dev`, `build`, `test`, `lint`, `policy`) | ✅ |
-| Does not depend on an unused `jsdom` | ✅ |
-| Keeps test configuration out of `vite.config.js` | ✅ |
-| Keeps `vitest.config.js` as the single test config on happy-dom | ✅ |
-| Empties the `outDir` so builds are repeatable | ✅ |
-| Has a CI workflow that installs with a frozen lockfile | ✅ |
+| *declares no runtime dependencies at all* | ✅ |
+| *exposes the required scripts* | ✅ |
+| *does not depend on an unused jsdom* | ✅ |
+| *keeps test configuration out of vite.config.js* | ✅ |
+| *keeps vitest.config.js as the single test config on happy-dom* | ✅ |
+| *empties the outDir so builds are repeatable* | ✅ |
+| *has a CI workflow that installs with a frozen lockfile* | ✅ |
 
 ### Manual Audit (against `docs/audit.md`)
 
@@ -165,9 +177,16 @@ $ bun run build
 - **`bun test` is still broken** and this PR documents that rather than fixing
   it. `bunfig.toml:8-10` says so explicitly. Fixing it means a preload that
   publishes the full Web API surface the suites use, which is real work and was
-  not in scope. Until then, `bun test` is **not** a gate and three documents
-  (`AGENTS.md` twice, ticket C14's text) still say otherwise — recorded in
-  `docs/ticket-tracker.md` §9.1.
+  not in scope. Until then, `bun test` is **not** a gate, and two sources still
+  say otherwise: **`AGENTS.md`, which names `bun test` three times** (lines 177,
+  188 and 210), and **ticket D07's own text**, which read *"Configure `bun
+  test` to run all unit and integration tests"* (confirmed with `git show` at
+  `03f14c6`, `ff9a81c` and `8503991`; reworded to *"Configure the test
+  command…"* in `9efed11`). Note it is **D07**, not C14, that carried the
+  `bun test` wording — C14's ticket text said *"Vitest + JSDOM suite
+  performing full user flows"*, corrected to happy-dom in the tracker
+  (`docs/ticket-tracker.md` §9.1 item 8). Recorded in `docs/ticket-tracker.md`
+  §9.1 item 2.
 - **`AGENTS.md` is wrong about the test environment.** It says jsdom. The file
   is READ-ONLY for this pass, so the correction lives only in the tracker and in
   `vitest.config.js`'s comment. **This is the most likely thing to mislead the

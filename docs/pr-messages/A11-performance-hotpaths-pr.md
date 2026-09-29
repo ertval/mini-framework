@@ -101,8 +101,11 @@ live rows instead of the deletion history.
 - **`tests/dom.test.js`**: 7 new tests under `dom.js dispose` (including a
   `DocumentFragment` root and the re-render/detached-generation case).
 - **`tests/app.test.js`**: 3 new tests under `DocumentFragment roots (A11)`.
-- **`docs/evidence/bench/`** *(new, 6 scripts)*: the runnable probes behind
-  every number in `docs/evidence/`.
+- **`docs/evidence/bench/`** *(new, 6 files)*: 5 probe scripts plus the shared
+  `_harness.mjs` they import — the runnable source behind every number in
+  `docs/evidence/`. Four of the five run under `bun run bench`;
+  `bench-prefix-comparison.mjs` is invoked separately because it needs git
+  history.
 
 ## 💡 Technical Decisions
 
@@ -151,45 +154,57 @@ live rows instead of the deletion history.
 - [x] `bun run test` passes — **351 tests across 25 files, 0 failing**.
 - [x] `bun run lint` (Biome) passes — `Checked 55 files … No fixes applied`.
 - [x] `bun run build` passes.
-- [x] 30 new tests in the two A11-specific files, plus 15 added to existing
-      suites.
+- [x] **22 new tests in the two A11-specific files** — `tests/disposeLeak.test.js`
+      (15) and `tests/batchWiring.test.js` (7) — plus **15 added to existing
+      suites** (`store.test.js` 5, `dom.test.js` 7, `app.test.js` 3). 37 total.
 
 ### Effect-run bound (`tests/disposeLeak.test.js`)
 
-| Scenario | Result |
-|---|---:|
-| A single write touches at most the live rows when nothing was removed | ✅ |
-| A single write does **not** run bindings from rows deleted earlier | ✅ |
-| A single write after 15 deletions is bounded by the 5 survivors | ✅ |
-| Run count tracks live rows instead of growing with prior removals | ✅ |
-| A removed row is not mutated when a later signal write lands | ✅ |
-| A row deleted while in `.editing` mode is not mutated later | ✅ |
-| The `.edit` input of a deleted editing row is unresponsive | ✅ |
-| Stale-row removal does not go through `ChildNode.remove()` | ✅ |
-| The effect registry entry for a removed row is dropped | ✅ |
-| Live rows stay fully reactive with their bindings registered | ✅ |
+All 15 `it(...)` titles, verbatim, grouped as in the file.
+
+| Group | Test title | Result |
+|---|---|---:|
+| bounded work per signal write | *a single write touches at most the live rows when nothing was removed* | ✅ |
+| bounded work per signal write | *a single write does NOT run bindings from rows deleted earlier* | ✅ |
+| bounded work per signal write | *a single write after 15 deletions is bounded by the 5 survivors* | ✅ |
+| bounded work per signal write | *the run count tracks live rows instead of growing with prior removals* | ✅ |
+| detached rows are inert | *does not mutate a removed row when a later signal write lands* | ✅ |
+| detached rows are inert | *does not mutate a row deleted while it was in .editing mode* | ✅ |
+| detached rows are inert | *leaves the .edit input of a deleted editing row unresponsive* | ✅ |
+| bulk removal routes | *clearCompleted tears down every removed row* | ✅ |
+| bulk removal routes | *the .destroy button tears down the row it removes* | ✅ |
+| direct evidence the teardown route is dispose | *stale-row removal does not go through ChildNode.remove()* | ✅ |
+| direct evidence the teardown route is dispose | *drops the effect registry for a removed row* | ✅ |
+| direct evidence the teardown route is dispose | *leaves live rows fully reactive and keeps their bindings registered* | ✅ |
+| keyed reuse and ordering are unaffected | *reuses the same node for a surviving todo across many writes* | ✅ |
+| keyed reuse and ordering are unaffected | *keeps rows in store order after mixed adds and deletions* | ✅ |
+| keyed reuse and ordering are unaffected | *re-add of a new id creates a fresh row without reviving a dead one* | ✅ |
 
 ### O(1) DOM writes (`tests/batchWiring.test.js`)
 
-| Scenario | Result |
-|---|---:|
-| `toggleAll` completes every todo and commits in a microtask | ✅ |
-| `toggleAll` unchecks every todo again | ✅ |
-| `clearCompleted` removes only the completed todos and commits in a microtask | ✅ |
-| Two batched actions commit in a single flush | ✅ |
-| Bounded node mutations at N=20 | ✅ |
-| Bounded node mutations at N=100 | ✅ |
-| The count does not scale with N | ✅ |
+All 7 `it(...)` titles, verbatim.
+
+| Group | Test title | Result |
+|---|---|---:|
+| toggleAll | *completes every todo and commits in a microtask* | ✅ |
+| toggleAll | *unchecks every todo again* | ✅ |
+| clearCompleted | *removes only the completed todos and commits in a microtask* | ✅ |
+| coalescing | *exercises the batch path: two batched actions commit in a single flush* | ✅ |
+| single toggle stays O(1) in DOM writes (T6 regression lock) | *mutates a bounded number of nodes at N=20* | ✅ |
+| single toggle stays O(1) in DOM writes (T6 regression lock) | *mutates a bounded number of nodes at N=100* | ✅ |
+| single toggle stays O(1) in DOM writes (T6 regression lock) | *does not scale with N* | ✅ |
 
 ### Batch error isolation (`tests/store.test.js`)
 
-| Scenario | Result |
+All 5 `it(...)` titles, verbatim.
+
+| Test title | Result |
 |---|---:|
-| Every queued effect runs even when one throws | ✅ |
-| The first error is reported when several effects throw | ✅ |
-| A healthy queue keeps working after an earlier batch threw | ✅ |
-| `dispose()` before the pending flush prevents the queued effect from running | ✅ |
-| The same effect does run when it was **not** disposed before the flush | ✅ |
+| *runs every queued effect even when one of them throws* | ✅ |
+| *reports the first error when several effects throw* | ✅ |
+| *keeps a healthy queue working after an earlier batch threw* | ✅ |
+| *dispose() before the pending batch flush prevents the queued effect from running* | ✅ |
+| *the same effect does run when it was not disposed before the flush* | ✅ |
 
 ### Recorded measurements (see the boxed note above)
 
@@ -205,7 +220,8 @@ live rows instead of the deletion history.
 
 | Audit ID | Question | Verdict | Proof |
 |---|---|---|---|
-| AQ20 | *"+Is the performance similar both in the student todoMVC and other examples?"* ([audit.md:55](../audit.md)) | ✅ (measurable part) | [`docs/evidence/AQ20-performance.md`](../evidence/AQ20-performance.md) + `bench-list-delta.mjs`, `bench-prefix-comparison.mjs` || AQ23 | *"+Does the project run quickly and effectively?"* ([audit.md:61](../audit.md)) | ✅ | [`docs/evidence/AQ23-runtime.md`](../evidence/AQ23-runtime.md) + `bench-boot.mjs`, `bench-leak.mjs` |
+| AQ20 | *"+Is the performance similar both in the student todoMVC and other examples?"* ([audit.md:55](../audit.md)) | ✅ (measurable part) | [`docs/evidence/AQ20-performance.md`](../evidence/AQ20-performance.md) + `bench-list-delta.mjs`, `bench-prefix-comparison.mjs` |
+| AQ23 | *"+Does the project run quickly and effectively?"* ([audit.md:61](../audit.md)) | ✅ | [`docs/evidence/AQ23-runtime.md`](../evidence/AQ23-runtime.md) + `bench-boot.mjs`, `bench-leak.mjs` |
 | AQ24 | *"+Is the code using asynchronicity to increase performance?"* ([audit.md:63](../audit.md)) | ✅ | [`docs/evidence/AQ24-asynchronicity.md`](../evidence/AQ24-asynchronicity.md) + `bench-batch.mjs`; `tests/batchWiring.test.js` |
 | AQ19 | Good practices | ✅ | Zero runtime deps, Biome clean, every fix carries a failing-without-it test |
 

@@ -63,13 +63,13 @@ What each gate command actually proves, and what it does not:
 | Command | What it proves | What it does **not** prove |
 |---|---|---|
 | `bun run lint` | Biome check (lint + format) passes over the repo. | Nothing about runtime behavior. |
-| `bun run test` | 351 Vitest tests across 25 files pass: framework units (DOM, signals, store, router, events, ECS, app lifecycle, dispose/leak) and TodoMVC integration (add, toggle, destroy, double-click edit, edit commit/cancel, filters, hash sync, footer, toggle-all, clear-completed, persistence, structure parity). | Nothing about visual fidelity in a browser, and nothing about paint cost. |
+| `bun run test` | 367 Vitest tests across 26 files pass: framework units (DOM, signals, store, router, events, ECS, app lifecycle, dispose/leak), TodoMVC integration (add, toggle, destroy, double-click edit, edit commit/cancel, filters, hash sync, footer, toggle-all, clear-completed, persistence, structure parity) and a full end-to-end journey that boots the real app through `src/todoapp/main.js`. | Nothing about visual fidelity in a browser, and nothing about paint cost. |
 | `bun run bench` | Runs the measurement scripts in `docs/evidence/bench/` and prints DOM-mutation counts, effect-run counts, boot cost and batching ratios. | Nothing about rendering — happy-dom has no rasteriser, so paint and FPS are out of reach. |
 | `bun run build` | The TodoMVC app bundles for production via Vite. | Nothing about runtime behavior. |
-| `bun run policy` | Runs lint, then test, then build in order — the full gate. | Still no performance or visual verification. |
+| `bun run policy` | Runs lint, then test, then build in order — the full gate. | It does not run `bench`, so it produces no performance numbers of its own, and no visual verification. |
 | `bun run dev` | Serves the app at `http://localhost:3000` for manual inspection against `docs/audit.md`. | Not an automated gate. |
 
-**Performance is measured here, not claimed.** `bun run bench` produces the numbers, and `docs/evidence/` publishes them with the commands that reproduce them. What is *not* measured: browser paint time, FPS, and a side-by-side against the React, Vue or Svelte TodoMVC builds — happy-dom has no rasteriser and the other implementations were not built. `docs/audit.md` asks the auditor to compare performance with other TodoMVC examples; that specific comparison is still a manual, qualitative judgment made in the browser.
+**Performance is measured here, within stated limits.** `bun run bench` produces the numbers, and `docs/evidence/` publishes them with the commands that reproduce them. What is *not* measured: browser paint time, FPS, and a side-by-side against the React, Vue or Svelte TodoMVC builds — happy-dom has no rasteriser and the other implementations were not built. `docs/audit.md` asks the auditor to compare performance with other TodoMVC examples; that specific comparison is still a manual, qualitative judgment made in the browser.
 
 ---
 
@@ -120,7 +120,7 @@ mini-framework/
 │   │   ├── ecs.js     #    ECSWorld, createLoop (optional downstream extension)
 │   │   └── index.js   #    Barrel re-export of the public API
 │   └── todoapp/       # 🍎 TodoMVC Reference Implementation
-├── tests/             # 🧪 Unit & Integration Tests (25 files, 351 tests)
+├── tests/             # 🧪 Unit & Integration Tests (26 files, 367 tests)
 ├── docs/              # 📖 Requirements & Specifications
 │   ├── audit.md       # Target acceptance criteria
 │   ├── SDS.md         # Technical Design Specification
@@ -159,9 +159,9 @@ The implementation follows a **Ticket-Driven Development** (TDD) approach as out
 | **Reactivity** | Pass | Signal-based, no VDOM, surgical updates. Enforced by `tests/dom.test.js` and `tests/store.test.js`. |
 | **Dependencies** | Pass | Zero runtime dependencies — no `dependencies` key in `package.json`. Enforced by `tests/configHygiene.test.js`. |
 | **Persistence** | Pass | Todos survive a reload via `localStorage`. Enforced by `tests/todoPersistence.test.js`. |
-| **Performance** | **Not measured** | There is no benchmark script, no performance test, and no CI performance check in this repository. No FPS, frame-time, or paint numbers are claimed. The audit's performance questions require manual DevTools inspection. |
+| **Performance** | **Measured (JavaScript cost only)** | `bun run bench` runs the four scripts in `docs/evidence/bench/`, and [`docs/evidence/`](docs/evidence/README.md) publishes the numbers with the commands that reproduce them: DOM-mutation counts per update, effect-run counts, boot cost, and batched-vs-unbatched ratios. **Not measured**: browser paint time and FPS (happy-dom has no rasteriser), and any side-by-side against the React, Vue or Svelte TodoMVC builds — those implementations were never built here. |
 
-No number in this table is asserted without a test behind it, and no performance figure is claimed at all.
+No number in this table is asserted without a test or a runnable script behind it, and no performance figure is claimed that this repository does not actually produce. The limits above are stated again, in full, in [`docs/evidence/README.md`](docs/evidence/README.md) § *What is deliberately NOT claimed*.
 
 Detailed tracking available in [docs/ticket-tracker.md](docs/ticket-tracker.md).
 

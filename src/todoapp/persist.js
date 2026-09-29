@@ -1,5 +1,5 @@
 import { batch, createEffect } from '../framework/index.js';
-import { todoStore } from './store.js';
+import { rewindTodoIds, todoStore } from './store.js';
 
 /**
  * Default localStorage key for the persisted todo snapshot.
@@ -65,8 +65,61 @@ function isValidTodo(todo) {
 }
 
 /**
+ * Reports whether every restored todo has a distinct ID.
+ *
+ * Duplicate IDs are corruption, not a recoverable state: `MainSection`'s
+ * reconciler keys rows by ID, so two todos sharing one ID collapse into a
+ * single row and the other vanishes from the list while still being counted by
+ * the footer. A snapshot that cannot be represented faithfully is refused at
+ * validation time rather than hydrated into a list that lies about itself.
+ *
+ * Distinctness uses `Set` (SameValueZero), the same identity the reconciler's
+ * `Map` uses, so `1` and `'1'` count as different IDs — they render as two
+ * rows, which is what the DOM will actually show.
+ *
+ * @param {Array<{ id: number | string }>} todos - Schema-valid todo entries.
+ * @returns {boolean} True when no two entries share an ID.
+ */
+function hasUniqueIds(todos) {
+	return new Set(todos.map(({ id }) => id)).size === todos.length;
+}
+
+/**
+ * Computes the smallest ID `addTodo` can safely mint after `todos` are restored.
+ *
+ * The store's ID counter is module-level, so a reload restarts it at 1 while
+ * the hydrated list already holds higher IDs. The counter must be advanced past
+ * every restored ID, or the next `addTodo` mints a duplicate and silently
+ * deletes a todo from the UI.
+ *
+ * IDs are `number | string` per the todo schema, so `Math.max` is unusable here:
+ * it coerces with `Number`, which yields `NaN` for a non-numeric string ID and
+ * would poison the counter to `NaN` forever. Each ID is therefore converted
+ * individually and only finite numeric values participate. A numeric string
+ * (`'7'`) contributes `7`, so the counter skips past the number that would sit
+ * next to it; a non-numeric string (`'abc'`) can never equal a number and is
+ * skipped. A snapshot with no numeric IDs at all leaves the counter at 1.
+ *
+ * @param {Array<{ id: number | string }>} todos - Todos about to enter the store.
+ * @returns {number} First ID no restored todo can collide with.
+ */
+function nextFreeTodoId(todos) {
+	let highest = 0;
+
+	for (const { id } of todos) {
+		const numeric = Number(id);
+
+		if (Number.isFinite(numeric) && numeric > highest) {
+			highest = numeric;
+		}
+	}
+
+	return highest + 1;
+}
+
+/**
  * Validates a parsed snapshot envelope: a plain object whose `version` matches and
- * whose `todos` is an array of schema-valid entries.
+ * whose `todos` is an array of schema-valid entries with distinct IDs.
  *
  * @param {unknown} snapshot - Parsed JSON value.
  * @param {number} version - Version this build understands.
@@ -81,7 +134,11 @@ function isValidSnapshot(snapshot, version) {
 		return false;
 	}
 
-	return snapshot.todos.every((todo) => isValidTodo(todo));
+	if (!snapshot.todos.every((todo) => isValidTodo(todo))) {
+		return false;
+	}
+
+	return hasUniqueIds(snapshot.todos);
 }
 
 /**
@@ -169,6 +226,15 @@ export function createTodoPersistence({ key = PERSIST_KEY, version = PERSIST_VER
 	 * Leaves the store completely untouched when there is nothing valid to
 	 * restore, so a corrupt entry can never wipe the running session's todos.
 	 *
+	 * The ID counter is rewound to a free ID in the SAME commit as the todos
+	 * themselves. This is what makes a reload safe: a restored list already owns
+	 * the low IDs, and a counter left at 1 would mint a duplicate on the next
+	 * `addTodo` — two todos sharing one ID, which the keyed reconciler renders
+	 * as a single row, so the earlier todo silently disappears.
+	 *
+	 * Rewinding before the write matters: every restored ID must be counted
+	 * before the next one can be minted.
+	 *
 	 * @returns {boolean} True when a snapshot was applied to the store.
 	 */
 	function hydrate() {
@@ -185,6 +251,7 @@ export function createTodoPersistence({ key = PERSIST_KEY, version = PERSIST_VER
 		}
 
 		batch(() => {
+			rewindTodoIds(nextFreeTodoId(todos));
 			todoStore.setTodos(todos);
 		});
 

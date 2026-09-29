@@ -195,13 +195,33 @@ export function clearCompleted() {
 }
 
 /**
+ * Rewinds the todo ID counter so `addTodo` next mints `nextId`.
+ *
+ * Monotonic ID generation is only safe while the counter is ahead of every ID
+ * already in the store. Hydrating a persisted snapshot is the one operation that
+ * can put foreign IDs into the store, so it must rewind the counter to a free
+ * value. IDs are the keyed identity of a row: `MainSection`'s reconciler maps
+ * rows by id, so two todos sharing one ID collapse into a single row and the
+ * other silently disappears from the list.
+ *
+ * The counter is never rewound automatically by `addTodo` — only an explicit
+ * caller that knows the store's current contents may move it.
+ *
+ * @param {number} [nextId] - The next ID that addTodo should assign.
+ */
+export function rewindTodoIds(nextId = 1) {
+	nextTodoId = nextId;
+}
+
+/**
  * Resets the module-level todo ID counter for deterministic tests.
  *
  * This is intentionally named as a test helper so application code does not treat
- * ID rewinding as part of normal TodoMVC behavior.
+ * ID rewinding as part of normal TodoMVC behavior. It is a thin alias of
+ * {@link rewindTodoIds}, which is the operation hydration actually needs.
  *
- * @param {number} nextId - The next ID that addTodo should assign.
+ * @param {number} [nextId] - The next ID that addTodo should assign.
  */
 export function resetTodoIdsForTest(nextId = 1) {
-	nextTodoId = nextId;
+	rewindTodoIds(nextId);
 }

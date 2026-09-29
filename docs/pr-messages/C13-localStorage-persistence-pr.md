@@ -106,50 +106,58 @@ no storage at all — costs the user their saved list, never the app.
 - [x] `bun run build` passes.
 - [x] 25 new tests, 4 describe blocks.
 
-### Hydration table (12)
+### Hydration table (12) — `describe('todoapp/persist.js hydrate (C13)')`
 
-| Scenario | Result |
+All 12 `it(...)` titles, verbatim.
+
+| Test title | Result |
 |---|---:|
-| Round trips todos through storage and restores them with a fresh hydrate | ✅ |
-| Round trips an emptied list, so a cleared session stays cleared | ✅ |
-| Returns `false` and leaves the store untouched when the key is absent | ✅ |
-| Returns `false` without throwing for corrupt JSON | ✅ |
-| Returns `false` and leaves the store untouched on a version mismatch | ✅ |
-| Returns `false` when `todos` is not an array | ✅ |
-| Returns `false` when a todo entry is missing `completed` | ✅ |
-| Returns `false` when a todo entry has a non-boolean `completed` | ✅ |
-| Returns `false` when a todo entry has a non-string `text` or invalid `id` | ✅ |
-| Returns `false` when the snapshot is not an object envelope | ✅ |
-| Returns `false` without throwing when `localStorage` is unavailable | ✅ |
-| Hydrates from a custom key without touching the default one | ✅ |
+| *round trips todos through storage and restores them with a fresh hydrate* | ✅ |
+| *round trips an emptied list so a cleared session stays cleared* | ✅ |
+| *returns false and leaves the store untouched when the key is absent* | ✅ |
+| *returns false without throwing for corrupt JSON* | ✅ |
+| *returns false and leaves the store untouched on a version mismatch* | ✅ |
+| *returns false when todos is not an array* | ✅ |
+| *returns false when a todo entry is missing completed* | ✅ |
+| *returns false when a todo entry has a non-boolean completed* | ✅ |
+| *returns false when a todo entry has a non-string text or invalid id* | ✅ |
+| *returns false when the snapshot is not an object envelope* | ✅ |
+| *returns false without throwing when localStorage is unavailable* | ✅ |
+| *hydrates from a custom key without touching the default one* | ✅ |
 
-### Write path (7)
+### Write path (7) — `describe('todoapp/persist.js write path (C13)')`
 
-| Scenario | Result |
+All 7 `it(...)` titles, verbatim.
+
+| Test title | Result |
 |---|---:|
-| Writes one versioned snapshot when started | ✅ |
-| Persists a single store change with exactly one `setItem` call | ✅ |
-| Coalesces a multi-write commit through `batch` into one `setItem` call | ✅ |
-| Does not write while no writer is started | ✅ |
-| Contains a `QuotaExceededError` without taking the app down | ✅ |
-| Contains a throwing `getItem` and reports hydrate failure | ✅ |
-| Does not throw when `localStorage` is unavailable | ✅ |
+| *writes one versioned snapshot when started* | ✅ |
+| *persists a single store change with exactly one setItem call* | ✅ |
+| *coalesces a multi-write commit through batch into one setItem call* | ✅ |
+| *does not write while no writer is started* | ✅ |
+| *contains a QuotaExceededError without taking the app down* | ✅ |
+| *contains a throwing getItem and reports hydrate failure* | ✅ |
+| *does not throw when localStorage is unavailable* | ✅ |
 
-### Lifecycle (4)
+### Lifecycle (4) — `describe('todoapp/persist.js lifecycle (C13)')`
 
-| Scenario | Result |
+All 4 `it(...)` titles, verbatim.
+
+| Test title | Result |
 |---|---:|
-| `dispose` stops further writes | ✅ |
-| The stop function returned by `start` also halts writes | ✅ |
-| Is safe to dispose without ever starting | ✅ |
-| Restarting does not leave two writers attached | ✅ |
+| *dispose stops further writes* | ✅ |
+| *the stop function returned by start also halts writes* | ✅ |
+| *is safe to dispose without ever starting* | ✅ |
+| *restarting does not leave two writers attached* | ✅ |
 
-### Boot integration against the real `main.js` (2)
+### Boot integration against the real `main.js` (2) — `describe('todoapp/main.js boot integration (C13)')`
 
-| Scenario | Result |
+All 2 `it(...)` titles, verbatim.
+
+| Test title | Result |
 |---|---:|
-| Hydrates **before** mount, so the first render already lists the restored todos | ✅ |
-| Boots an empty first render when there is no snapshot, then persists changes | ✅ |
+| *hydrates before mount so the first render already lists the restored todos* | ✅ |
+| *boots an empty first render when there is no snapshot, then persists changes* | ✅ |
 
 ### Manual Audit (against `docs/audit.md`)
 
@@ -165,7 +173,7 @@ no storage at all — costs the user their saved list, never the app.
 - **Boot wiring**: [`src/todoapp/main.js:28`](../../src/todoapp/main.js), [`:33`](../../src/todoapp/main.js), [`:43`](../../src/todoapp/main.js)
 - **Tests**: [`tests/todoPersistence.test.js`](../../tests/todoPersistence.test.js)
 - **Source of the write path**: [`src/todoapp/store.js:174`](../../src/todoapp/store.js) (`toggleAll`) and [`:191`](../../src/todoapp/store.js) (`clearCompleted`) — both `batch`-wrapped, which is what makes one-write-per-commit possible
-- **Gate evidence**: [`docs/ticket-tracker.md` §5](ticket-tracker.md) G3
+- **Gate evidence**: [`docs/ticket-tracker.md` §5](../ticket-tracker.md) G3
 
 ### Test output
 
@@ -182,9 +190,18 @@ no storage at all — costs the user their saved list, never the app.
   snapshot rather than migrating it. For a school TodoMVC that is the right
   trade — a migration bug is worse than a lost list — but it is a real
   limitation and a version-2 format would need a reader for version 1.
-- **The whole list is serialised on every change.** At 10 000 todos a single
-  `toggleTodo` writes a multi-hundred-KB JSON string. Debouncing or
-  write-behind would fix it; neither is built.
+- **The whole list is serialised on every change — measured, not estimated.**
+  At N = 10 000 a single `toggleTodo` performs exactly **one** `setItem` with a
+  **557 806-byte (544.7 KiB, ~0.53 MB)** payload. `batch()` keeps it to one
+  call, but one call is still the whole list. Measured with a throwaway probe
+  that drives the real `src/todoapp/store.js` and `src/todoapp/persist.js`
+  against a counting `localStorage` under the repository's own committed bench
+  harness (`docs/evidence/bench/_harness.mjs`); the byte count was identical on
+  three consecutive runs. Scaling is linear in N: 52.1 KiB at N = 1 000,
+  539.9 KiB at N = 10 000, 5.46 MB at N = 100 000. Debouncing or write-behind
+  would fix it; neither is built. **This figure is not in `docs/evidence/`** —
+  the probe was not committed, so it is a one-off measurement reproduced by the
+  recipe above rather than a standing artifact.
 - **`localStorage` is synchronous.** A large `JSON.stringify` +
   `setItem` blocks the main thread. It is contained in a `try`/`catch` so a
   quota error cannot break the app, but it is still main-thread work. IndexedDB

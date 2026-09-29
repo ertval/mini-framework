@@ -28,8 +28,8 @@ never vendored**, so `.main` never hid and `#toggle-all` did nothing.
 - **`src/todoapp/styles/todomvc-app.css`** _(new, 408 lines)_: `todomvc-app-css@2.4.3`
   vendored from <https://unpkg.com/todomvc-app-css@2.4.3/index.css>. Upstream
   rules are byte-identical; only a comment header and three `biome-ignore-all`
-  directives were added. `biome.json` excludes the vendored directory so the
-  linter cannot rewrite upstream.
+  directives were added. `biome.json` excludes the whole `src/todoapp/styles`
+  directory, so the linter never processes the file and cannot rewrite upstream.
 - **`src/todoapp/index.html:7`**: `<link rel="stylesheet" href="./styles/todomvc-app.css" />`.
 - **`src/todoapp/components/MainSection.js`**:
   - `mainVisibilityStyle()` (`:322`) — `display: todos.length > 0 ? '' : 'none'`;
@@ -55,13 +55,23 @@ never vendored**, so `.main` never hid and `#toggle-all` did nothing.
   offline — and would contradict the "no unnecessary data requests" bonus
   question. Vendoring also means the exact bytes the audit compares against are
   in the repository.
-- **The three `biome-ignore-all` directives, and the exclusion.** Upstream
-  legitimately uses `::input-placeholder`, `-webkit-min-device-pixel-ratio`, and
-  a fixed selector ordering. Formatting or linting the file would change
-  upstream CSS. The directives sit at byte 0, which pushes the upstream
-  `@charset` off the first token — inert here, because the file is pure ASCII
-  and browsers ignore `@charset` for network-served CSS. This is explained in
-  the file header at `src/todoapp/styles/todomvc-app.css:1-12`.
+- **The exclusion is what protects the file; the three `biome-ignore-all`
+  directives are belt-and-braces.** Upstream legitimately uses
+  `::input-placeholder`, `-webkit-min-device-pixel-ratio`, and a fixed selector
+  ordering, all of which a strict linter flags — but the linter never sees the
+  file, because `biome.json` excludes `src/todoapp/styles`. The directives sit
+  at byte 0, which pushes the upstream `@charset` off the first token — inert
+  here, because the file is pure ASCII and browsers ignore `@charset` for
+  network-served CSS. Keeping both is redundant rather than necessary: the
+  exclusion is the load-bearing mechanism, and the directives are retained
+  defensively in case the exclusion is ever dropped, at which point they would
+  immediately stop the three suppressions from failing the build. This is
+  explained in the file header at
+  `src/todoapp/styles/todomvc-app.css:1-12`. **The header's claim that the
+  directives "cover patterns … that this repo's linter flags" is misleading,
+  because that linter is not configured to look at this file** — the same
+  point `docs/AUDIT-READINESS.md:114-115` makes correctly. The CSS file is out
+  of scope for this PR, so the header is recorded here rather than fixed.
 - **Visibility is a reactive `style` prop, not element removal.** TodoMVC keeps
   `.footer`, `.main` and `.clear-completed` in the DOM and hides them. Removing
   the nodes would break the audit's DevTools instruction ("check for the classes,
@@ -98,8 +108,11 @@ never vendored**, so `.main` never hid and `#toggle-all` did nothing.
 
 - [x] `bun run test` passes — **351 tests across 25 files, 0 failing**.
 - [x] `bun run lint` (Biome) passes — `Checked 55 files … No fixes applied`.
-      The vendored stylesheet is linted through its `biome-ignore-all`
-      directives, not through an exclusion alone.
+      The vendored stylesheet is **excluded** from Biome by
+      `biome.json` → `"files": { "includes": ["**", "!src/todoapp/styles"] }`,
+      so Biome never opens it. Verify with
+      `bunx biome check src/todoapp/styles/todomvc-app.css`, which reports
+      *"No files were processed … These paths were provided but ignored."*
 - [x] `bun run build` passes — the stylesheet is bundled: `5.65 kB` CSS /
       `1.85 kB` gzipped.
 - [x] 30 new tests: 16 structural parity, 6 `.main` visibility, 8 toggle-all.
@@ -121,6 +134,7 @@ never vendored**, so `.main` never hid and `#toggle-all` did nothing.
 | Exactly one `.selected` per filter | *keeps exactly one .selected filter link for every filter* |
 | `button.clear-completed` with the official label | *renders button.clear-completed with the official label* |
 | `footer.info`, three paragraphs, official text | *renders footer.info as a sibling of section.todoapp with three paragraphs* |
+| `footer.info` paragraph text and the TodoMVC link | *renders the official info paragraph text and the TodoMVC link* |
 | Stylesheet linked from `index.html` | *links the vendored todomvc-app.css stylesheet from index.html* |
 | Stylesheet present and non-empty | *vendors a non-empty todomvc-app.css with the adjacency rules the DOM needs* |
 
@@ -131,29 +145,33 @@ vendored CSS to work: `.toggle-all + label`,
 `.todo-list li.completed label`, `.todo-list li .destroy`,
 `.todo-list li:hover .destroy`, `.filters li a.selected`.
 
-### `.main` visibility table (C16)
+### `.main` visibility table (C16) — `tests/todoMainVisibility.test.js`
 
-| Scenario | Result |
+All 6 `it(...)` titles, verbatim.
+
+| Test title | Result |
 |---|---:|
-| In the DOM but `display: none` before any todo | ✅ |
-| Visible as soon as the first todo is added | ✅ |
-| Stays visible while more than one todo remains | ✅ |
-| Hides again after the last todo is destroyed | ✅ |
-| Reacts to store mutations made before the first render | ✅ |
-| Does not depend on the active filter | ✅ |
+| *keeps section.main in the DOM but hidden before any todos exist* | ✅ |
+| *shows section.main as soon as the first todo is added* | ✅ |
+| *stays visible while more than one todo remains* | ✅ |
+| *hides section.main again after the last todo is destroyed* | ✅ |
+| *reacts to store mutations that happen before the first render* | ✅ |
+| *does not depend on the active filter to decide visibility* | ✅ |
 
-### Toggle-all table (C17)
+### Toggle-all table (C17) — `tests/todoToggleAll.test.js`
 
-| Scenario | Result |
+All 8 `it(...)` titles, verbatim.
+
+| Test title | Result |
 |---|---:|
-| Unchecked while no todos exist | ✅ |
-| Completes every todo when checked | ✅ |
-| Reactivates every todo when unchecked | ✅ |
-| Stays unchecked while only some todos are completed | ✅ |
-| Becomes checked when the last remaining todo is completed individually | ✅ |
-| Becomes unchecked when a completed todo is reactivated individually | ✅ |
-| Unchecked after every todo is destroyed | ✅ |
-| Reflects pre-existing completion state on the first render | ✅ |
+| *renders an unchecked #toggle-all while no todos exist* | ✅ |
+| *completes every todo when #toggle-all is checked* | ✅ |
+| *reactivates every todo when #toggle-all is unchecked again* | ✅ |
+| *stays unchecked while only some todos are completed* | ✅ |
+| *checks #toggle-all when the last remaining todo is completed individually* | ✅ |
+| *unchecks #toggle-all when a completed todo is reactivated individually* | ✅ |
+| *keeps #toggle-all unchecked after every todo is destroyed* | ✅ |
+| *reflects pre-existing completion state on the first render (seed-then-mount)* | ✅ |
 
 ### Manual Audit (against `docs/audit.md`)
 

@@ -37,7 +37,7 @@ non-claims stated rather than implied.
 
 ### New in this PR
 
-- **`docs/AUDIT-READINESS.md`** _(new, ~900 lines)_ — the C15 walkthrough:
+- **`docs/AUDIT-READINESS.md`** _(new, 940 lines)_ — the C15 walkthrough:
   the canonical DOM skeleton; the vendored stylesheet's name, version and
   source; and one section per audit question AQ6..AQ18 giving the **verbatim
   question text with its `audit.md` line number**, manual DevTools steps, the
@@ -74,7 +74,7 @@ non-claims stated rather than implied.
 |---|---|---|
 | `eb211d3` | D11 | `HIGH-FREQUENCY-ARCHITECTURE.md` rewritten against the real ECS surface; `PRD.md` drops the phantom `component.js` and marks `router.navigate` deferred; Bomberman docs corrected; `bomberman-bonus-gate.md` created with an ENFORCED / GUIDANCE ONLY / NOT PRESENT table |
 | `6b902ba` | D11 | `FRAMEWORK.md` and `SDS.md` corrected against the implementation; every code sample executed under happy-dom (89 + 3 and 30 assertions) |
-| `8e82407` | D14 | `docs/evidence/` (3 evidence documents, 6 runnable bench scripts) and `docs/RETROSPECTIVE.md` |
+| `8e82407` | D14 | `docs/evidence/` (3 evidence documents + an index README, and 6 `.mjs` bench files — 5 probes plus the shared `_harness.mjs`) and `docs/RETROSPECTIVE.md` |
 
 ## 💡 Technical Decisions
 
@@ -100,9 +100,11 @@ non-claims stated rather than implied.
 - **C14 is 🟢, not ✅.** The instruction for this pass was explicit: do not
   flip a ticket to ✅ unless the tests can be named. There is **no** test that
   walks add → toggle → filter → clear in one scenario. The per-behaviour
-  coverage is thirteen suites and every AQ6..AQ18 question has a named test —
-  but that is not what C14 asked for, and saying otherwise would put a false
-  claim in the very document whose purpose is to prevent them.
+  coverage is **thirteen per-behaviour app suites** — 14 files match
+  `tests/todo*.test.js`, but `todoStore.test.js` is a store unit test that never
+  mounts `App()`, so the tracker counts 13 — and every AQ6..AQ18 question has a
+  named test. But that is not what C14 asked for, and saying otherwise would
+  put a false claim in the very document whose purpose is to prevent them.
 - **G3 is recorded as "met with one open item", not as a clean pass.** Its
   second criterion reads "Integration tests **and** manual browser checklist are
   complete". The manual checklist now exists (this document); the integration
@@ -119,12 +121,15 @@ non-claims stated rather than implied.
 - **PR-message filename: `<ID>-<slug>-pr.md`.** `docs/AGENT_WORKFLOW.md:70`
   still mandates the bare `docs/pr-messages/<ID>.md`, and
   `docs/pr-messages/pr-template.md:6` contradicts it with its own filename
-  comment. **34 of the 39** tracked messages already use the slug form; the 5
-  that do not are `B01-ApplicationEventBus.md`, `B02-DeclarativeEventBinding.md`,
-  `pr-game-high-freq.md`, `pr-initial-docs.md` and `pr-template.md` (the last is
-  the template, not a message). All 6 written here use the slug form, so the
-  workflow doc is the outlier. Recorded in the tracker's §9.1 item 5 rather than
-  silently diverging.
+  comment. Measured with `git ls-tree -r HEAD --name-only docs/pr-messages`:
+  **39 of the 45** tracked files use the `<ID>-<slug>-pr.md` form. The **6** that
+  do not are `B01-ApplicationEventBus.md`, `B02-DeclarativeEventBinding.md`,
+  `issue-24-register-effect-pr.md`, `pr-game-high-freq.md`, `pr-initial-docs.md`
+  and `pr-template.md` — the last is the template rather than a message, and
+  `issue-24-…` uses an issue number where the convention expects a ticket ID, so
+  it is a near-miss rather than a plain violation. All 6 written here use the
+  slug form, so the workflow doc is the outlier. Recorded in the tracker's
+  §9.1 item 5 rather than silently diverging.
 - **`AGENTS.md` was not edited.** It is READ-ONLY for this pass and carries two
   factual errors (jsdom, `bun test`). The drift is recorded in the tracker's
   §9.1 items 1 and 2 with a note that it needs a file owner.
@@ -138,9 +143,11 @@ non-claims stated rather than implied.
 - [x] `bun run build` passes — 19 modules, `12.25 kB` JS / `4.51 kB` gzipped.
 - [x] Zero runtime dependencies — `package.json` has no `dependencies` key.
 - [x] Every test title cited in `docs/AUDIT-READINESS.md` was matched against
-      the Vitest JSON report: **0 unmatched**.
-- [x] 37 `src/...:N` citations spot-checked with `sed -n`: all 37 point at the
-      described construct.
+      the Vitest JSON report: **81 titles checked, 0 unmatched**.
+- [x] All `src/...:N` citations in `docs/AUDIT-READINESS.md` resolve to an
+      existing file and an in-range line: **60 checked, 0 dangling**. The same
+      sweep over its `tests/...:N` citations: **67 checked, 0 dangling**, each
+      landing inside an `it(...)` body.
 
 ### Gate table
 
@@ -155,13 +162,13 @@ non-claims stated rather than implied.
 
 | Gate | Criterion | Met? | Evidence |
 |---|---|---|---|
-| G2 | All docs markdown | ✅ | 64 `.md` under `docs/` (57 + 7 from this pass) + `README.md` + `AGENTS.md`. The only non-markdown files are the six `docs/evidence/bench/*.mjs` scripts. |
+| G2 | All docs markdown | ✅ | 64 `.md` under `docs/` — **51 at `6b902ba` + 13 added by the three documentation commits** (`8e82407`, `eb211d3`, `9efed11`: 4 evidence/retrospective docs, `AUDIT-READINESS.md`, and 6 PR messages) — plus `README.md` + `AGENTS.md`. The only non-markdown files under `docs/` are the six `docs/evidence/bench/*.mjs` scripts. |
 | G2 | Top-level overview (AQ3) | ✅ | `docs/FRAMEWORK.md:9` "Core Philosophy: No Virtual DOM", `:18` "Key Features" |
 | G2 | Required examples (AQ4) | ✅ | `docs/FRAMEWORK.md:119` create+nest, `:171` attributes, `:244` events, `:261` signals, `:367` router |
 | G2 | How it works (AQ5) | ✅ | `docs/FRAMEWORK.md:30` "Internal Mechanics: How it Works" |
 | G2 | Examples aligned with APIs | ✅ | `6b902ba` executed every sample under happy-dom: 89 + 3 `FRAMEWORK.md`, 30 `SDS.md` |
 | G3 | AQ6..AQ18 structure | ✅ | `docs/AUDIT-READINESS.md` §2; `tests/todoStructure.test.js` (16) |
-| G3 | AQ6..AQ18 behavior | ✅ | `docs/AUDIT-READINESS.md` §2; 13 TodoMVC suites |
+| G3 | AQ6..AQ18 behavior | ✅ | `docs/AUDIT-READINESS.md` §2; 13 per-behaviour app suites (14 `todo*.test.js` files less `todoStore.test.js`, which never mounts `App()`) |
 | G3 | Manual browser checklist | ✅ | `docs/AUDIT-READINESS.md` §2 — question text, steps, expected result, test, file:line |
 | G3 | Single integration suite | ⚠️ | **C14 open.** Longest real chain: `tests/todoClearCompleted.test.js:88` (add ×3 → toggle ×2 → click clear) |
 | G4 | No prohibited framework (AQ1) | ✅ | `tests/compliance.test.js` — 5 tests |

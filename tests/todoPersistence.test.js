@@ -493,6 +493,143 @@ describe('todoapp/persist.js lifecycle (C13)', () => {
 	});
 });
 
+describe('todoapp/persist.js ID continuity across hydration (C13)', () => {
+	let storage = null;
+
+	beforeEach(() => {
+		storage = createFakeStorage();
+		Object.defineProperty(globalThis, 'localStorage', {
+			value: storage,
+			configurable: true,
+			writable: true,
+		});
+		todoStore.setTodos([]);
+		todoStore.setFilter(FILTERS.ALL);
+		resetTodoIdsForTest();
+	});
+
+	afterEach(() => {
+		disposeTrackedProviders();
+		if (localStorageDescriptor !== undefined) {
+			Object.defineProperty(globalThis, 'localStorage', localStorageDescriptor);
+		}
+		document.body.replaceChildren();
+		vi.restoreAllMocks();
+	});
+
+	it('advances the ID counter past a restored ID so a new todo cannot collide', () => {
+		seedSnapshot([{ id: 1, text: 'One', completed: false }]);
+
+		expect(trackPersistence().hydrate()).toBe(true);
+		const added = addTodo('Added after reload');
+
+		// The counter restarted at 1 when the module re-ran on reload; hydration
+		// must have advanced it, or `addTodo` mints a duplicate and the earlier
+		// todo silently disappears from the keyed list.
+		expect(added.id).toBe(2);
+		expect(todoStore.todos()).toEqual([
+			{ id: 1, text: 'One', completed: false },
+			{ id: 2, text: 'Added after reload', completed: false },
+		]);
+		expect(todoStore.todos()[0].text).toBe('One');
+	});
+
+	it('skips past non-contiguous restored IDs instead of assuming the last one', () => {
+		seedSnapshot([
+			{ id: 4, text: 'Four', completed: false },
+			{ id: 17, text: 'Seventeen', completed: false },
+		]);
+
+		expect(trackPersistence().hydrate()).toBe(true);
+		const added = addTodo('Added after reload');
+
+		// A naive `lastId + 1` reads the highest ID as 4 and mints 5, which is
+		// free here but wrong in general; the highest restored ID wins.
+		expect(added.id).toBe(18);
+		expect(todoStore.todos().map(({ id }) => id)).toEqual([4, 17, 18]);
+	});
+
+	it('counts a numeric string ID as occupying its numeric slot', () => {
+		seedSnapshot([
+			{ id: 2, text: 'Two', completed: false },
+			{ id: '7', text: 'Seven as a string', completed: false },
+		]);
+
+		expect(trackPersistence().hydrate()).toBe(true);
+		const added = addTodo('Added after reload');
+
+		// `Math.max` over mixed types coerces with `Number`, which is what makes
+		// '7' participate; a non-numeric string would poison the result to NaN.
+		expect(added.id).toBe(8);
+		expect(todoStore.todos().map(({ id }) => id)).toEqual([2, '7', 8]);
+		expect(todoStore.todos().map(({ text }) => text)).toEqual([
+			'Two',
+			'Seven as a string',
+			'Added after reload',
+		]);
+	});
+
+	it('ignores non-numeric string IDs rather than poisoning the counter with NaN', () => {
+		seedSnapshot([
+			{ id: 3, text: 'Three', completed: false },
+			{ id: 'legacy-uuid', text: 'Opaque string ID', completed: false },
+		]);
+
+		expect(trackPersistence().hydrate()).toBe(true);
+		const added = addTodo('Added after reload');
+
+		// `Math.max(3, 'legacy-uuid')` is NaN; the counter must stay a real number.
+		expect(added.id).toBe(4);
+		expect(todoStore.todos().map(({ id }) => id)).toEqual([3, 'legacy-uuid', 4]);
+	});
+
+	it('starts the counter at one when the restored snapshot is empty', () => {
+		seedSnapshot([]);
+
+		expect(trackPersistence().hydrate()).toBe(true);
+		const added = addTodo('First after reload');
+
+		expect(added.id).toBe(1);
+		expect(todoStore.todos()).toEqual([{ id: 1, text: 'First after reload', completed: false }]);
+	});
+
+	it('rejects a snapshot with duplicate IDs and leaves the store untouched', () => {
+		const existing = addTodo('Untouched');
+		seedSnapshot([
+			{ id: 1, text: 'Duplicate A', completed: false },
+			{ id: 1, text: 'Duplicate B', completed: false },
+		]);
+
+		const persistence = trackPersistence();
+		let result = null;
+
+		expect(() => {
+			result = persistence.hydrate();
+		}).not.toThrow();
+		// Duplicate IDs are refused, not repaired: the keyed reconciler would
+		// render them as one row, so the list would silently disagree with itself.
+		expect(result).toBe(false);
+		expect(todoStore.todos()).toEqual([existing]);
+		// A refused snapshot must not move the counter either.
+		expect(addTodo('After rejection').id).toBe(2);
+	});
+
+	it('treats 1 and "1" as distinct IDs, matching the reconciler key identity', () => {
+		seedSnapshot([
+			{ id: 1, text: 'Number one', completed: false },
+			{ id: '1', text: 'String one', completed: false },
+		]);
+
+		expect(trackPersistence().hydrate()).toBe(true);
+		const added = addTodo('Added after reload');
+
+		// SameValueZero — the same identity a `Map` uses — keeps these two rows
+		// separate in the DOM, so the snapshot is honest and must be accepted.
+		expect(todoStore.todos().map(({ id }) => id)).toEqual([1, '1', 2]);
+		expect(added.id).toBe(2);
+	});
+});
+
 describe('todoapp/main.js boot integration (C13)', () => {
 	let storage = null;
 

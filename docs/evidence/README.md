@@ -28,7 +28,7 @@
 | **AQ26** — Did you learn anything from this project? | [audit.md:69](../audit.md) | **Answered** | [../RETROSPECTIVE.md](../RETROSPECTIVE.md) §2, §3, §4 |
 | **AQ27** — Would you recommend this program as an example? | [audit.md:71](../audit.md) | **Answered, qualified** | [../RETROSPECTIVE.md](../RETROSPECTIVE.md) §6 |
 
-**AQ28** (*"Do you think this project is well done in general?"*,
+**AQ25** (*"Do you think this project is well done in general?"*,
 [audit.md:65](../audit.md)) is a judgement, not a measurement, and no artifact here
 answers it. The facts it would rest on are in
 [../RETROSPECTIVE.md](../RETROSPECTIVE.md) §1 and §7.

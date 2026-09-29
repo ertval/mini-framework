@@ -49,7 +49,7 @@ markup.
       <ul class="todo-list">
         <li class="completed">▸ or bare <li> for an active row
           <div class="view">
-            <input class="toggle" type="checkbox">
+            <input class="toggle" type="checkbox" checked="true">   ▸ attribute is present because the row is completed
             <label>Taste JavaScript</label>       ▸ onDblClick enters edit mode
             <button class="destroy"></button>
           </div>
@@ -215,7 +215,7 @@ unclassed* (`:145`). Row-level state persistence is additionally covered by
 `#toggle-all`, `.todo-list`), `src/todoapp/components/Footer.js:110`
 (`.footer`, `.todo-count`, `.filters`, `.clear-completed`),
 `src/todoapp/components/MainSection.js:322` (`.main` visibility),
-`src/todoapp/store.js:205` (`resetTodoIdsForTest` — a test-only helper, no
+`src/todoapp/store.js:225` (`resetTodoIdsForTest` — a test-only helper, no
 production effect).
 
 ---
@@ -562,7 +562,7 @@ forward work because the router, not a click handler, drives the state.
 | *updates the filter signal, selected link, and visible rows when filter links are clicked* | `tests/todoFilterRouting.test.js:162` |
 
 **Implementation**: the link `href`s are `src/todoapp/components/Footer.js:133`
-(`#/`), `:146` (`#/active`) and `:158` (`#/completed`). The router is created
+(`#/`), `:145` (`#/active`) and `:157` (`#/completed`). The router is created
 and started in `src/todoapp/main.js:16` (`createRouterSignalSync` with the
 route map at `:18-22`) and `src/todoapp/main.js:26`, **before** the app mounts
 so the first render already has the right filter. Dispatch happens in
@@ -740,15 +740,24 @@ Handled here only to say where the evidence lives. **Not duplicated.**
 
 Stated rather than papered over.
 
-- **No single end-to-end test performs the full chain.** The steps above are
-  proven by per-behaviour suites, not by one test that walks
-  add → toggle → filter → edit → clear in sequence. Ticket **C14** tracks this
-  and is the only 🟢 ticket in `docs/ticket-tracker.md`. Every individual
-  question above is nonetheless covered by a named test.
+- **The end-to-end chain runs in happy-dom, not in a browser.** Ticket **C14** is
+  met by `tests/todoIntegration.test.js` (9 tests), which boots the real
+  application through `src/todoapp/main.js` — router start, persistence
+  hydrate, mount, writer subscribe — and walks add → toggle → Active →
+  Completed → All → Clear completed in one session, then rename-commit,
+  Escape-cancel, reload hydration and `#toggle-all`. It proves the application
+  boots and behaves; it does not prove anything about how it looks. The
+  per-behaviour suites above still assert each audit question in isolation.
 - **No browser automation.** Nothing here drives a real Chrome/Firefox. The
   suites run under happy-dom, which has no rasteriser, no layout engine and no
   compositor. Visual fidelity to the reference examples is asserted against the
   *stylesheet rules* and the *DOM structure*, not against a screenshot.
+- **The manual checklist in §2 has never been executed.** Every question in
+  §2 has manual steps and an expected result, and each step is checkable by a
+  reviewer with the app open — but this file was written in an environment with
+  no browser, so no one has run the steps and recorded the outcome. The
+  G3 "Manual browser checklist" row below is a claim about the *document*, not
+  about a walkthrough that happened.
 - **`.main` and `.footer` hide by inline `display`, not by removal.** This
   matches the reference examples' behaviour, but it means `element.checkVisibility()`
   and `:visible`-style checks report differently from a removal-based
@@ -790,22 +799,29 @@ shipped user-facing docs — both are process documents that have drifted.
 > AQ6..AQ18 are fully satisfied. Integration tests and manual browser checklist
 > are complete."*
 
-**Verdict: MET for the first criterion; second criterion met per-behaviour but
-not as a single integration suite. One open item (C14).**
+**Verdict: MET on structure, behavior and integration tests. The manual
+browser checklist is specified and checkable but unexecuted — see the footnote
+below and §4.**
 
 | Criterion | Met? | Evidence |
 |---|---|---|
 | AQ6..AQ18 structure | ✅ | §2 above, plus `tests/todoStructure.test.js` (16 tests) |
-| AQ6..AQ18 behavior | ✅ | §2 above; 13 TodoMVC suites; every question has a named passing test |
-| Integration tests complete | ⚠️ | Per-behaviour suites cover every AQ. The single cross-flow suite named by C14 does not exist. |
-| Manual browser checklist | ✅ | §2 of this file: every question has manual steps, an expected result, the automated test, and the `src/todoapp/` reference. |
+| AQ6..AQ18 behavior | ✅ | §2 above; 15 TodoMVC suites (14 per-behaviour + the C14 cross-flow suite); every question has a named passing test |
+| Integration tests complete | ✅ | `tests/todoIntegration.test.js` (9 tests, C14) — a cold boot through `src/todoapp/main.js` and one session covering AQ8 → AQ17: *"walks add → toggle → Active → Completed → All → Clear completed in one session"*. |
+| Manual browser checklist † | ✅ † | §2 of this file: every question has manual steps, an expected result, the automated test, and the `src/todoapp/` reference. |
+
+† **The checklist is specified and checkable, but unexecuted.** It is a
+complete, step-by-step artifact, and each step is written so a reviewer can
+confirm or refute it — but this file was authored in an environment with no
+browser, and no one has run the steps and recorded what they saw. Configuration
+is not execution. See §4.
 
 Gate output:
 
 ```
 $ bun run test
- Test Files  25 passed (25)
-      Tests  351 passed (351)
+ Test Files  26 passed (26)
+      Tests  367 passed (367)
 ```
 
 Per-question test counts, so the claim "every AQ has a named test" is checkable:
@@ -820,13 +836,15 @@ Per-question test counts, so the claim "every AQ has a named test" is checkable:
 | AQ14, AQ15 | `tests/todoClearCompleted.test.js` | 7 |
 | AQ16 | `tests/todoHashSync.test.js` + `tests/router.test.js` | 7 + 30 |
 | AQ18 | `todoDoubleClickEdit` + `todoEditCommit` + `todoEditCancel` | 6 + 10 + 7 = 23 |
-| supporting | `todoMainVisibility` (C16), `todoToggleAll` (C17), `todoPersistence` (C13), `todoStore`, `batchWiring`, `disposeLeak` | 6 + 8 + 25 + 20 + 7 + 15 |
+| cross-flow (C14) | `tests/todoIntegration.test.js` | 9 |
+| supporting | `todoMainVisibility` (C16), `todoToggleAll` (C17), `todoPersistence` (C13), `todoStore`, `batchWiring`, `disposeLeak` | 6 + 8 + 32 + 20 + 7 + 15 |
 
 ### G4 — Compliance Quality Gate
 
-> **Pass criteria** (tracker §5): *"No prohibited framework usage. `bun test`
-> and `bun run lint` pass."* (The command is `bun run test`; `bun test` is
-> Bun's own runner and is not the gate — see `bunfig.toml:8`.)
+> **Pass criteria** (tracker §5): *"No prohibited framework usage. `bun run
+> test` and `bun run lint` pass."* (Earlier revisions of the tracker wrote
+> `bun test` here. `bun test` is Bun's own runner and is not the gate —
+> `bunfig.toml:8`.)
 
 **Verdict: MET.**
 
@@ -836,7 +854,7 @@ Per-question test counts, so the claim "every AQ has a named test" is checkable:
 | `bun run test` passes | ✅ | Output below. |
 | `bun run lint` passes | ✅ | Output below. |
 | Build is repeatable | ✅ | `bun run build` output below; `emptyOutDir: true` at `vite.config.js:18`, locked by `tests/configHygiene.test.js:58`. |
-| Enforced in CI | ✅ | `.github/workflows/ci.yml` runs lint, test, build and policy as four separate steps on `bun install --frozen-lockfile`. Asserted by `tests/configHygiene.test.js:64`. |
+| Enforced in CI | ✅ ⚠️ | `.github/workflows/ci.yml` runs lint, test, build and policy as four separate steps on `bun install --frozen-lockfile`. Asserted by `tests/configHygiene.test.js:64`. **Caveat**: the workflow is committed and its shape is asserted, but it has **never run on GitHub Actions** — there is no run URL and no CI log in this repository. Configuration is not execution; the evidence above is that the four commands pass *locally*, not that GitHub has ever executed them. |
 
 #### Command output — `bun run test`
 
@@ -847,10 +865,10 @@ $ vitest run
  RUN  v4.1.4 /home/ertval/code/zone-modules/mini-framework
 
 
- Test Files  25 passed (25)
-      Tests  351 passed (351)
-   Start at  18:48:07
-   Duration  3.85s (transform 1.77s, setup 0ms, import 3.62s, tests 5.68s, environment 19.02s)
+ Test Files  26 passed (26)
+      Tests  367 passed (367)
+   Start at  19:37:08
+   Duration  4.54s (transform 2.26s, setup 0ms, import 4.72s, tests 6.64s, environment 22.04s)
 ```
 
 #### Command output — `bun run lint`
@@ -858,7 +876,7 @@ $ vitest run
 ```
 $ bun run lint
 $ biome check .
-Checked 55 files in 75ms. No fixes applied.
+Checked 56 files in 105ms. No fixes applied.
 ```
 
 #### Command output — `bun run build`
@@ -894,7 +912,8 @@ Every test title and every `src/...:N` cited above was checked mechanically on
 2026-09-29. Method and results:
 
 1. **Test titles** were extracted from the Vitest JSON report
-   (`vitest run --reporter=json`) — 351 titles across 25 files — and every
+   (`vitest run --reporter=json`) — 367 titles across 26 files, counted
+   2026-09-29 — and every
    title quoted in this file was matched against that set. **Result: 0
    unmatched.** Two transcription errors were found and fixed during the pass:
    *"updates the counter to zero when all todos are completed"* had been typed
@@ -903,20 +922,24 @@ Every test title and every `src/...:N` cited above was checked mechanically on
    Three titles are cited with a `describe › it` prefix
    (`bulk removal routes › …`) because they are nested two levels deep; the
    full titles were confirmed by grep.
-2. **`src/...:N` references** were read with `sed -n` at the cited line and
-   compared against the claim. 224 `file:line` references across this file and
-   the seven documents written alongside it were checked for existence and
-   in-range; 30 were additionally read and confirmed to point at the described
-   construct. **Five were off and were corrected**:
+2. **`src/...:N` references** were read at the cited line and compared against
+   the claim. Every `file:line` citation in this file was re-derived from the
+   source tree: each one resolves to a real file and to a line inside it, and
+   each was read to confirm it names the construct the sentence attributes to
+   it. The total is reproducible with the `rg` one-liner in the block below.
+   **Six were off and were corrected**:
    `TodoItem.js:126` → `:127`, `Footer.js:146` → `:145`,
-   `Footer.js:158` → `:157`, and `bunfig.toml:6` → `:8` (twice).
+   `Footer.js:158` → `:157`, `store.js:205` → `:225`, and `bunfig.toml:6` → `:8`
+   (twice).
 3. **Structural-parity suite**: 16 tests, all passing, covering the official
    TodoMVC skeleton and the 9 adjacency rules the stylesheet relies on.
 
 Reproduce with:
 
 ```bash
-bun run test                                              # 351 tests, 25 files
-npx vitest run --reporter=json --outputFile=/tmp/r.json    # machine-readable titles
+bun run test                          # 367 tests, 26 files (counted 2026-09-29)
+npx vitest run --reporter=json --outputFile=/tmp/r.json   # machine-readable titles
+rg -oN '[A-Za-z0-9_./-]+\.[A-Za-z]+:[0-9]+' docs/AUDIT-READINESS.md \
+  | sort -u | wc -l                  # unique file:line citations in this file
 rg -n "editTodo" src/todoapp/store.js                     # spot-check any citation
 ```
