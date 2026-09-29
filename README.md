@@ -63,12 +63,13 @@ What each gate command actually proves, and what it does not:
 | Command | What it proves | What it does **not** prove |
 |---|---|---|
 | `bun run lint` | Biome check (lint + format) passes over the repo. | Nothing about runtime behavior. |
-| `bun run test` | 351 Vitest tests across 25 files pass: framework units (DOM, signals, store, router, events, ECS, app lifecycle, dispose/leak) and TodoMVC integration (add, toggle, destroy, double-click edit, edit commit/cancel, filters, hash sync, footer, toggle-all, clear-completed, persistence, structure parity). | Nothing about visual fidelity in a browser, and nothing about performance — there is no benchmark. |
+| `bun run test` | 351 Vitest tests across 25 files pass: framework units (DOM, signals, store, router, events, ECS, app lifecycle, dispose/leak) and TodoMVC integration (add, toggle, destroy, double-click edit, edit commit/cancel, filters, hash sync, footer, toggle-all, clear-completed, persistence, structure parity). | Nothing about visual fidelity in a browser, and nothing about paint cost. |
+| `bun run bench` | Runs the measurement scripts in `docs/evidence/bench/` and prints DOM-mutation counts, effect-run counts, boot cost and batching ratios. | Nothing about rendering — happy-dom has no rasteriser, so paint and FPS are out of reach. |
 | `bun run build` | The TodoMVC app bundles for production via Vite. | Nothing about runtime behavior. |
 | `bun run policy` | Runs lint, then test, then build in order — the full gate. | Still no performance or visual verification. |
 | `bun run dev` | Serves the app at `http://localhost:3000` for manual inspection against `docs/audit.md`. | Not an automated gate. |
 
-**Performance is not measured here.** `docs/audit.md` asks the auditor to compare performance with other TodoMVC implementations; this repository provides no benchmark script, no perf test, and no CI performance check. That comparison is a manual, qualitative judgment made with browser DevTools.
+**Performance is measured here, not claimed.** `bun run bench` produces the numbers, and `docs/evidence/` publishes them with the commands that reproduce them. What is *not* measured: browser paint time, FPS, and a side-by-side against the React, Vue or Svelte TodoMVC builds — happy-dom has no rasteriser and the other implementations were not built. `docs/audit.md` asks the auditor to compare performance with other TodoMVC examples; that specific comparison is still a manual, qualitative judgment made in the browser.
 
 ---
 
@@ -176,6 +177,8 @@ Detailed tracking available in [docs/ticket-tracker.md](docs/ticket-tracker.md).
 - **High-Frequency Games/ECS**: [docs/HIGH-FREQUENCY-ARCHITECTURE.md](docs/HIGH-FREQUENCY-ARCHITECTURE.md)
 - **Agent Workflow Template**: [docs/AGENT_WORKFLOW.md](docs/AGENT_WORKFLOW.md)
 - **Downstream Bomberman Notes**: [docs/bomberman/](docs/bomberman/) — design sketches for a separate project. Not implemented here. Start with [docs/bomberman/bomberman-bonus-gate.md](docs/bomberman/bomberman-bonus-gate.md), which states claim by claim what this repository actually ships.
+- **Bonus & Social Evidence**: [docs/evidence/README.md](docs/evidence/README.md) — measured performance, runtime cost and batching, with the runnable scripts behind every number.
+- **Engineering Retrospective**: [docs/RETROSPECTIVE.md](docs/RETROSPECTIVE.md) — what we learned, what we got wrong, and a qualified recommendation for the rest of the school.
 
 ---
 

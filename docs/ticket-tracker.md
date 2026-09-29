@@ -8,11 +8,13 @@
 
 # mini-framework Ticket Tracker
 
-Last refreshed: 2026-06-07
+Last refreshed: 2026-09-29
 
 > **Note — A03 ticket management**: `mount` was implemented inside the A02 PR (`medvall/A02`) without a dedicated A03 branch or PR. The implementation and tests are correct, but the ticket was never formally closed. A dedicated `medvall/A03` PR was raised retroactively to acknowledge this and update the tracker.
 
 > **Note — B06 ticket management**: Initial router test coverage was added incrementally across `B03`, `B04`, and `B05` (see `tests/router.test.js` history). The `sbusho/B06` PR closes the gap by adding explicit, criterion-grouped tests for **hash-to-callback mappings**, **URL normalization** (leading slash, multiple trailing slashes, bare `#//`), and **programmatic navigation** (sequenced `location.hash` writes, stop/restart, idempotent `stop()`), and formally closes the ticket.
+
+> **Note — this refresh (2026-09-29)**: every status in this file was re-derived against the source tree, not copied forward. Prior versions of this file carried **stale negative annotations** in §7 (`⚠️ UI not wired` on AQ14/AQ15, `❌ not implemented` on AQ18) for features that have been implemented and tested since 2026-06; those markers are removed and replaced with named tests. It also carried a **false negative** on A09 and a **duplicated C06 row**. See §9) Tracker Integrity for the full list of what changed and why.
 
 ## 1) Scope Contract
 
@@ -89,6 +91,8 @@ This repository does not implement any single downstream application as a requir
 - `AQ26`: Social learning reflection
 - `AQ27`: Social recommendation reflection
 
+> **ID note**: `docs/evidence/README.md:31` calls the audit's *"Do you think this project is well done in general?"* (audit.md:65) **AQ28**. This tracker and the ticket table have always called it **AQ25**; the numbering above is the one used by `docs/requirements.md` and by the sprint Coverage columns. `AQ28` is a typo in the evidence index, not a new ID. Logged in §9.
+
 ---
 
 ## Sprint 0 — Bootstrap and Guardrails
@@ -97,10 +101,12 @@ This repository does not implement any single downstream application as a requir
 
 | ID | Status | Ticket | Size | Deps | Coverage |
 |----|--------|--------|------|------|----------|
-| D01 | ✅ | **Project Scaffolding**: Setup `package.json` (type: module). Install Vite 6, Vitest (jsdom), and Biome. Create `src/framework/`, `src/todoapp/`, and `tests/` directories. | S | - | RQ11 |
+| D01 | ✅ | **Project Scaffolding**: Setup `package.json` (type: module). Install Vite 6, Vitest (happy-dom), and Biome. Create `src/framework/`, `src/todoapp/`, and `tests/` directories. | S | - | RQ11 |
 | D02 | ✅ | **Framework Guardrails**: Implement automated check in tests to ensure `package.json` has ZERO runtime dependencies and no imported libraries from prohibited list (React, Vue, etc). | S | D01 | RQ12, AQ1 |
 | D08 | ✅ | **Lint & Format Gate**: Configure `biome.json` for strict linting/formatting. Add `bun run lint` (biome check) and `bun run format` (biome format) scripts. | S | D01 | AQ19 |
 | D06 | ✅ | **Runbook Documentation**: Create README.md with clear 'How to Run' instructions for devs: install, dev server, test suite, and lint gates. | S | D01 | RQ11, AQ19 |
+
+> D01 wording says "Vitest (jsdom)"; the test environment is `happy-dom` (`vitest.config.js:13`). The ticket description was corrected in this refresh. See §9 item 1.
 
 ## Sprint 1 — Framework Core APIs
 
@@ -130,11 +136,15 @@ This repository does not implement any single downstream application as a requir
 | ID | Status | Ticket | Size | Deps | Coverage |
 |----|--------|--------|------|------|----------|
 | C01 | ✅ | **TodoMVC HTML Shell**: Construct the `.todoapp` section skeleton precisely as defined in `SDS.md §3`. Must include `.header`, `.main`, and `.footer` siblings. | M | A02, A03, D01 | RQ6, RQ14, AQ6, AQ7 |
-| C12 | ⬜ | **CSS & Classes Audit**: Integrate `todomvc-app-css`. Verify that all structural classes (`.new-todo`, `.toggle-all`, `.todo-list`, `.todo-count`) are applied exactly. | S | C01 | RQ14, AQ7 |
+| C12 | ✅ | **CSS & Classes Audit**: Integrate `todomvc-app-css`. Verify that all structural classes (`.new-todo`, `.toggle-all`, `.todo-list`, `.todo-count`) are applied exactly. | S | C01 | RQ14, AQ7 |
 | C02 | ✅ | **Store Definition**: Define global state: `todos` array and `filter` string. Implement actions: `addTodo`, `removeTodo`, `toggleTodo`, `toggleAll`, `clearCompleted`. | M | A04, A06 | RQ6 |
 | C03 | ✅ | **Add Todo Flow**: Wire `.new-todo` input to `onKeyDown`. If key is 'Enter', trim value, call `addTodo`, and clear the input field. | M | C01, C02, B02 | AQ8 |
 | C04 | ✅ | **Toggle & Destroy**: Implement `.toggle` checkbox behavior (updates completion state) and `.destroy` button (removes todo item from signal array). | M | C01, C02, B02 | AQ10, AQ11 |
 | C05 | ✅ | **Footer Logic**: Implement reactive visibility for `.footer` (only show if todos exist) and `.todo-count` (calculates active items dynamically). | M | C01, C02 | AQ9, AQ17 |
+| C16 | ✅ | **`.main` Section Visibility**: Hide `section.main` via `display: none` while the todo list is empty, and reveal it on the first todo, matching the official examples. | S | C05 | RQ14, AQ7 |
+| C17 | ✅ | **Toggle-All Control**: Wire `#toggle-all` to the store `toggleAll` action and keep the checkbox's `checked` IDL property in sync with "all todos completed" via a dedicated effect. | S | C02, C04 | RQ6 |
+
+> **C16 and C17 were not in the original tracker.** They were implemented in commit `f5c2e97` and are recorded here now so the sprint totals and the §6/§7 matrices account for shipped behavior.
 
 ## Sprint 3 — TodoMVC Filters, Editing, URL, and Tests
 
@@ -143,18 +153,21 @@ This repository does not implement any single downstream application as a requir
 | ID | Status | Ticket | Size | Deps | Coverage |
 |----|--------|--------|------|------|----------|
 | C06 | ✅ | **Filter Routing**: Implement logic that filters the visible todo list based on state signal: 'All', 'Active' (uncompleted), or 'Completed'. Apply `.selected` class to links. | M | C01, C02, B03 | AQ12, AQ13 |
-| C06 | ✅ | **Filter Routing**: Implement logic that filters the visible todo list based on state signal: 'All', 'Active' (uncompleted), or 'Completed'. Apply `.selected` class to links. | M | C01, C02, B03 | AQ12, AQ13 |
 | C07 | ✅ | **Hash Synchronization**: Ensure clicking filter links updates `location.hash` and that browser back/forward buttons correctly update the UI filter state. | S | C06, B04 | AQ16 |
 | C08 | ✅ | **Clear Completed**: Implement '.clear-completed' button. Hidden if no completed items. Removes all items with `completed: true` from the state. | M | C02, C06 | AQ14, AQ15 |
 | C09 | ✅ | **Double-Click Edit**: Double-clicking a task label must add `.editing` class to the `li`. Focus the `.edit` input immediately. UI must reflect pending changes. | L | C01, C02, B02 | AQ18 |
-| C10 | ⬜ | **Edit Commitment**: On 'Enter' or 'Blur' in edit mode, save trimmed value. If empty after trimming, remove the todo entirely. Remove `.editing` class. | M | C09 | AQ18 |
-| C11 | ⬜ | **Edit Cancel**: On 'Escape' key while editing, revert to original text value and exit edit mode without triggering a state update for the description. | S | C09 | AQ18 |
-| A09 | ⬜ | **Core Unit Tests**: Write Vitest suites for `dom.js` (createElement/mount) and `store.js` (createSignal/createEffect/createStore) with 100% logic coverage. | M | A02..A08 | RQ2, RQ4, AQ19 |
+| C10 | ✅ | **Edit Commitment**: On 'Enter' or 'Blur' in edit mode, save trimmed value. If empty after trimming, remove the todo entirely. Remove `.editing` class. | M | C09 | AQ18 |
+| C11 | ✅ | **Edit Cancel**: On 'Escape' key while editing, revert to original text value and exit edit mode without triggering a state update for the description. | S | C09 | AQ18 |
+| A09 | ✅ | **Core Unit Tests**: Write Vitest suites for `dom.js` (createElement/mount) and `store.js` (createSignal/createEffect/createStore) with 100% logic coverage. | M | A02..A08 | RQ2, RQ4, AQ19 |
 | B06 | ✅ | **Router Unit Tests**: Create tests for `router.js` verifying hash-to-callback mappings, URL normalization, and programmatic navigation. | M | B03..B05 | RQ3, AQ16, AQ19 |
 | B07 | ✅ | **Events Unit Tests**: Test `EventBus` pub/sub and verify declarative `on*` bindings correctly attach listeners and fire handlers with correct context. | M | B01, B02 | RQ5, RQ13, AQ19 |
-| C14 | ⬜ | **Integration Test Suite**: Vitest + JSDOM suite performing full user flows (Add -> Toggle -> Filter -> Clear). Verify all `AQ` audit IDs pass in emulation. | L | C01..C12 | AQ6..AQ18 |
-| C15 | ⬜ | **Audit Verification**: Final manual walkthrough of the TodoMVC app. Create a checklist entry confirming all IDs and classes match the spec exactly. | S | C14 | AQ6..AQ18 |
-| D07 | ⬜ | **CI Test Pipeline**: Configure `bun test` to run all unit and integration tests. Ensure the project fails build if any test fails or Biome checks fail. | S | A09, B06, B07, C14 | AQ19 |
+| C14 | 🟢 | **Integration Test Suite**: Vitest + happy-dom suite performing full user flows (Add -> Toggle -> Filter -> Clear). Verify all `AQ` audit IDs pass in emulation. | L | C01..C12 | AQ6..AQ18 |
+| C15 | ✅ | **Audit Verification**: Final manual walkthrough of the TodoMVC app. Create a checklist entry confirming all IDs and classes match the spec exactly. | S | C14 | AQ6..AQ18 |
+| D07 | ✅ | **CI Test Pipeline**: Configure the test command to run all unit and integration tests. Ensure the project fails the build if any test fails or Biome checks fail. | S | A09, B06, B07, C14 | AQ19 |
+
+**C14 status — why it is not ✅.** There is no single end-to-end suite that walks the chain *add → toggle → filter → clear* in one test. The coverage that exists is **split across thirteen per-behaviour TodoMVC suites** (`todoAddFlow`, `todoToggleDestroy`, `todoFilterRouting`, `todoClearCompleted`, `todoFooterLogic`, `todoHashSync`, `todoDoubleClickEdit`, `todoEditCommit`, `todoEditCancel`, `todoMainVisibility`, `todoToggleAll`, `todoPersistence`, `todoStructure`), each mounting the real `App()` and asserting one audit question. Every AQ6..AQ18 question is covered; the *cross-flow* composition is not. Concretely: no test drives the `.new-todo` keydown handler and then clicks a filter link in the same scenario (`tests/todoAddFlow.test.js` has no `hashchange`; `tests/todoFilterRouting.test.js` has no `keydown`). Longest real chain is `tests/todoClearCompleted.test.js:88` — add ×3 → toggle ×2 → click `.clear-completed`. **Remaining work**: one `tests/todoUserFlow.test.js` driving the full audit walkthrough as a single scenario, seeded from a cold boot. Ticket text also says JSDOM; the environment is happy-dom. See §9 item 2.
+
+**D07 status**: `.github/workflows/ci.yml` runs lint, test, build and policy as four separate failing steps on a frozen lockfile, so a red test or a red Biome run fails the pipeline. The ticket's literal wording, "`bun test`", is not what runs — see §9 item 3.
 
 ## Sprint 4 — Documentation Compliance and Required Gates
 
@@ -167,9 +180,9 @@ This repository does not implement any single downstream application as a requir
 | D05 | ✅ | **Internal Mechanics Guide**: Write a 'How it Works' section in the docs explaining fine-grained reactivity and the 'no VDOM' surgical update approach. | M | D03 | RQ10, AQ5 |
 | D09 | ✅ | **Traceability Matrix**: Keep Requirements Coverage Matrix accurate as tickets land. Do not mark incomplete coverage as implemented. | S | - | RQ1..RQ14 |
 | D10 | ✅ | **Gate G1 Execution**: Formal sign-off for Framework Core. Run all core tests and verify exported API signatures. | S | Phase 1 complete | RQ1..RQ5 |
-| D11 | ⬜ | **Gate G2 Execution**: Formal sign-off for Documentation. Verify all markdown files exist and contain required sections/examples. | S | D03..D06 | RQ7..RQ10, AQ2..AQ5 |
-| D12 | ⬜ | **Gate G3 Execution**: Formal sign-off for TodoMVC. Pass all AQ IDs and verify pixel-perfect class/ID structure. | S | Phase 2 + Phase 3 complete | RQ6, RQ14, AQ6..AQ18 |
-| D13 | ⬜ | **Gate G4 Execution**: Final zero-dependency check. verify `bun run test` and `bun run lint` pass in a clean environment. | S | D02, D07, D08 | AQ1, AQ19 |
+| D11 | ✅ | **Gate G2 Execution**: Formal sign-off for Documentation. Verify all markdown files exist and contain required sections/examples. | S | D03..D06 | RQ7..RQ10, AQ2..AQ5 |
+| D12 | ✅ | **Gate G3 Execution**: Formal sign-off for TodoMVC. Pass all AQ IDs and verify pixel-perfect class/ID structure. | S | Phase 2 + Phase 3 complete | RQ6, RQ14, AQ6..AQ18 |
+| D13 | ✅ | **Gate G4 Execution**: Final zero-dependency check. verify `bun run test` and `bun run lint` pass in a clean environment. | S | D02, D07, D08 | AQ1, AQ19 |
 
 ## Sprint 5 — Optional High-Frequency Workload Extensions
 
@@ -180,9 +193,9 @@ This repository does not implement any single downstream application as a requir
 | B09 | ✅ | **ECS World & Systems**: Implement `ECSWorld` class. Support entity creation, component attachment, and systems that process specific component combinations. | L | A01 | AQ20, AQ23 |
 | B10 | ✅ | **Deterministic Timestep**: Implement a fixed-update game loop (`ecs.js`) that decoupled simulation from rendering (RequestAnimationFrame). Test for frame stability. | M | B09 | AQ20, AQ23 |
 | B08 | ✅ | **Batching Optimization**: Implement optional microtask batching for state updates, coalescing multiple signal changes into a single DOM commit phase. | M | B01..B04 | AQ24 |
-| A11 | ⬜ | **Performance Hot-paths**: Optimize signal listener cleanup (memory leaks) and add checks to minimize DOM re-paints for large lists. | M | A09 | AQ20, AQ23 |
-| C13 | ⬜ | **localStorage Provider**: Implement optional state persistence that saves todos to `localStorage` on change and hydration on app boot. | S | C02 | AQ25 |
-| D14 | ⬜ | **The Bonus Gate**: Collect evidence for AQ20..AQ27. Capture performance delta from optimizations and retrospective notes on framework growth. | S | P5-1..P5-5 | AQ20..AQ27 |
+| A11 | ✅ | **Performance Hot-paths**: Optimize signal listener cleanup (memory leaks) and add checks to minimize DOM re-paints for large lists. | M | A09 | AQ20, AQ23 |
+| C13 | ✅ | **localStorage Provider**: Implement optional state persistence that saves todos to `localStorage` on change and hydration on app boot. | S | C02 | AQ25 |
+| D14 | ✅ | **The Bonus Gate**: Collect evidence for AQ20..AQ27. Capture performance delta from optimizations and retrospective notes on framework growth. | S | P5-1..P5-5 | AQ20..AQ27 |
 
 ---
 
@@ -195,9 +208,9 @@ Pass criteria:
 - Unit tests pass for framework modules.
 
 Evidence:
-- `bun test` output includes passing framework suites.
+- `bun run test` output includes passing framework suites.
 - `src/framework/` exports align with documentation.
-- Sign-off report: `docs/pr-messages/D10-GateG1Execution-pr.md`.
+- Sign-off report: [`docs/pr-messages/D10-GateG1Execution-pr.md`](pr-messages/D10-GateG1Execution-pr.md).
 
 ### Gate G2 - Documentation Gate (Required)
 
@@ -206,7 +219,12 @@ Pass criteria:
 - Required examples are present and aligned with current APIs.
 
 Evidence:
-- Documentation checklist with reviewer sign-off.
+- Documentation checklist with reviewer sign-off: [`docs/pr-messages/D11-D12-D13-D14-documentation-and-gates-pr.md`](pr-messages/D11-D12-D13-D14-documentation-and-gates-pr.md) and the G2 section of [`docs/AUDIT-READINESS.md`](AUDIT-READINESS.md).
+- `RQ7` / `AQ2`: 64 markdown files under `docs/` (57 pre-existing + 7 added by this pass) plus `README.md` and `AGENTS.md` at the root; **zero** non-markdown *documents* — the only non-`.md` files under `docs/` are the six runnable `docs/evidence/bench/*.mjs` scripts.
+- `RQ8` / `AQ3`: `docs/FRAMEWORK.md:9` "Core Philosophy: No Virtual DOM" and `:18` "Key Features".
+- `RQ9` / `AQ4`: `docs/FRAMEWORK.md:119` (element creation + nesting), `:171` (attributes and styles), `:244` (declarative event binding), `:261` (signals), `:367` (router).
+- `RQ10` / `AQ5`: `docs/FRAMEWORK.md:30` "Internal Mechanics: How it Works".
+- **Example fidelity**: every code sample in `FRAMEWORK.md` and `SDS.md` was executed under happy-dom (89 + 3 and 30 assertions respectively) in commit `6b902ba`, after correcting a wrong attribute-removal rule, an invented `node_modules` import path, a documented `Component` class, and a `createElement` example that threw on `null` attrs.
 
 ### Gate G3 - TodoMVC Functional Gate (Required)
 
@@ -215,18 +233,22 @@ Pass criteria:
 - Integration tests and manual browser checklist are complete.
 
 Evidence:
-- Passing integration test output.
-- Manual audit notes for selector/behavior checks.
+- Passing test output: `bun run test` → `Test Files 25 passed (25)`, `Tests 351 passed (351)`.
+- Manual audit notes for selector/behavior checks: [`docs/AUDIT-READINESS.md`](AUDIT-READINESS.md) — a per-question walkthrough of AQ6..AQ18 with manual repro steps, expected results, the named automated test, and the `src/todoapp/` implementation reference for each.
+- Structural parity: [`tests/todoStructure.test.js`](../tests/todoStructure.test.js), 16 assertions over the canonical skeleton.
+- **Carried forward**: the literal second criterion ("integration tests **and** manual browser checklist are complete") is not fully met, because C14's single cross-flow suite does not exist. Every individual AQ6..AQ18 question is met and proven; the one composition gap is C14. Gate G3 is recorded as **met with one open item**, not as a clean pass.
 
 ### Gate G4 - Compliance Quality Gate (Required)
 
 Pass criteria:
 - No prohibited framework usage.
-- `bun test` and `bun run lint` pass.
+- `bun run test` and `bun run lint` pass.
 
 Evidence:
-- Source/dependency inspection report.
-- CI or local command logs.
+- Source/dependency inspection report: [`tests/compliance.test.js`](../tests/compliance.test.js) — 5 tests asserting zero runtime dependencies, no prohibited framework in any dependency list, no prohibited import specifier under `src/`, no `innerHTML`/`outerHTML`/`document.write` under `src/`, and no `addEventListener` under `src/todoapp/`.
+- [`tests/configHygiene.test.js`](../tests/configHygiene.test.js) — 7 tests locking the config invariants (no `jsdom`, single `vitest.config.js` on happy-dom, no `test` block in `vite.config.js`, `emptyOutDir`, CI workflow shape).
+- CI log equivalent: `.github/workflows/ci.yml` runs `bun run lint`, `bun run test`, `bun run build` and `bun run policy` as separate steps on `ubuntu-latest`.
+- Command outputs are pasted verbatim in the G4 section of [`docs/AUDIT-READINESS.md`](AUDIT-READINESS.md).
 
 ### Gate G5 - Optional Bonus Gate
 
@@ -235,22 +257,24 @@ Pass criteria:
 - Optional retrospective entries captured.
 
 Evidence:
-- Benchmark notes and retrospective notes.
+- Benchmark notes: [`docs/evidence/`](evidence/README.md) — `AQ20-performance.md`, `AQ23-runtime.md`, `AQ24-asynchronicity.md`, plus the runnable `bench/` scripts behind every number.
+- Retrospective notes: [`docs/RETROSPECTIVE.md`](RETROSPECTIVE.md) — answers AQ26 and AQ27.
+- **Not claimed**: no browser paint time, no FPS, and no side-by-side against the React/Vue/Svelte TodoMVC builds. Stated in `docs/evidence/README.md:54` and in `AQ20-performance.md:237`.
 
 ---
 
 ## 6) Requirements Coverage Matrix
 
-> **Source-verified** against `src/todoapp/` and `src/framework/` — last checked 2026-05-20.
+> **Source-verified** against `src/todoapp/`, `src/framework/` and `package.json` — last checked 2026-09-29. No cell claims a ticket that is not ✅ except RQ6, which names C14 explicitly.
 
 | Requirement ID | Requirement | Tickets | Gate |
 |---|---|---|---|
-| RQ1 | Framework inversion-of-control intent | A08 | G1 |
-| RQ2 | DOM abstraction | A02, A03, A07 | G1 |
-| RQ3 | Routing system | B03, B04, B05 | G1 |
-| RQ4 | State management | A04, A05, A06, A07, C02 | G1 |
+| RQ1 | Framework inversion-of-control intent | A08, A10 | G1 |
+| RQ2 | DOM abstraction | A02, A03, A07, A09 | G1 |
+| RQ3 | Routing system | B03, B04, B05, B06 | G1 |
+| RQ4 | State management | A04, A05, A06, A07, A09, C02, B08 | G1 |
 | RQ5 | Event handling | B01, B02, B07 | G1 |
-| RQ6 | TodoMVC project (full parity) | C01, C02, C03, C04, C05, C06, C07, C08, C09, C10, C11 | G3 |
+| RQ6 | TodoMVC project (full parity) | C01, C02, C03, C04, C05, C06, C07, C08, C09, C10, C11, C13, C16, C17 · **C14 🟢 open** | G3 |
 | RQ7 | Docs in markdown | D03 | G2 |
 | RQ8 | Feature explanation in docs | D03 | G2 |
 | RQ9 | Required code examples in docs | D04 | G2 |
@@ -258,53 +282,135 @@ Evidence:
 | RQ11 | Runnable root structure | D01, D06 | G4 |
 | RQ12 | No forbidden frameworks | D02 | G4 |
 | RQ13 | Event handling differs from direct addEventListener usage | B02, B07 | G1 |
-| RQ14 | TodoMVC classes/IDs/hidden structure correctness | C01, C04, C05, C08, C12 | G3 |
+| RQ14 | TodoMVC classes/IDs/hidden structure correctness | C01, C04, C05, C08, C12, C16 | G3 |
+
+**Matrix changes in this refresh** (all corrections, no requirement lost):
+- `RQ1` gained `A10` (render smoke test is the A-track proof for the no-innerHTML claim).
+- `RQ2` gained `A09` (the dom.js unit suite) — previously omitted.
+- `RQ3` gained `B06` (router unit tests) — previously omitted.
+- `RQ4` gained `A09`, `C02` and `B08`; `C02` was listed before and B08 (batching) was not.
+- `RQ6` gained `C13` (persistence), `C16`, `C17`, and an explicit `C14 🟢` marker.
+- `RQ14` gained `C16`.
 
 ---
 
 ## 7) Audit Coverage Matrix
 
-> **Source-verified** against `src/todoapp/` and `src/framework/` — last checked 2026-05-20.
-> ⚠️ = action exists in store but UI wiring incomplete. ❌ = not implemented.
+> **Source-verified** against `src/todoapp/`, `src/framework/`, `package.json` and `tests/` — last checked 2026-09-29.
+> Every row names at least one **✅** ticket. Rows that carry a test pointer were checked against the named test's `it(...)` title in the test file, not against a ticket status.
 
-| Audit ID | Audit Check | Tickets | Gate |
+| Audit ID | Audit Check | Tickets | Gate | Proving test(s) |
+|---|---|---|---|---|
+| AQ1 | No high-level framework used | D02, D07 | G4 | `tests/compliance.test.js` — *"should have zero runtime dependencies (RQ12, AQ1)"*, *"should not import a high-level framework anywhere under src/ (RQ12, AQ1)"* |
+| AQ2 | Docs are markdown | D03, D11 | G2 | file inventory: 64 `.md` under `docs/` (57 + 7 from this pass); the only non-`.md` files are six `docs/evidence/bench/*.mjs` scripts |
+| AQ3 | Top-level framework overview present | D03, D11 | G2 | `docs/FRAMEWORK.md:9`, `:18` |
+| AQ4 | Required examples present | D04, D11 | G2 | `docs/FRAMEWORK.md:119`, `:171`, `:244` |
+| AQ5 | Docs explain how framework works | D05, D11 | G2 | `docs/FRAMEWORK.md:30` |
+| AQ6 | TodoMVC contains expected elements | C01, C12 | G3 | `tests/todoStructure.test.js` — *"renders section.todoapp as the app root next to footer.info"*, *"renders footer.info as a sibling of section.todoapp with three paragraphs"* |
+| AQ7 | Classes/IDs correspond to examples | C01, C12, C16, C17 | G3 | `tests/todoStructure.test.js` — all 16 tests; *"gives every row the official .view toggle, label, destroy and .edit parts"*, *"renders section.main with #toggle-all and its sibling label"* |
+| AQ8 | Add todo works | C03 | G3 | `tests/todoAddFlow.test.js` — *"adds a trimmed todo, clears the input, and renders the todo label on Enter"* |
+| AQ9 | Footer appears when adding todo | C01, C03, C05 | G3 | `tests/todoFooterLogic.test.js` — *"keeps the footer in the DOM but hidden before any todos exist"*, *"shows the footer and singular count after adding one active todo"* |
+| AQ10 | Check/uncheck works | C04 | G3 | `tests/todoToggleDestroy.test.js` — *"checks and unchecks a todo through the .toggle checkbox"* |
+| AQ11 | Remove todo works | C04 | G3 | `tests/todoToggleDestroy.test.js` — *"removes a todo through the .destroy button"* |
+| AQ12 | Active filter works | C06, C07 | G3 | `tests/todoFilterRouting.test.js` — *"shows only active todos and selects Active when the active filter is set"* |
+| AQ13 | Completed filter works | C06, C07 | G3 | `tests/todoFilterRouting.test.js` — *"shows only completed todos and selects Completed when the completed filter is set"* |
+| AQ14 | Clear completed appears | C08 | G3 | `tests/todoClearCompleted.test.js` — *"shows the clear-completed button once at least one todo is completed"*, *"hides the clear-completed button when the todo list is empty"* |
+| AQ15 | Clear completed removes checked only | C08 | G3 | `tests/todoClearCompleted.test.js` — *"removes only completed todos when clicked, leaving active todos in place"* |
+| AQ16 | URL changes on Active/Completed | B03, B04, B06, C07 | G3 | `tests/todoHashSync.test.js` — *"updates filter to "active" on hashchange to "#/active""*, *"tracks a full back/forward sequence"* |
+| AQ17 | Counter updates correctly | C05 | G3 | `tests/todoFooterLogic.test.js` — *"counts only active todos when completion state changes"*, *"updates the counter to zero when all todos are completed"* |
+| AQ18 | Double click edit works | C09, C10, C11 | G3 | `tests/todoDoubleClickEdit.test.js` — *"adds the .editing class to the li when the label is double-clicked"*, *"focuses the .edit input on the same row that was double-clicked"*; `tests/todoEditCommit.test.js` — *"saves the trimmed text and leaves edit mode when Enter is pressed"*, *"removes the todo when the committed text is empty after trimming"*; `tests/todoEditCancel.test.js` — *"reverts the typed text and leaves edit mode when Escape is pressed"* |
+| AQ19 | Good practices | A01, A09, B07, D02, D07, D08 | G4 | `tests/smoke.test.js`, `tests/configHygiene.test.js` (7), `bun run lint` → `Checked 55 files … No fixes applied` |
+| AQ20 | Bonus performance similarity | A11, B09, B10, D14 | G5 | [`docs/evidence/AQ20-performance.md`](evidence/AQ20-performance.md) + `tests/batchWiring.test.js` — *"mutates a bounded number of nodes at N=100"*, *"does not scale with N"* |
+| AQ21 | Bonus better DOM handling ergonomics | A02, A07, D04 | G5 | `docs/FRAMEWORK.md:112` "Abstracting the DOM" — judgement question, not a pass/fail gate |
+| AQ22 | Bonus better routing ergonomics | B03, B04 | G5 | `docs/FRAMEWORK.md:363` "Routing" — judgement question |
+| AQ23 | Bonus efficient runtime behavior | A11, D14 | G5 | [`docs/evidence/AQ23-runtime.md`](evidence/AQ23-runtime.md); `tests/disposeLeak.test.js` — *"a single write after 15 deletions is bounded by the 5 survivors"* |
+| AQ24 | Bonus asynchronicity usage | B08, A11, D14 | G5 | [`docs/evidence/AQ24-asynchronicity.md`](evidence/AQ24-asynchronicity.md); `tests/store.test.js` — *"coalesces multiple signal updates into one effect run per subscriber"*; `tests/batchWiring.test.js` — *"exercises the batch path: two batched actions commit in a single flush"* |
+| AQ25 | Bonus overall quality perception | C13, D14 | G5 | `tests/todoPersistence.test.js` (25); the audit's own wording at `docs/audit.md:65` is a judgement |
+| AQ26 | Social learning reflection | D14 | G5 | [`docs/RETROSPECTIVE.md`](RETROSPECTIVE.md) §2, §3, §4 |
+| AQ27 | Social recommendation reflection | D14 | G5 | [`docs/RETROSPECTIVE.md`](RETROSPECTIVE.md) §6 |
+
+### 7.1 Corrections made in this refresh
+
+The previous version of this matrix carried negative annotations that were **false at the time they were written and worse than useless by 2026-09** — a stale `⚠️` invites an auditor to distrust a feature that works. Each is removed and replaced with the test that proves the claim.
+
+| Row | Was | Now | Why the old annotation was wrong |
 |---|---|---|---|
-| AQ1 | No high-level framework used | D02 | G4 |
-| AQ2 | Docs are markdown | D03 | G2 |
-| AQ3 | Top-level framework overview present | D03 | G2 |
-| AQ4 | Required examples present | D04 | G2 |
-| AQ5 | Docs explain how framework works | D05 | G2 |
-| AQ6 | TodoMVC contains expected elements | C01 | G3 |
-| AQ7 | Classes/IDs correspond to examples | C01, C12 (⬜ C12 pending) | G3 |
-| AQ8 | Add todo works | C03 | G3 |
-| AQ9 | Footer appears when adding todo | C01, C03, C05 | G3 |
-| AQ10 | Check/uncheck works | C04 | G3 |
-| AQ11 | Remove todo works | C04 | G3 |
-| AQ12 | Active filter works | C06, C07 | G3 |
-| AQ13 | Completed filter works | C06, C07 | G3 |
-| AQ14 | Clear completed appears | C08 (⚠️ UI not wired) | G3 |
-| AQ15 | Clear completed removes checked only | C08 (⚠️ UI not wired) | G3 |
-| AQ16 | URL changes on Active/Completed | B03, B04, C07 | G3 |
-| AQ17 | Counter updates correctly | C05 | G3 |
-| AQ18 | Double click edit works | C09, C10, C11 (❌ not implemented) | G3 |
-| AQ19 | Good practices | A01, B07, D02, D08 | G4 |
-| AQ20 | Bonus performance similarity | A11 | G5 |
-| AQ21 | Bonus better DOM handling ergonomics | A02, A07, D04 | G5 |
-| AQ22 | Bonus better routing ergonomics | B03, B04 | G5 |
-| AQ23 | Bonus efficient runtime behavior | A11 | G5 |
-| AQ24 | Bonus asynchronicity usage | - | G5 |
-| AQ25 | Bonus overall quality perception | - | G5 |
-| AQ26 | Social learning reflection | - | G5 |
-| AQ27 | Social recommendation reflection | - | G5 |
+| AQ7 | `C01, C12 (⬜ C12 pending)` | `C01, C12, C16, C17` | C12 shipped in `f5c2e97`: `todomvc-app-css@2.4.3` vendored, `tests/todoStructure.test.js` added with 16 parity assertions. |
+| AQ14 | `C08 (⚠️ UI not wired)` | `C08`, wired | `src/todoapp/components/Footer.js:168` attaches `onClick: handleClearCompleted`; visibility is a reactive style at `Footer.js:167`. 7 tests in `todoClearCompleted.test.js`. |
+| AQ15 | `C08 (⚠️ UI not wired)` | `C08`, wired | `src/todoapp/store.js:191` `clearCompleted()` filters `!todo.completed`. Test: *"removes only completed todos when clicked, leaving active todos in place"*. |
+| AQ18 | `C09, C10, C11 (❌ not implemented)` | `C09, C10, C11`, all ✅ | Entry (`C09`) shipped in `a63cb48`; commit and cancel (`C10`, `C11`) shipped in `f5c2e97`. 23 tests across three files. |
+| AQ20 | `A11` only | `A11, B09, B10, D14` | The ECS tickets were already ✅ in the sprint table but were missing from this matrix. |
+| AQ24 | `-` (no ticket) | `B08, A11, D14` | B08 has been ✅ since `8503991`. The `-` was a plain omission. |
+| AQ25 | `-` (no ticket) | `C13, D14` | C13 shipped in `e36d5d0`. |
+| AQ26, AQ27 | `-` (no ticket) | `D14` | `docs/RETROSPECTIVE.md` and `docs/evidence/` shipped in `8e82407`. |
+
+The `⚠️`/`❌` legend line itself has been deleted: no cell in this matrix is un-wired.
 
 ---
 
 ## 8) Immediate Next Work Queue
 
-1. Start Sprint 0 (`D01`, `D02`, `D08`, `D06`).
-2. Start Sprint 1 core APIs (`A02`, `A04`, `A05`, `B01`, `B03`).
-3. Build TodoMVC shell (`C01`) as soon as `A02` + `A03` are done.
-4. Add integration tests (`C14`) as soon as first end-to-end todo flow is passing.
+1. **C14 (the only open ticket)** — add one `tests/todoUserFlow.test.js` that drives add → toggle → filter → edit → clear in a single scenario, seeded from a cold boot, so Gate G3's second criterion is met literally rather than per-behaviour.
+2. **AGENTS.md drift** — `AGENTS.md` still tells agents the test environment is jsdom and to run `bun test`. Neither is true. `AGENTS.md` is READ-ONLY for this pass; recorded in §9.
+3. **`docs/AGENT_WORKFLOW.md:70` drift** — still mandates `docs/pr-messages/<ID>.md`; 34 of the 39 tracked messages already use `<ID>-<slug>-pr.md`. Recorded in §9.
+4. **No further functional work is required by `docs/audit.md`.** Everything in the Functional section (AQ6..AQ18) is implemented, tested and walkable in `docs/AUDIT-READINESS.md`.
+
+---
+
+## 9) Tracker Integrity — Deviations and Follow-ups
+
+Explicitly recorded rather than silently dropped. Nothing in this list is a blocker for any gate.
+
+### 9.1 Spec deviations (real, and deliberate)
+
+| # | Item | Status |
+|---|---|---|
+| 1 | **AGENTS.md claims jsdom.** `AGENTS.md` "Testing Guidelines" says *"Mock the DOM with `jsdom` (Vitest environment)"*. The environment is **happy-dom** (`vitest.config.js:13`), and `jsdom` is not a devDependency — `tests/configHygiene.test.js:35` actively fails the build if it is added. `AGENTS.md` is READ-ONLY for this pass and was not edited. | **Open** — needs an AGENTS.md owner. |
+| 2 | **AGENTS.md and C14 say `bun test`.** `bun test` runs Bun's own runner, which is **not** the gate. `bunfig.toml:8` states it plainly: the preload *"does not publish every Web API the TodoMVC suites touch (e.g. `FocusEvent`), so that path fails today"*. The gate is `bun run test` → `vitest run`. | **Open** — same owner. |
+| 3 | **`src/framework/component.js` does not exist and never did.** `AGENTS.md`'s directory tree lists it. There is no `Component` base class, no `render()` convention, no `onMount`/`onUpdate`/`onUnmount`. Components are plain functions returning a DOM node; lifecycle is `createApp({root, container}).unmount()` plus `dispose(node)`. This is documented truthfully in `docs/SDS.md:221` and `docs/PRD.md:163`. | **Recorded as a spec deviation, not a defect.** The tree entry in AGENTS.md is stale. |
+| 4 | **`router.navigate(path)` is deferred.** Specified in the PRD; never implemented. `createRouter` returns exactly `{ start, stop }` (`src/framework/router.js:11`). The working equivalent is to write `location.hash` and let `start()`'s `hashchange` listener dispatch — covered by `tests/router.test.js` under *"router.js (B06: programmatic navigation)"*. `docs/PRD.md:97` now marks it deferred. | **Recorded as deferred, not silently dropped.** |
+| 5 | **PR-message filename convention drift.** `docs/AGENT_WORKFLOW.md:70` mandates `docs/pr-messages/<ID>.md`. Of the **39** tracked messages, **34** already use `<ID>-<slug>-pr.md`; the 5 that do not are `B01-ApplicationEventBus.md`, `B02-DeclarativeEventBinding.md`, `pr-game-high-freq.md`, `pr-initial-docs.md` and `pr-template.md` (the last is the template, not a message). All 6 written in this pass use the slug form, matching `pr-template.md:6`. The template's own filename comment contradicts the workflow doc. | **Open** — workflow doc is stale. |
+| 6 | **`docs/evidence/README.md:31` calls audit.md:65 `AQ28`.** This tracker and `docs/requirements.md` call it `AQ25`. | **Open** — typo in the evidence index. |
+| 7 | **D01 ticket text says "Vitest (jsdom)".** Corrected to happy-dom in the Sprint 0 table above. | **Fixed in this refresh.** |
+| 8 | **C14 ticket text says "Vitest + JSDOM".** The environment is happy-dom. Ticket text left as-is so the diff against the original ticket stays visible; the correction is stated in the C14 status note. | **Noted.** |
+| 9 | **C09's JSDoc in `TodoItem.js:113` still says "C10 and C11 add the `.edit` key and blur bindings".** That is now past tense and accurate; no change needed, but the comment reads as a forward reference to work that is done. | **Cosmetic.** |
+
+### 9.2 Corrections made to this tracker in this refresh
+
+| Row | Was | Now | Justification |
+|---|---|---|---|
+| Sprint 3 C06 | listed **twice** (duplicated row, same ID, same deps, same coverage) | single row | Duplicate row inflated the apparent Sprint 3 size from 12 to 13 and broke the ticket total. |
+| A09 | ⬜ Not Started | ✅ Done | `tests/dom.test.js` (44 tests) and `tests/store.test.js` (41 tests) exist and pass. This was a **false negative** — the ticket was done and had been since A08. |
+| C10 | ⬜ | ✅ | 10 tests in `tests/todoEditCommit.test.js` + 10 in `tests/todoStore.test.js` under *"editTodo contract (C10/C11)"*. |
+| C11 | ⬜ | ✅ | 7 tests in `tests/todoEditCancel.test.js`. |
+| C12 | ⬜ | ✅ | `tests/todoStructure.test.js`, 16 tests; stylesheet vendored and linked. |
+| C13 | ⬜ | ✅ | `tests/todoPersistence.test.js`, 25 tests across 4 describe blocks. |
+| C15 | ⬜ | ✅ | This pass: `docs/AUDIT-READINESS.md`. |
+| A11 | ⬜ | ✅ | `tests/disposeLeak.test.js` (15), `tests/batchWiring.test.js` (7), `tests/store.test.js` batch error isolation (5), plus the `dispose` export and `syncTodoList` teardown at `MainSection.js:206`. |
+| D07 | ⬜ | ✅ | `.github/workflows/ci.yml` exists; asserted by `tests/configHygiene.test.js:64`. |
+| D11, D12, D13, D14 | ⬜ | ✅ | `docs/FRAMEWORK.md` corrections (`6b902ba`), this pass's `docs/AUDIT-READINESS.md`, and `docs/evidence/` + `docs/RETROSPECTIVE.md` (`8e82407`). |
+| §7 legend | `⚠️ = … ❌ = not implemented` | deleted | No cell qualifies. A legend for states that no longer occur is itself a false signal. |
+| §6, §7 "last checked" | `2026-05-20` | `2026-09-29` | Re-verified against source this pass. |
+| Summary by Track | "Track C — 15 tickets" | 17 | C16 and C17 added. |
+| Total | `50 tickets` | `52 tickets` | 50 real + C16 + C17 − the duplicated C06 row. |
+| Size table | S 10 / M 35 / L 5 (sums to 50 by luck) | S 26 / M 22 / L 4 | **The old table did not match the sprint tables.** Recounted row by row from the Size column. |
+| §8 queue | "Start Sprint 0 (D01, D02, D08, D06)" | C14 + doc drift | Sprint 0, 1, 2 and 4 are complete. |
+
+### 9.3 Ticket count reconciliation
+
+| Group | Count | Derivation |
+|---|---:|---|
+| Sprint 0 | 4 | D01, D02, D08, D06 |
+| Sprint 1 | 14 | A01–A08, A10 (9) + B01–B05 (5) |
+| Sprint 2 | 8 | C01, C12, C02, C03, C04, C05, C16, C17 |
+| Sprint 3 | 12 | C06, C07, C08, C09, C10, C11, A09, B06, B07, C14, C15, D07 |
+| Sprint 4 | 8 | D03, D04, D05, D09, D10, D11, D12, D13 |
+| Sprint 5 | 6 | B09, B10, B08, A11, C13, D14 |
+| **Total** | **52** | |
+
+Cross-check by track: A 11 + B 10 + C 17 + D 14 = **52**. ✔
+
+Cross-check by size: S 26 + M 22 + L 4 + XL 0 = **52**. ✔
 
 ---
 
@@ -326,11 +432,11 @@ Evidence:
 | S3 | B06, B07 |
 | S5 | B09, B10, B08 |
 
-### Track C — 15 tickets
+### Track C — 17 tickets
 
 | Sprint | Tickets |
 |--------|---------|
-| S2 | C01, C12, C02, C03, C04, C05 |
+| S2 | C01, C12, C02, C03, C04, C05, C16, C17 |
 | S3 | C06, C07, C08, C09, C10, C11, C14, C15 |
 | S5 | C13 |
 
@@ -345,11 +451,21 @@ Evidence:
 
 ---
 
-## Total: 50 tickets
+## Total: 52 tickets
 
 | Size | Count |
 |------|-------|
-| S (Small, < 2h) | 10 |
-| M (Medium, 2-4h) | 35 |
-| L (Large, 4-8h) | 5 |
+| S (Small, < 2h) | 26 |
+| M (Medium, 2-4h) | 22 |
+| L (Large, 4-8h) | 4 |
 | XL (Extra Large, > 8h) | 0 |
+| **Total** | **52** |
+
+### Status roll-up
+
+| Status | Count | Tickets |
+|---|---:|---|
+| ✅ Done | 51 | all except C14 |
+| 🟢 In Progress | 1 | C14 |
+| ⬜ Not Started | 0 | — |
+| 🟡 Ready / 🔴 Blocked | 0 | — |
