@@ -1,2 +1,13 @@
+# Bun configuration.
+#
+# The `[test]` block below applies to Bun's own test runner (`bun test`) ONLY.
+# Vitest does not read this file; the authoritative test configuration is
+# `vitest.config.js` (environment: happy-dom, include: tests/**/*.test.js).
+#
+# The supported gate is `bun run test` -> `vitest run`, which uses
+# `vitest.config.js`. `bun test` is not a gate: the preload below does not
+# publish every Web API the TodoMVC suites touch (e.g. FocusEvent), so that
+# path fails today. Do not treat `bun test` as equivalent to `bun run test`.
+
 [test]
 preload = ["./tests/happy-dom.js"]
