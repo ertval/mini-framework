@@ -3,12 +3,18 @@
  * https://unpkg.com/todomvc-app-css@2.4.3/index.css (todomvc-app-css@2.4.3).
  *
  * The upstream rules are byte-identical; only this comment header was added.
- * The suppressions below cover patterns upstream legitimately relies on that
- * this repo's linter flags: a legacy vendor pseudo-element, a vendor-only media
- * feature, and the upstream selector ordering. The `biome-ignore-all` directives
- * must sit at byte 0, so the upstream `@charset` line is no longer the first
- * token. That is inert here — the file is pure ASCII and browsers ignore
- * `@charset` for network-served CSS — and it changes no rendered declaration.
+ *
+ * Biome is configured to skip this whole directory (see the `files.includes`
+ * entry in biome.json), because reformatting vendored CSS would break the
+ * byte-for-byte comparison with upstream. The three `biome-ignore-all`
+ * directives below are belt-and-braces: they are currently dead, and they exist
+ * so that removing the exclusion from biome.json later does not turn the build
+ * red on patterns upstream legitimately relies on — a legacy vendor
+ * pseudo-element, a vendor-only media feature, and the upstream selector
+ * ordering. They must sit at byte 0, so the upstream `@charset` line is no
+ * longer the first token. That is inert here — the file is pure ASCII and
+ * browsers ignore `@charset` for network-served CSS — and it changes no
+ * rendered declaration.
  */
 /* biome-ignore-all lint/correctness/noUnknownPseudoElement: ::input-placeholder is a valid vendor pseudo-element used by upstream */
 /* biome-ignore-all lint/correctness/noUnknownMediaFeatureName: -webkit-min-device-pixel-ratio is required for upstream cross-browser rendering */
