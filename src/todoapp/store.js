@@ -93,6 +93,7 @@ export function removeTodo(id) {
  * store stays the single source of truth — no DOM mutation happens here, so the
  * reactive list sync owns the `.editing` class and label rewrite.
  *
+<<<<<<< HEAD
  * The `text` guard is deliberate: coercion with `String(text ?? '')` would treat
  * an omitted or non-string argument as blank input and silently DELETE the todo,
  * so a caller bug (or a stray blur with no value) can no longer destroy data. A
@@ -108,6 +109,14 @@ export function editTodo(id, text) {
 	}
 
 	const trimmed = text.trim();
+=======
+ * @param {number} id - Stable todo ID.
+ * @param {string} text - Raw `.edit` input value from the user.
+ * @returns {{ removed: true, id: number } | { removed: false, id: number, text: string } | null} The outcome, or null when no todo matches `id`.
+ */
+export function editTodo(id, text) {
+	const trimmed = String(text ?? '').trim();
+>>>>>>> 26ff76d28f0fe98103ea130b1d70369e887409e9
 
 	if (trimmed === '') {
 		return removeTodo(id) ? { removed: true, id } : null;

@@ -77,6 +77,7 @@ function dblClick(target) {
 /**
  * Dispatches the keyboard event shape used by the declarative `onKeyDown` binding.
  *
+<<<<<<< HEAD
  * `cancelable: true` is mandatory here: a non-cancelable event ignores
  * `preventDefault()` and keeps `defaultPrevented` false, so the commit path's
  * default suppression would be completely unobservable without it.
@@ -89,6 +90,13 @@ function pressKey(input, key) {
 	const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
 	input.dispatchEvent(event);
 	return event;
+=======
+ * @param {HTMLInputElement} input - Input receiving the simulated key press.
+ * @param {string} key - Keyboard key name, such as `Enter` or `a`.
+ */
+function pressKey(input, key) {
+	input.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+>>>>>>> 26ff76d28f0fe98103ea130b1d70369e887409e9
 }
 
 /**
@@ -119,9 +127,14 @@ describe('TodoMVC edit commitment (C10)', () => {
 		const edit = rowAt(todoList, 0).edit;
 		edit.value = '  Renamed  ';
 
+<<<<<<< HEAD
 		const event = pressKey(edit, 'Enter');
 
 		expect(event.defaultPrevented).toBe(true);
+=======
+		pressKey(edit, 'Enter');
+
+>>>>>>> 26ff76d28f0fe98103ea130b1d70369e887409e9
 		expect(todoStore.todos()).toEqual([{ id: 1, text: 'Renamed', completed: false }]);
 		expect(rowAt(todoList, 0).item.classList.contains('editing')).toBe(false);
 		expect(rowAt(todoList, 0).label.textContent).toBe('Renamed');
@@ -164,7 +177,11 @@ describe('TodoMVC edit commitment (C10)', () => {
 		const { todoList } = renderTodoApp();
 		dblClick(rowAt(todoList, 0).label);
 		const edit = rowAt(todoList, 0).edit;
+<<<<<<< HEAD
 		edit.value = '   ';
+=======
+		edit.value = '';
+>>>>>>> 26ff76d28f0fe98103ea130b1d70369e887409e9
 
 		blurInput(edit);
 
@@ -244,13 +261,19 @@ describe('TodoMVC edit commitment (C10)', () => {
 		const edit = rowAt(todoList, 0).edit;
 		edit.value = 'Still typing';
 
+<<<<<<< HEAD
 		const event = pressKey(edit, 'a');
 
 		expect(event.defaultPrevented).toBe(false);
+=======
+		pressKey(edit, 'a');
+
+>>>>>>> 26ff76d28f0fe98103ea130b1d70369e887409e9
 		expect(todoStore.todos()).toEqual([{ id: 1, text: 'Original', completed: false }]);
 		expect(rowAt(todoList, 0).item.classList.contains('editing')).toBe(true);
 		expect(rowAt(todoList, 0).edit.value).toBe('Still typing');
 	});
+<<<<<<< HEAD
 
 	it('suppresses the browser default on Enter but not on ordinary typing keys', () => {
 		todoStore.setTodos([{ id: 1, text: 'Original', completed: false }]);
@@ -267,4 +290,6 @@ describe('TodoMVC edit commitment (C10)', () => {
 		expect(enterEvent.defaultPrevented).toBe(true);
 		expect(todoStore.todos()).toEqual([{ id: 1, text: 'Committed', completed: false }]);
 	});
+=======
+>>>>>>> 26ff76d28f0fe98103ea130b1d70369e887409e9
 });

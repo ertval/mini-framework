@@ -102,24 +102,41 @@ describe('TodoMVC toggle all (C17)', () => {
 		expect(toggleAll.checked).toBe(false);
 	});
 
+<<<<<<< HEAD
 	it('completes every todo when #toggle-all is checked', async () => {
+=======
+	it('completes every todo when #toggle-all is checked', () => {
+>>>>>>> 26ff76d28f0fe98103ea130b1d70369e887409e9
 		const { toggleAll, todoList, todoCount, clearCompleted } = renderTodoApp();
 		addTodo('First');
 		addTodo('Second');
 		addTodo('Third');
 
 		clickToggleAll(toggleAll, true);
+<<<<<<< HEAD
 		// toggleAll commits inside batch(), so dependent effects flush in a microtask.
 		await Promise.resolve();
 
 		expect(todoStore.todos().map(({ completed }) => completed)).toEqual([true, true, true]);
+=======
+
+		expect(todoStore.todos().map(({ completed }) => completed)).toEqual([
+			true,
+			true,
+			true,
+		]);
+>>>>>>> 26ff76d28f0fe98103ea130b1d70369e887409e9
 		expect(completedClasses(todoList)).toEqual([true, true, true]);
 		expect(todoCount.textContent).toBe('0 items left');
 		expect(clearCompleted.style.display).toBe('');
 		expect(toggleAll.checked).toBe(true);
 	});
 
+<<<<<<< HEAD
 	it('reactivates every todo when #toggle-all is unchecked again', async () => {
+=======
+	it('reactivates every todo when #toggle-all is unchecked again', () => {
+>>>>>>> 26ff76d28f0fe98103ea130b1d70369e887409e9
 		const { toggleAll, todoList, todoCount, clearCompleted } = renderTodoApp();
 		addTodo('First');
 		addTodo('Second');
@@ -127,10 +144,19 @@ describe('TodoMVC toggle all (C17)', () => {
 
 		clickToggleAll(toggleAll, true);
 		clickToggleAll(toggleAll, false);
+<<<<<<< HEAD
 		// toggleAll commits inside batch(), so dependent effects flush in a microtask.
 		await Promise.resolve();
 
 		expect(todoStore.todos().map(({ completed }) => completed)).toEqual([false, false, false]);
+=======
+
+		expect(todoStore.todos().map(({ completed }) => completed)).toEqual([
+			false,
+			false,
+			false,
+		]);
+>>>>>>> 26ff76d28f0fe98103ea130b1d70369e887409e9
 		expect(completedClasses(todoList)).toEqual([false, false, false]);
 		expect(todoCount.textContent).toBe('3 items left');
 		expect(clearCompleted.style.display).toBe('none');

@@ -317,7 +317,11 @@ function handleToggleAllChange(event) {
  */
 function mainVisibilityStyle() {
 	return {
+<<<<<<< HEAD
 		display: todoStore.todos().length > 0 ? '' : 'none',
+=======
+		display: '',
+>>>>>>> 26ff76d28f0fe98103ea130b1d70369e887409e9
 	};
 }
 

@@ -74,6 +74,7 @@ function dblClick(target) {
 /**
  * Dispatches the keyboard event shape used by the declarative `onKeyDown` binding.
  *
+<<<<<<< HEAD
  * `cancelable: true` is mandatory here: a non-cancelable event ignores
  * `preventDefault()` and keeps `defaultPrevented` false, so the cancel path's
  * default suppression would be completely unobservable without it.
@@ -86,6 +87,13 @@ function pressKey(input, key) {
 	const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
 	input.dispatchEvent(event);
 	return event;
+=======
+ * @param {HTMLInputElement} input - Input receiving the simulated key press.
+ * @param {string} key - Keyboard key name, such as `Enter` or `Escape`.
+ */
+function pressKey(input, key) {
+	input.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+>>>>>>> 26ff76d28f0fe98103ea130b1d70369e887409e9
 }
 
 /**
@@ -113,6 +121,7 @@ describe('TodoMVC edit cancel (C11)', () => {
 		const edit = rowAt(todoList, 0).edit;
 		edit.value = 'WRONG';
 
+<<<<<<< HEAD
 		const event = pressKey(edit, 'Escape');
 
 		expect(event.defaultPrevented).toBe(true);
@@ -121,6 +130,13 @@ describe('TodoMVC edit cancel (C11)', () => {
 		expect(rowAt(todoList, 0).label.textContent).toBe('Original');
 		// The re-seed of `.edit` is performed by the reactive list effect in
 		// `MainSection` when `editingId` returns to null, not by the cancel handler.
+=======
+		pressKey(edit, 'Escape');
+
+		expect(todoStore.todos()).toEqual([{ id: 1, text: 'Original', completed: false }]);
+		expect(rowAt(todoList, 0).item.classList.contains('editing')).toBe(false);
+		expect(rowAt(todoList, 0).label.textContent).toBe('Original');
+>>>>>>> 26ff76d28f0fe98103ea130b1d70369e887409e9
 		expect(rowAt(todoList, 0).edit.value).toBe('Original');
 	});
 
@@ -151,6 +167,7 @@ describe('TodoMVC edit cancel (C11)', () => {
 
 		expect(todoStore.todos()).toEqual([{ id: 1, text: 'Original', completed: false }]);
 		expect(todoList.children).toHaveLength(1);
+<<<<<<< HEAD
 		// Restored by the list effect in `MainSection` on the `editingId` reset.
 		expect(rowAt(todoList, 0).edit.value).toBe('Original');
 	});
@@ -171,6 +188,11 @@ describe('TodoMVC edit cancel (C11)', () => {
 		expect(todoStore.todos()).toEqual([{ id: 1, text: 'Original', completed: false }]);
 	});
 
+=======
+		expect(rowAt(todoList, 0).edit.value).toBe('Original');
+	});
+
+>>>>>>> 26ff76d28f0fe98103ea130b1d70369e887409e9
 	it('ignores Escape pressed on a row that is not the editing row', () => {
 		todoStore.setTodos([
 			{ id: 1, text: 'First', completed: false },
