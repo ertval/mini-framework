@@ -1,11 +1,21 @@
 # 🎮 Ms. Ghostman — Game Description & Rules
 
-> **Source of truth note**: This file and `docs/requirements.md` are the canonical gameplay/feature requirement references. When in doubt about expected behavior, resolve against these files.
-
+> ---
+>
+> **SCOPE AND STATUS — read before using this document.**
+>
+> **This is a DOWNSTREAM DESIGN SKETCH, not a specification this repository implements.** `AGENTS.md` places Bomberman outside this repository's deliverables. The delivered work of this repo is `docs/requirements.md`, `docs/audit.md`, and the TodoMVC reference app. There is **no Ms. Ghostman game, map parser, ghost AI, scoring system, or network code in `src/`** — nothing in this document has been built, and this document is not a promise that it will be. It is retained as historical design thinking and as optimization guidance for the ECS/loop primitives the framework does ship. See [bomberman-bonus-gate.md](bomberman-bonus-gate.md) for a claim-by-claim status of every Bomberman-related assertion.
+>
+> **UNRESOLVED CONTRADICTION — multiplayer vs. single-player.** This file's header declares `Players: Single-player`. That contradicts three sibling documents, all of which describe a 2-4 player WebSocket multiplayer game with a nickname entry page, a waiting lobby with a player counter, and in-game chat: [bomberman-req.md](bomberman-req.md) (the subject brief: *"it is only a multiplayer version of it"*, *"Nº of players: 2 - 4"*, *"You will have to make a chat … use WebSockets"*), [bomberman-audit.md](bomberman-audit.md) (every lobby/chat/counter audit question), and [BOMBERMAN-ARCHITECTURE.md](BOMBERMAN-ARCHITECTURE.md) §5 (*Network Sync (Multiplayer)*). **This contradiction is flagged, not resolved.** The single-player line in the header appears to be a stale artifact of an earlier Pac-Man-style draft; the body text of this document is single-player throughout (one Ms. Ghostman, four ghosts, no opponents, no chat), which does not match the subject brief either. Reconciling the design is a downstream decision and is deliberately left to the orchestrator — see the final report.
+>
+> **Source of truth note**: the canonical gameplay/feature requirement reference for *this repository* is `docs/requirements.md`. The `docs/bomberman/` files describe a different, downstream project and do not add requirements here.
+>
+> ---
+>
 > **Genre Alignment**: Pac-Man-inspired maze chase (primary) with Bomberman-style bomb mechanics (secondary)  
-> **Players**: Single-player  
-> **Renderer**: Pure DOM / CSS Grid (no `<canvas>`, no frameworks)  
-> **Target Performance**: 60 FPS target via `requestAnimationFrame`, with measurable acceptance criteria defined in `AGENTS.md`
+> **Players**: Single-player *(contradicts `bomberman-req.md` / `bomberman-audit.md` / `BOMBERMAN-ARCHITECTURE.md` — see the contradiction note above)*  
+> **Renderer**: Pure DOM / CSS Grid (no `<canvas>`, no frameworks) — a *consumer-side design choice for a downstream project*, not a constraint this repository's TodoMVC app is verified against  
+> **Target Performance**: 60 FPS target via `requestAnimationFrame` — an **unverified target**. There is no benchmark, no performance test, and no CI check in this repository. See §12.
 
 ---
 
@@ -19,16 +29,16 @@ Drop a bomb, run for cover, and watch the explosion rip through walls and any gh
 
 | Term | Meaning in This Project |
 |---|---|
-| **Entity** | A game object identified by an opaque ID (player, ghost, bomb, fire tile, pellet, power-up). |
-| **Component** | Data attached to an entity (position, velocity, fuse timer, state flags). |
-| **System** | Deterministic logic that processes entities/components each simulation step. |
-| **World** | ECS runtime container that owns entities, component stores, resources, and system order. |
-| **Fixed-Step Simulation** | Deterministic updates at constant timestep (independent from render FPS jitter). |
+| **Entity** | A game object identified by an opaque **integer ID** (player, ghost, bomb, fire tile, pellet, power-up). It carries no properties of its own — the ID is a `number`. |
+| **Component** | A **plain object** attached to an entity under a name (position, velocity, fuse timer, state flags). Arrays are rejected by `addComponent`. Stored by reference and mutated in place. |
+| **System** | A **descriptor object** `{ name?, components, update }`; `update(dt, entities)` is the deterministic logic run each simulation step. |
+| **World** | The `ECSWorld` container owning entities, component stores, and system order. |
+| **Fixed-Step Simulation** | Deterministic updates at constant timestep (independent from render FPS jitter), driven by `createLoop`'s `fixedUpdate`. |
 | **rAF** | `requestAnimationFrame`, used as the render clock and frame entry point. |
-| **Render Intent** | Data prepared by simulation for visual updates before DOM commit. |
-| **DOM Commit Phase** | Batched write phase where transforms/opacity/text updates are applied. |
+| **Render Intent** | Data prepared by simulation for visual updates before DOM commit. Consumer-side concept; the framework has no render-intent type. |
+| **DOM Commit Phase** | Batched write phase where transforms/opacity/text updates are applied. Consumer-owned: it is the `render` callback you pass to `createLoop`. |
 | **Paused State** | rAF remains active for UI responsiveness while simulation progression is frozen. |
-| **Audit Question** | One pass/fail acceptance question from `docs/audit.md` that must be covered by required verification (automated checks and/or evidence artifacts per `AGENTS.md`). |
+| **Audit Question** | One pass/fail acceptance question from [bomberman-audit.md](bomberman-audit.md) — the downstream project's own audit list, to be answered by manual inspection of a game that does not exist in this repository. |
 
 ---
 
@@ -362,18 +372,20 @@ Press **`Escape`** or **`P`** to pause. `requestAnimationFrame` remains active f
 
 ## 12. Technical Constraints (from Requirements & Audit)
 
-| Constraint | Enforced |
-|---|---|
-| Target ≈60 FPS with measured acceptance (`>=60 FPS` at p95 and no sustained period >500ms below 60 FPS) | ✅ |
-| Must use `requestAnimationFrame` for animation | ✅ |
-| **No `<canvas>`** — pure DOM only | ✅ |
-| **No frameworks** — vanilla JS/HTML/CSS | ✅ |
-| Keyboard-only controls (no mouse required) | ✅ |
-| Hold-to-move (no key spamming) | ✅ |
-| Minimal but non-zero layer promotion | ✅ |
-| Minimal paint operations | ✅ |
-| Pause does not drop frames | ✅ |
-| Memory reuse to avoid GC jank | ✅ |
+> **These are DOWNSTREAM ACCEPTANCE CRITERIA, not verified properties of this repository.** Nothing in this repository builds the game, measures it, or enforces any row below. There is **no benchmark script, no performance test, no CI check, and no test of any kind** covering the rows in this table — this repository's 351 Vitest tests cover the framework and the TodoMVC app only. Every row is an obligation a downstream Bomberman project would have to satisfy and demonstrate manually (typically via DevTools Performance panel traces, which is how `bomberman-audit.md` phrases its questions).
+
+| Constraint | Enforced by this repo? | Status |
+|---|---|---|
+| Target ≈60 FPS with measured acceptance (`>=60 FPS` at p95 and no sustained period >500ms below 60 FPS) | **No** | Consumer acceptance criterion. No harness exists. |
+| Must use `requestAnimationFrame` for animation | **Partially, by capability** | `createLoop` schedules `render` via `requestAnimationFrame` by default and accepts injectable `scheduleFrame`/`cancelFrame` (`src/framework/ecs.js`). Whether a downstream game uses it is unverified. |
+| **No `<canvas>`** — pure DOM only | **No** | Consumer design choice. |
+| **No frameworks** — vanilla JS/HTML/CSS | **No** | Consumer design choice. |
+| Keyboard-only controls (no mouse required) | **No** | Consumer acceptance criterion. |
+| Hold-to-move (no key spamming) | **No** | Consumer acceptance criterion. |
+| Minimal but non-zero layer promotion | **No** | Consumer acceptance criterion. Requires manual DevTools inspection. |
+| Minimal paint operations | **No** | Consumer acceptance criterion. Requires manual DevTools inspection. |
+| Pause does not drop frames | **No** | Consumer acceptance criterion. |
+| Memory reuse to avoid GC jank | **No** | Consumer acceptance criterion. The framework has no object-pool helper. |
 
 ---
 
