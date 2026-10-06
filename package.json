@@ -2,6 +2,11 @@
 	"name": "mini-framework",
 	"version": "0.1.0",
 	"type": "module",
+	"exports": {
+		".": "./src/framework/index.js"
+	},
+	"module": "./src/framework/index.js",
+	"main": "./src/framework/index.js",
 	"scripts": {
 		"dev": "vite",
 		"build": "vite build",
